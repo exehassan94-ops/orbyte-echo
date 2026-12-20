@@ -1,4 +1,6 @@
-# Target architecture
+# Orbyte Echo architecture
+
+Use `orbyte-echo` for the repository and package, `orbyteEcho` for the internal identifier and `ORBYTE_ECHO_` for application environment variables. Preserve external contracts and tool-specific variable names.
 
 This is a design baseline. No runtime exists. See the [specification](../README.md) for the complete layout and [decisions](DECISIONS.md) for unresolved boundaries.
 

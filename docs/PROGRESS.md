@@ -1,4 +1,4 @@
-# ORBYTE AI progress
+# Orbyte Echo progress
 
 ## Current checkpoint
 
@@ -6,11 +6,11 @@ Pre-M00 governance review. No application implementation authorized. Resume only
 
 Status key — [ ] Pending, [~] In progress, [x] Completed and verified, [!] Blocked, [F] Failed testing.
 
-- [x] Initial inspection. The only input was orbyte-ai-README.md.md, 33,577 bytes. No applicable AGENTS.md, Git metadata, source, configurations, lockfile, CI, existing dependencies or tests. Git status and rev-parse exited 128 outside a repository. No tracked baseline or uncommitted diff can be inferred.
+- [x] Initial inspection. The only input was a single Markdown specification, 33,577 bytes. No applicable AGENTS.md, Git metadata, source, configurations, lockfile, CI, existing dependencies or tests. Git status and rev-parse exited 128 outside a repository. No tracked baseline or uncommitted diff can be inferred.
 - [x] Read the complete design and roadmap. Use README.md as canonical and keep the double-extension copy synchronized. No product behavior has been verified.
 - [ ] M00 authorization. First implementation will be configuration validation and reproducible workspace tooling.
 - [!] Docker and Compose for item 3 and clean setup were unavailable on PATH. Verify installation, engine and Compose before integration.
-- [!] Hosted CI and protected branch evidence need a target repository, branch and appropriate access. No remote configured here.
+- [!] Local main tracks origin/main. Hosted CI and branch protection remain unverified.
 
 Detected Git 2.56.1.windows.2, Node v26.15.0, npm 11.21.3 and pnpm 11.25.0. No project pins. Turbo and Playwright belong in the project when needed. PostgreSQL with pgvector, Redis and private storage should run through Compose. No provider credentials are needed for M00.
 
@@ -52,6 +52,8 @@ All numbered implementations in the README remain pending. Each milestone needs 
 - [ ] Obtain explicit approval before UI implementation. Inspect the rendered reference before coding.
 
 ## Verification record
+
+- [x] Orbyte Echo identity and communication update. Repository and package naming target is orbyte-echo. PowerShell verified nine documents, 40 links, 11 prefixed settings, palette, pricing, roadmap and absence of obsolete names. Git diff whitespace check passed. Application checks unavailable. Pre-M00 remains unchanged.
 
 - [x] Owner pricing revision — Basic ₹399/month and Premium ₹599/month only. Usage packs remain separate. Initial obsolete-plan check failed as expected. PowerShell validation passed (exit 0) across seven documents, both README hashes, pricing, allowances, 26 links, 14 milestones and 10 gates.
 

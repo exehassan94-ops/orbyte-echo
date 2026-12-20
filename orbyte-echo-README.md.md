@@ -1,10 +1,14 @@
-# ORBYTE AI
+# Orbyte Echo
 
-**Build and test guide for a subscription-based sales assistant for Indian businesses.**
+Orbyte Echo is the AI Sales Automation Platform from ORBYTE Developer Infrastructure. The parent company is ORBYTE. Use **ORBYTE ECHO** for the wordmark and **Find. Call. Close.** as the tagline.
+
+Use `orbyte-echo` for the repository and package, `orbyteEcho` for the internal identifier and `ORBYTE_ECHO_` for application environment variables. Preserve external contracts and tool-specific variable names.
+
+Footer attribution — A product of ORBYTE Developer Infrastructure.
 
 A workspace owner can find prospects, prepare evidence-based pitches, handle requested callbacks in English, Hindi or Hinglish, book meetings and track spending. Each business controls its own contacts, assistants, permissions and budget.
 
-> **Status — design and implementation plan.** ORBYTE AI is a working name. All milestones start unchecked. This standalone README does not include application code, executable project scripts or test results. The first implementation creates the tooling described below. Never treat the roadmap as evidence that a feature already works.
+> **Status — design and implementation plan.** All milestones start unchecked. This standalone README does not include application code, executable project scripts or test results. The first implementation creates the tooling described below. Never treat the roadmap as evidence that a feature already works.
 
 [Customer workflow](#customer-workflow) · [Architecture](#architecture) · [Build workflow](#build-workflow) · [Test gates](#test-gates) · [Implementation roadmap](#implementation-roadmap) · [Release checklist](#release-checklist)
 
@@ -158,7 +162,7 @@ Record timestamps in UTC and display them in the workspace timezone, initially A
 1. Read this guide, repository instructions, current Git status, existing tests and milestone evidence. Report what already exists, what is missing and the smallest next change. Preserve unrelated work.
 2. Work on one approved milestone at a time. Within it, deliver one independently testable behavior per change. Do not generate the entire application in one pass.
 3. Write a failing acceptance test for that behavior. Confirm it fails for the intended reason. For project bootstrap, demonstrate the new check detects an intentional failure, then remove the failing fixture.
-4. Implement the minimum complete change, including migrations, contracts, UI states and observability where applicable. Provide complete updated files when sharing code.
+4. Implement the minimum complete change, including migrations, contracts, UI states and observability where applicable. Share full code only on request. Follow the concise communication rules in AGENTS.md.
 5. Run the focused test, then the full required gate after **every implementation**, including refactors and fixes. Mark failed or unavailable checks explicitly. Fix and rerun before moving on.
 6. Record the evidence below. End each milestone with a working demo, known limitations and the next proposed milestone. Wait for owner approval before advancing to another milestone unless a wider scope was explicitly authorized.
 
@@ -182,12 +186,12 @@ The seed command must refuse production or unrecognized databases. It creates tw
 
 | Setting | Local contract |
 |---|---|
-| APP_ENV, PROVIDER_MODE | development and fake by default |
-| DATABASE_URL, TEST_DATABASE_URL | Separate local PostgreSQL databases. Refuse shared targets |
-| REDIS_URL, STORAGE_ENDPOINT | Local Redis and private object storage emulator |
-| SESSION_SECRET | Generate locally. Never commit a working secret |
-| WEB_ORIGIN, API_ORIGIN | Proposed localhost ports 3000 and 4000 |
-| LIVE_CALLS_ENABLED, LIVE_PAYMENTS_ENABLED | Both false by default and forced false in CI |
+| ORBYTE_ECHO_APP_ENV, ORBYTE_ECHO_PROVIDER_MODE | development and fake by default |
+| ORBYTE_ECHO_DATABASE_URL, ORBYTE_ECHO_TEST_DATABASE_URL | Separate local PostgreSQL databases. Refuse shared targets |
+| ORBYTE_ECHO_REDIS_URL, ORBYTE_ECHO_STORAGE_ENDPOINT | Local Redis and private object storage emulator |
+| ORBYTE_ECHO_SESSION_SECRET | Generate locally. Never commit a working secret |
+| ORBYTE_ECHO_WEB_ORIGIN, ORBYTE_ECHO_API_ORIGIN | Proposed localhost ports 3000 and 4000 |
+| ORBYTE_ECHO_LIVE_CALLS_ENABLED, ORBYTE_ECHO_LIVE_PAYMENTS_ENABLED | Both false by default and forced false in CI |
 | Provider credentials | Optional in fake mode. Supply through environment or deployment secret storage only |
 
 Request missing sandbox credentials only for the corresponding approved integration. Give the owner variable names and a secure configuration location. Never request secrets in chat or put them in test evidence.

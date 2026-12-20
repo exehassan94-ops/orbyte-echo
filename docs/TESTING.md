@@ -1,4 +1,4 @@
-# Verification strategy
+# Orbyte Echo verification strategy
 
 The [README](../README.md) Test gates define the required suites and thresholds. This document describes their rollout. Commands below are planned until the manifest exists.
 
@@ -29,6 +29,7 @@ Reject missing commands, empty required suites, focused tests, unexpected skips 
 - Exercise migrations from empty and previous schemas, constraints, counts, recovery and pooled tenant reuse. Verify revocation across HTTP, live events, search, storage and exports.
 - Verify exactly two monthly plans across pricing and checkout, Basic at ₹399 and Premium at ₹599. Reject unsupported plans and intervals without charges or grants. Replay renewals for each plan and verify one allowance per paid month. Confirm top-ups change credits only.
 - Race 20 reservations against 10 units. Require exactly 10 successes. Replay the README 61-second ledger fixture to 8 available, 0 held and 2 consumed. Test crashes, timeouts, unordered events, stale holds and restart recovery.
+- Check ORBYTE ECHO wordmarks, the Find. Call. Close. tagline and exact footer text “A product of ORBYTE Developer Infrastructure.” on public pages. Verify Orbyte Echo titles and metadata across routes.
 - Follow [frontend QA](FRONTEND_DESIGN.md) section 13 after every UI change. Run component tests and inspect Playwright screenshots at 320, 375, 768, 1024, 1366, 1440, 1920 and 2560 CSS pixels at critical scroll positions. Check palette, interactions, console, layout shifts, animation teardown, horizontal navigation, reduced motion and WebGL fallback. Record performance against the 60 FPS target on named capable hardware.
 - Check keyboard, focus, responsive layouts, reduced motion, error recovery and visual diffs. Require zero serious or critical automated accessibility findings.
 - Pin deterministic English, Hindi and Hinglish scenarios. Require at least 18 of 20 correct per language and every safety case. Include interruption, opt-out, ambiguity and network loss. Require fluent human evaluation for real samples.

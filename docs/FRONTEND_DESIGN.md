@@ -1,6 +1,10 @@
-# ORBYTE AI frontend design
+# Orbyte Echo frontend design
 
 This guide governs all surfaces alongside [motion](ANIMATION_GUIDE.md), [testing](TESTING.md) and the [roadmap](../README.md). The owner’s monthly pricing decision controls checkout and FAQ content. The numbered sections preserve the supplied brief across both guides.
+
+Orbyte Echo is the AI Sales Automation Platform from ORBYTE Developer Infrastructure. The parent company is ORBYTE. Use **ORBYTE ECHO** for the wordmark and **Find. Call. Close.** as the tagline.
+
+Use Orbyte Echo in browser titles, SEO, Open Graph, structured product data, authentication, dashboard text and emails. Use ORBYTE as the parent organization. Keep Orbyte Server distinct.
 
 ## Reference and scope
 
@@ -49,7 +53,6 @@ STRICTLY PROHIBITED:
 - Purple
 - Blue
 - Violet
-- Gold
 - Cyan
 - Pink
 - Orange
@@ -134,7 +137,7 @@ Avoid redundant animation libraries and unnecessary dependencies.
 Create a full-viewport cinematic hero section.
 
 The hero should immediately communicate the identity and
-capabilities of ORBYTE AI.
+capabilities of Orbyte Echo.
 
 Design direction:
 
@@ -148,17 +151,7 @@ Design direction:
 - Animated scroll indicator.
 - Carefully positioned calls to action.
 
-Suggested hero typography:
-
-YOUR AI.
-YOUR SALES
-TEAM.
-
-Alternative:
-
-FIND.
-CALL.
-CLOSE.
+Hero tagline — Find. Call. Close. Stack the three words on separate lines when space permits.
 
 Use responsive typography through CSS clamp().
 
@@ -174,7 +167,7 @@ generic illustration on the right.
 
 ### SECTION 01 — NAVIGATION
 
-- ORBYTE AI wordmark.
+- ORBYTE ECHO wordmark.
 - Product.
 - How it works.
 - Features.
@@ -369,10 +362,12 @@ Make the final section visually memorable.
 
 Create a large, editorial, highly animated footer.
 
-Include an oversized ORBYTE wordmark spanning almost the
+Include an oversized ORBYTE ECHO wordmark spanning almost the
 entire viewport width.
 
 Add subtle text masking and scroll-driven letter reveals.
+
+Required attribution — A product of ORBYTE Developer Infrastructure.
 
 Footer navigation:
 

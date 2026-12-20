@@ -1,4 +1,8 @@
-# Decision register
+# Orbyte Echo decision register
+
+Orbyte Echo is the AI Sales Automation Platform from ORBYTE Developer Infrastructure. The parent company is ORBYTE. Use **ORBYTE ECHO** for the wordmark and **Find. Call. Close.** as the tagline.
+
+Use `orbyte-echo` for the repository and package, `orbyteEcho` for the internal identifier and `ORBYTE_ECHO_` for application environment variables. Preserve external contracts and tool-specific variable names.
 
 ## Baseline from the [README](../README.md)
 
@@ -14,7 +18,7 @@ The owner selected Charcoal Black #101211, Bright White #FFFFFF and Electric Lim
 
 - Reserve /health/live and /health/ready for infrastructure outside /api/v1. Return minimal status and no connection details. Readiness should return HTTP 503 during dependency failure. Liveness must remain independent.
 - Introduce each suite with its first behavior and consolidate the runner in item 4. Validate empty optional service inventory explicitly. Exercise real foundation safety checks in the critical suite and expand it as business rules arrive.
-- Use an isolated local Git repository if no existing checkout is supplied at approval. Confirm the intended remote before publishing or changing branch protection. A local simulation cannot establish hosted enforcement.
+- Use the existing local Git repository. Confirm the intended remote before publishing or changing branch protection. A local simulation cannot establish hosted enforcement.
 - Select compatible exact Node LTS and pnpm versions during item 1. Installed versions alone do not establish compatibility. Keep session secrets locally generated and provider credentials optional in fake mode.
 
 ## Roadmap risks

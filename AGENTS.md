@@ -1,10 +1,16 @@
-# ORBYTE AI contributor instructions
+# Orbyte Echo contributor instructions
+
+Orbyte Echo is the AI Sales Automation Platform from ORBYTE Developer Infrastructure. The parent company is ORBYTE. Use **ORBYTE ECHO** for the wordmark and **Find. Call. Close.** as the tagline.
+
+Use `orbyte-echo` for the repository and package, `orbyteEcho` for the internal identifier and `ORBYTE_ECHO_` for application environment variables. Preserve external contracts and tool-specific variable names.
+
+Required footer attribution — A product of ORBYTE Developer Infrastructure.
 
 Build a multi-tenant subscription sales assistant for Indian businesses. Prioritize consent, evidence, tenant privacy and predictable spend throughout prospect research, conversations, bookings and reconciliation.
 
 ## Start every session
 
-1. Read this file, applicable nested instructions, the entire [README](README.md), [progress](docs/PROGRESS.md), [decisions](docs/DECISIONS.md) and relevant architecture and testing sections. README.md is canonical. Keep orbyte-ai-README.md.md synchronized with README.md.
+1. Read this file, applicable nested instructions and relevant sections of the [README](README.md), [progress](docs/PROGRESS.md), [decisions](docs/DECISIONS.md) and relevant architecture and testing sections. README.md is canonical. Keep orbyte-echo-README.md.md synchronized with README.md.
 2. Inspect the tree, Git status and diff, manifests, dependencies, tests and evidence. Report missing pieces. Preserve user changes. Roadmap text alone proves no capability.
 3. Resume the last verified checkpoint. Explicit owner instructions govern scope. M00 requires explicit approval before any bootstrap. “Next” or “continue” resumes authorized work only. Never skip items or cross a milestone boundary without explicit approval.
 
@@ -14,7 +20,13 @@ Build a multi-tenant subscription sales assistant for Indian businesses. Priorit
 - When using specialists, require them to read these instructions and relevant files. Agree contracts and separate write ownership first. Require changed paths and test evidence. No independent scope or milestone changes. Use independent review for critical implementations. The lead inspects diffs, resolves conflicts and reruns integrated checks.
 - Once Git exists, use focused branches and reviewable diffs. Inspect staged files and exclude secrets, generated build output and unrelated edits. Preserve history. Never reset user work, force push or publish without authority.
 - Keep docs and these rules aligned with approved decisions. Record API and database behavior when introduced, migrations, rollback, known issues and changelog as relevant. Maintain docs/PROGRESS.md after each change with README evidence, blockers and next action. Use [ ], [~], [x], [!] and [F] as defined there.
-- Report current milestone, implementation summary, created and modified paths, subagents, dependencies and cost, test commands and results, quality review, manual checks, documentation, next implementation and PASS / FAIL / BLOCKED. End milestones with a working demo, limitations and a specific approval request.
+- End milestones with a working demo, limitations and a specific approval request.
+
+## Communication
+
+- Keep routine updates under 15 words and routine completion reports under 100 words. Prefer brief bullets. Report meaningful progress, decisions, verification, blockers and next steps. Omit introductions, obvious operations, repetition and file-by-file narration.
+- Give more detail only when technically necessary. Share full code only on request. Keep detailed evidence in project records. These rules supersede prior verbose report formats without reducing testing, security, review or documentation.
+- Read relevant sections when sufficient. Avoid repeated reads and redundant tool calls. Use subagents only when they provide meaningful benefits.
 
 ## Implementation conventions
 

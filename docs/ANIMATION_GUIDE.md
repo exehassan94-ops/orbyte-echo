@@ -1,10 +1,10 @@
-# ORBYTE AI animation guide
+# Orbyte Echo animation guide
 
 Follow the [frontend brief](FRONTEND_DESIGN.md) and [test gates](TESTING.md). Section numbers refer to the supplied design sequence.
 
 ## Proposed choreography
 
-- First paint shows readable HTML and a static SVG core. Keep navigation and actions usable during the reveal. For normal motion, overlap wordmark and line drawing, headline masks, ring assembly and control entrance over roughly 1.2 seconds. Never wait for WebGL to unlock content.
+- First paint shows readable HTML and a static SVG core. Keep navigation and actions usable during the reveal. For normal motion, overlap wordmark and line drawing, “Find. Call. Close.” headline masks, ring assembly and control entrance over roughly 1.2 seconds. Never wait for WebGL to unlock content.
 - Use one persistent core with independent ring pivots. Blend idle drift with bounded pointer tilt. Map scroll to reversible scene progress so rapid direction changes and deep links land in the correct pose. Crossfade the SVG only after the first successful frame.
 - Carry the core into the introduction. During Discover, orbit nodes connect. Research exposes evidence labels. Call draws a waveform. Follow up aligns rings into calendar slots. Convert locks the confirmed demo slot. Update the chapter index with each panel and release the pin at the last one.
 - Start demo audio only on user play. Synchronize waveform, speaker labels and transcript to playback time. Pause together and cancel prior playback on language change. Use short transitions between product views and industry examples. Keep pricing readable at rest. Expand FAQ answers with accessible disclosure controls.
@@ -61,7 +61,7 @@ Create a choreographed entrance sequence.
 Suggested sequence:
 
 1. Charcoal background appears.
-2. ORBYTE wordmark reveals.
+2. ORBYTE ECHO wordmark reveals.
 3. Thin electric lime lines extend across the viewport.
 4. Hero typography reveals using staggered text masks.
 5. Mechanical components assemble into the central object.
@@ -118,7 +118,7 @@ Meeting Booking:
 The components align into a calendar-inspired structure.
 
 Final CTA:
-The object reassembles into the original ORBYTE AI core.
+The object reassembles into the original Orbyte Echo core.
 
 Maintain continuity between sections.
 
