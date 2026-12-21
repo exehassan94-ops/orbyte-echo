@@ -17,5 +17,7 @@
   "tools/test/verify.test.ts",
   "apps/api/test/auth.test.mjs",
   "apps/api/test/credentials.test.mjs",
-  "packages/contracts/test/auth.test.ts"
+  "packages/contracts/test/auth.test.ts",
+  "apps/api/test/workspaces.test.mjs",
+  "packages/contracts/test/workspaces.test.ts"
 ]

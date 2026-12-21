@@ -12,7 +12,7 @@ The application checks the development database schema and vector type, Redis PI
 
 The Next.js shell forwards only these two paths to the loopback API. The browser requests both concurrently on first render and on manual retry. It cancels pending requests on unmount and limits each check to five seconds. It treats non-200 responses, redirects, network errors and malformed payloads as unsuccessful probes.
 
-Edit the OpenAPI file first. Run `pnpm --filter @orbyte-echo/contracts generate` and review the generated TypeScript diff. The generator covers health GETs and identity POSTs. Type checking fails on drift. Run `pnpm test:contract` to exercise client validation and real HTTP responses.
+Edit the OpenAPI file first. Run `pnpm --filter @orbyte-echo/contracts generate` and review the generated TypeScript diff. The generator covers health GETs, identity POSTs and workspace operations. Type checking fails on drift. Run `pnpm test:contract` to exercise client validation and real HTTP responses.
 
 ## M01.1 identity
 
@@ -33,3 +33,22 @@ Email uses the ASCII pattern in OpenAPI with a 254-character limit and is normal
 The identity API uses a generic `{"status":"error"}` response for invalid requests (400), authentication failures (401), throttling (429) and unavailability (503). The client reports the HTTP status without exposing the error body. Development delivery uses simulated providers only.
 
 Local simulated delivery writes one private JSON message per link under the current user's home directory in `.orbyte-echo/mail`. Inspect only your local synthetic messages, keep them private and delete expired ones. Re-registering before verification replaces the pending password and link. After verification, duplicate registration leaves credentials unchanged. Forgot and register use the same response for existing and missing accounts.
+
+## M01.2 workspaces
+
+Use `Authorization: Bearer <accessToken>` for all routes below. The generated `workspaces` client takes the bearer value first, followed by any path identifiers in order, the JSON body if listed, then an AbortSignal. All paths are relative to `/api/v1/workspaces`.
+
+| Method and suffix | Client | Body fields | HTTP 200 |
+| --- | --- | --- | --- |
+| GET at root | list | — | `{workspaces: [{id, name, role}]}` |
+| POST at root | create | name | `{id, name, role}` |
+| GET `/{id}/members` | members | — | `{members: [{userId, role}]}` |
+| POST `/{id}/invitations` | invite | email, role | `{"status":"ok"}` |
+| DELETE `/{id}/invitations` | revoke | email | `{"status":"ok"}` |
+| POST `/accept` | accept | token | `{"status":"ok"}` |
+| PATCH `/{id}/members/{userId}` | changeRole | role | `{"status":"ok"}` |
+| DELETE `/{id}/members/{userId}` | remove | — | `{"status":"ok"}` |
+
+Use UUIDs for both path identifiers. The API trims workspace names and requires 1–100 characters after trimming. Control characters and unpaired surrogates are rejected. Email and token formats follow the identity contract. Send the invitation token in the JSON body. Assignable roles are administrator, manager, sales, analyst and billing. The owner role is read-only. The server determines access from current membership.
+
+Every error uses `{"status":"error"}`. In addition to the identity error statuses, 403 indicates denied access and 409 indicates a conflict. Keep request bodies intact when forwarding invitation revocations through proxies.
