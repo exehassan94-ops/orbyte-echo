@@ -72,7 +72,9 @@ export async function exerciseWorkspaces(db, env) {
     await accept(sales, one, 403);
     await send(owner, 'DELETE', invites, { email: sales.email });
     await accept(sales, one, 403);
+    const replaced = await invite(owner, admin, 'administrator');
     const token = await invite(owner, admin, 'administrator');
+    await accept(admin, replaced, 403);
     await accept(other, token, 403);
     await accept(admin, token);
     await accept(admin, token, 403);
