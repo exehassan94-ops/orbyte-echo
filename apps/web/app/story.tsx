@@ -86,28 +86,37 @@ function Signal({ step }: { step: number }) {
     >
       {Array.from({ length: 27 }, (_, i) => {
         const x = 24 + i * 12;
-        const height =
-          step === 2 ? 6 + Math.sin(i * 1.9) ** 2 * Math.sin((i / 26) * Math.PI) * 95 : 20;
+        // Round SVG coordinates before serialization because Math.sin varies across runtimes.
         switch (step) {
-          case 0:
+          case 0: {
+            const y = (130 + 100 * Math.sin(i * 4)).toFixed(2);
             return (
               <g key={i}>
-                <path opacity=".36" d={`M180 130L${x} ${130 + 100 * Math.sin(i * 4)}`} />
-                <circle cx={x} cy={130 + 100 * Math.sin(i * 4)} r={(i % 4) + 2} />
+                <path opacity=".36" d={`M180 130L${x} ${y}`} />
+                <circle cx={x} cy={y} r={(i % 4) + 2} />
               </g>
             );
+          }
           case 1:
             return (
               <ellipse
                 key={i}
                 rx={100 - i * 3}
                 ry={104 - i * 3}
-                cx={180 + Math.sin(i * 0.26) * 28}
+                cx={(180 + Math.sin(i * 0.26) * 28).toFixed(2)}
                 cy={130}
               />
             );
-          case 2:
-            return <path key={i} strokeWidth="6" d={`M${x} ${130 - height}v${height * 2}`} />;
+          case 2: {
+            const height = 6 + Math.sin(i * 1.9) ** 2 * Math.sin((i / 26) * Math.PI) * 95;
+            return (
+              <path
+                key={i}
+                strokeWidth="6"
+                d={`M${x} ${(130 - height).toFixed(2)}v${(height * 2).toFixed(2)}`}
+              />
+            );
+          }
           case 3:
             return (
               <rect

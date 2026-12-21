@@ -109,3 +109,11 @@ it('changes preview context and industry', () => {
   fireEvent.click(screen.getByText('Education'));
   expect(screen.getByText(/course consultation/)).toBeTruthy();
 });
+
+it('renders identical signal geometry across small runtime differences in sine', () => {
+  const markup = () => renderToStaticMarkup(<Story />);
+  const server = markup();
+  const sin = Math.sin;
+  vi.spyOn(Math, 'sin').mockImplementation((angle) => sin(angle) + Number.EPSILON);
+  expect(markup() === server).toBe(true);
+});
