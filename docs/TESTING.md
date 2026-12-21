@@ -61,3 +61,7 @@ API contracts exercise HTTP rejection, request limits, cache headers and sanitiz
 ## M01.2 workspace checks
 
 Run pnpm verify. The disposable suite uses synthetic sessions and the actual restricted login to check member visibility, conflicting last-seat claims, invitation replacement and expiration, role changes, revocation and owner protection. Reuse the same connection across transaction-local scopes and verify no rows leak after commit. Upgrade the earlier schema with existing data. The broader storage, socket and authorization matrix is M01.3.
+
+## M01 acceptance demo
+
+Run `pnpm verify` with Docker, Chromium and the local ports free. The integration gate migrates an earlier schema, exercises two workspaces on a single-connection pool and tests unauthorized reads, edits, searches and exports. It checks private storage access and cleanup, expiry, session invalidation, competing invitations, restricted worker writes and real Socket.IO clients. Observe one authorized member change, then removal, disconnect and rejected resubscription. The critical gate repeats socket routing and revocation checks with controlled authorization. All accounts and events are synthetic.

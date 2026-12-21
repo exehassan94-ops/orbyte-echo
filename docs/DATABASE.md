@@ -47,3 +47,5 @@ The identity role cannot write memberships directly on creation or admission. It
 Use `echo_worker_login` with `SET LOCAL ROLE echo_worker` in a transaction. Bind `echo.workspace_id` from the authorized job as a lowercase UUID. This role can read and insert only matching job effects. The identity role has no access to job effects. Test retrieval and replay with two tenants and reject mismatched inserts and writes outside a transaction scope.
 
 On migration failure leave writes disabled, preserve the tables and deploy a reviewed forward repair. Do not run the earlier owner insertion code against the new trigger. Recreate both restricted role pairs before restoring grants into an isolated recovery cluster.
+
+Changing privileged status, the MFA secret or verification state automatically deletes outstanding credentials via a transaction trigger. Rerun pnpm env:init before pnpm db:migrate and restart the API after upgrading.

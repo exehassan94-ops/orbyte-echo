@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-M00 approved including the M00.2 shell. M00.1–M00.3 passed locally. M00.4 passed hosted verification. M01 approved. M01.1 verified on draft PR #2. M01.2 verified on [draft PR #3](https://github.com/exehassan94-ops/orbyte-echo/pull/3). M01.3 next. See the verification record below. [Specification](../README.md) · [Instructions](../AGENTS.md) · [Architecture](ARCHITECTURE.md) · [Testing](TESTING.md) · [Decisions](DECISIONS.md)
+M00 approved including the M00.2 shell. M00.1–M00.3 passed locally. M00.4 passed hosted verification. M01 approved. M01.1 verified on draft PR #2. M01.2 verified on [draft PR #3](https://github.com/exehassan94-ops/orbyte-echo/pull/3). M01.3 verified on [draft PR #4](https://github.com/exehassan94-ops/orbyte-echo/pull/4). M01 complete on the review branch. Awaiting M02 approval. See the verification record below. [Specification](../README.md) · [Instructions](../AGENTS.md) · [Architecture](ARCHITECTURE.md) · [Testing](TESTING.md) · [Decisions](DECISIONS.md)
 
 Status key — [ ] Pending, [~] In progress, [x] Completed and verified, [!] Blocked, [F] Failed testing.
 
@@ -33,7 +33,7 @@ Proposed staffing when needed — tooling engineer owns workspace and CI, API en
 M00 verified through M00.4 on the review branch. Each milestone needs separate approval.
 
 - [x] M00 · Reproducible foundation
-- [~] M01 · Identity and tenant isolation
+- [x] M01 · Identity and tenant isolation
 - [ ] M02 · Website and customer dashboard
 - [ ] M03 · Subscriptions and payments
 - [ ] M04 · Wallet and cost controls
@@ -61,9 +61,14 @@ M00 verified through M00.4 on the review branch. Each milestone needs separate a
 
 ### M01.2 — Workspaces and roles
 
-- [x] M01.2 workspaces, memberships, roles and invitations. Initial HTTP check returned 404 instead of 401. Independent review identified administrator invitation revocation that could report success without deleting the invite. Regression included. M01.3 enforcement remains pending.
+- [x] M01.2 workspaces, memberships, roles and invitations. Initial HTTP check returned 404 instead of 401. Independent review identified administrator invitation revocation that could report success without deleting the invite. Regression included.
 - [x] Initial CI caught OpenAPI name-schema drift. [Corrected run](https://github.com/exehassan94-ops/orbyte-echo/actions/runs/50793466131) passed all gates at 953a36e with 50 unit, 4 integration, 20 contract, 9 browser and 8 critical tests. Service integration coverage 100% lines and 97.48% branches. Applied additive local migrations and confirmed the restricted login reads no unscoped tenant rows in either target.
-- [ ] M01.3 covers wider authorization, storage and socket boundaries. Team UI and subscription integration remain future work. No customer login UI in this API increment.
+### M01.3 — Tenant isolation
+
+- [x] HTTP membership and role checks, PostgreSQL policies, worker login, private member export, search and server-managed Socket.IO subscriptions. Initial failures included missing HTTP route and unscoped worker writes. Independent review reproduced a surviving session after MFA changes. Applied a revocation trigger and confirmed the same local rollback probe now passes.
+- [x] [CI at 38ef072](https://github.com/exehassan94-ops/orbyte-echo/actions/runs/50800853919) passed after correcting the export expectation for an already changed role. All ten gates passed. 51 unit, 4 integration, 24 contract, 9 browser and 11 critical checks including repeated live regressions. Service integration coverage 99.54% lines, 95.68% branches. API coverage 96.07% lines, 92.42% branches. GitGuardian passed. Both local targets migrated.
+- [x] Demo in [testing](TESTING.md#m01-acceptance-demo) covers live delivery and disconnect, revoked HTTP access, tenant denials, worker scope, expired links, storage and one-connection pool reuse.
+- [ ] M02.1 website and customer dashboard foundations require approval. Authentication and team management are API-only. Simulated delivery, operator provisioning, single-process events and local storage remain development limitations.
 
 
 ### M00.4 — PASS on GitHub Actions
