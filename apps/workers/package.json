@@ -1,0 +1,19 @@
+{
+  "name": "@orbyte-echo/workers",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "bullmq": "5.81.6",
+    "pg": "8.23.1",
+    "@orbyte-echo/providers": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/pg": "8.23.1"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc",
+    "test:unit": "node --experimental-test-module-mocks --test --experimental-test-coverage --test-coverage-include=src/*.ts --test-coverage-lines=90 --test-coverage-branches=85 test/*.test.mjs"
+  }
+}

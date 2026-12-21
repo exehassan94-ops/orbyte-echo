@@ -1,0 +1,12 @@
+pnpm-lock.yaml
+*.md
+docs/
+.local-tools/
+**/dist/
+**/.turbo/
+**/.next/
+**/next-env.d.ts
+**/coverage/
+test-results/
+playwright-report/
+packages/contracts/src/index.ts

@@ -1,0 +1,26 @@
+{
+  "name": "@orbyte-echo/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "next build --webpack",
+    "start": "next start -H 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "test:unit": "vitest run --coverage"
+  },
+  "dependencies": {
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "@orbyte-echo/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/dom": "10.4.2",
+    "vitest": "4.1.12",
+    "@vitest/coverage-v8": "4.1.12",
+    "jsdom": "27.4.0"
+  }
+}

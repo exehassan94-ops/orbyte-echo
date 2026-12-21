@@ -8,7 +8,7 @@ Use Orbyte Echo in browser titles, SEO, Open Graph, structured product data, aut
 
 ## Reference and scope
 
-The [ORBYTE reference](https://orbyte-server.onrender.com/) is a developer framework site. Its homepage source declares the charcoal theme and its stylesheet uses a monospace token. Use technical index labels alongside expressive headlines. Review the rendered reference again before implementation. No frontend exists yet.
+The [ORBYTE reference](https://orbyte-server.onrender.com/) is a developer framework site. Its homepage source declares the charcoal theme and its stylesheet uses a monospace token. Use technical index labels alongside expressive headlines. The M00.2 rendered reference review informed the wordmark, circuit details and type scale. The minimal status shell uses an SVG voice core. Full marketing choreography remains deferred.
 
 Use charcoal text on lime controls and white body text on charcoal. Pair every chart series with labels and distinct line or marker shapes. Never rely on color alone. Apply tokens to admin, customer and public routes, including third-party component overrides and canvas materials.
 
@@ -16,7 +16,7 @@ M00 covers the minimal smoke shell only. Respect M01 identity contracts and M02 
 
 ## Dependency plan
 
-Use the README web stack for shared UI and CSS variables. Prefer native CSS and SVG for simple effects. Add GSAP with ScrollTrigger for marketing choreography, then lazy-load Three.js for F05 if the result merits its cost. React Three Fiber and Drei are optional integration choices. Add no second animation engine, smooth-scroll library or plugin without a concrete need. Use Playwright and component tests for behavior and screenshots. No packages have been installed.
+Use the README web stack for shared UI and CSS variables. Prefer native CSS and SVG for simple effects. Add GSAP with ScrollTrigger for marketing choreography, then lazy-load Three.js for F05 if the result merits its cost. React Three Fiber and Drei are optional integration choices. Add no second animation engine, smooth-scroll library or plugin without a concrete need. Use Playwright and component tests for behavior and screenshots. See the web package manifest for the current dependencies.
 
 ## 1. BRAND IDENTITY — STRICT REQUIREMENT
 

@@ -1,0 +1,22 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("ORBYTE_ECHO_MIGRATION_URL")
+}
+
+model Workspace {
+  id      String      @id @db.Uuid
+  name    String
+  effects JobEffect[]
+
+  @@map("workspaces")
+}
+
+model JobEffect {
+  workspaceId String    @map("workspace_id") @db.Uuid
+  jobId       String    @map("job_id") @db.Uuid
+  result      String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@id([workspaceId, jobId])
+  @@map("job_effects")
+}

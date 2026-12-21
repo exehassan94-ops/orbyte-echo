@@ -19,8 +19,19 @@ The owner selected Charcoal Black #101211, Bright White #FFFFFF and Electric Lim
 - Reserve /health/live and /health/ready for infrastructure outside /api/v1. Return minimal status and no connection details. Readiness should return HTTP 503 during dependency failure. Liveness must remain independent.
 - Introduce each suite with its first behavior and consolidate the runner in item 4. Validate empty optional service inventory explicitly. Exercise real foundation safety checks in the critical suite and expand it as business rules arrive.
 - Use the existing local Git repository. Confirm the intended remote before publishing or changing branch protection. A local simulation cannot establish hosted enforcement.
-- Select compatible exact Node LTS and pnpm versions during item 1. Installed versions alone do not establish compatibility. Keep session secrets locally generated and provider credentials optional in fake mode.
+- Pin Node 24.24.0 and pnpm 11.25.0. Native TypeScript stripping and node:test avoid an extra runner. Use Turbo for workspace tasks, TypeScript for strict checks and declarations, ESLint with typescript-eslint for linting and Prettier for formatting. The bootstrap validator deliberately accepts only credential-free loopback PostgreSQL URLs on the default port with exact development and test database names. Revisit credentials and verify actual database identity before M00.3 seeding. Keep session secrets locally generated and provider credentials optional in fake mode.
+
+## M00.2 implementation
+
+- Next.js and React serve a static shell with one client status component. CSS and an inline SVG keep the illustration available with WebGL disabled. GSAP and interactive 3D remain outside the smoke shell.
+- NestJS with Fastify handles loopback probes. The Nest runtime uses reflect-metadata and RxJS. The two explicit Next rewrites avoid browser CORS configuration. Health responses contain no provider, tenant or exception details.
+- A narrow generator derives the two typed probe calls from OpenAPI 3.1 without an additional runtime dependency. Expand or replace it before general API generation. Check in the generated client and detect drift on typecheck and build.
+- Vitest with V8, jsdom and React Testing Library covers component behavior and cancellation. Playwright runs against built apps in Chromium. Axe checks serious and critical accessibility issues. No paid integrations.
 
 ## Roadmap risks
 
 M02 pricing precedes M03 plan enforcement. Share a reviewed price fixture to prevent drift. M11 precedes M12 workflows and M13 public API access. Disclose unavailable features and exclude them from sale until verified. Revisit provider costs, applicable rules and release approvals before enabling real traffic.
+
+## M00.3 local infrastructure
+
+Use pgvector on PostgreSQL 17, Redis with no eviction and a digest-pinned RustFS S3 emulator because the proposed MinIO registry image was unavailable. Prisma 6 manages migrations and pg executes parameterized queries. BullMQ handles delivery and ioredis probes the local service. The AWS SDK uses explicit loopback endpoints and local credentials. These dependencies are for local or isolated CI use. No cloud account is required.

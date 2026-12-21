@@ -1,0 +1,24 @@
+{
+  "globalDependencies": [".env", "tsconfig.base.json"],
+  "tasks": {
+    "typecheck": {
+      "cache": false
+    },
+    "test:unit": {
+      "cache": false
+    },
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**"],
+      "env": ["ORBYTE_ECHO_API_ORIGIN"]
+    },
+    "test:contract": {
+      "cache": false
+    },
+    "start": {
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": ["ORBYTE_ECHO_API_ORIGIN"]
+    }
+  }
+}

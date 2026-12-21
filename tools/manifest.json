@@ -1,0 +1,18 @@
+[
+  "apps/api/test/dependencies.test.mjs",
+  "apps/api/test/health.test.mjs",
+  "apps/web/test/shell.test.tsx",
+  "apps/workers/test/sample.test.mjs",
+  "packages/config/test/config.test.ts",
+  "packages/contracts/test/health.test.ts",
+  "packages/database/test/database.test.mjs",
+  "packages/providers/test/sales.test.mjs",
+  "tests/browser-stack.test.mjs",
+  "tests/critical.test.mjs",
+  "tests/infrastructure.test.ts",
+  "tests/shell.spec.ts",
+  "tests/stack.test.mjs",
+  "tools/test/repo.test.ts",
+  "tools/test/suites.test.ts",
+  "tools/test/verify.test.ts"
+]
