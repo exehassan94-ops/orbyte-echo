@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-M00 approved including the M00.2 shell. M00.1–M00.3 passed locally. M00.4 approved and under verification. See the verification record below. [Specification](../README.md) · [Instructions](../AGENTS.md) · [Architecture](ARCHITECTURE.md) · [Testing](TESTING.md) · [Decisions](DECISIONS.md)
+M00 approved including the M00.2 shell. M00.1–M00.3 passed locally. M00.4 passed hosted verification. Awaiting M01 approval for identity and tenant isolation. See the verification record below. [Specification](../README.md) · [Instructions](../AGENTS.md) · [Architecture](ARCHITECTURE.md) · [Testing](TESTING.md) · [Decisions](DECISIONS.md)
 
 Status key — [ ] Pending, [~] In progress, [x] Completed and verified, [!] Blocked, [F] Failed testing.
 
@@ -24,15 +24,15 @@ Each row is a separate implementation with review, documentation and all then-av
 | [x] 1 | Establish Git baseline if needed, pnpm workspace, Turbo, strict TypeScript, formatting, tool pins, lockfile, ignore rules, safe .env.example, config validation and basic CI | Prove an invalid configuration fails. Reject shared database targets and live CI settings. Verify valid fake defaults and reproducible frozen install. Report before expanding. |
 | [x] 2 | Minimal accessible web shell, API, /health/live and /health/ready, OpenAPI client and browser smoke test | First observe missing probe or failed connection. Check response contracts, client consistency, browser success and failure states against production builds. |
 | [x] 3 | Compose PostgreSQL with pgvector, Redis, private object storage, migrations, two fictional workspaces, fake adapters and sample queued job | Reject unsafe seed targets. Prove migration and seed repeatability, storage access, Redis outage and recovery, and one effect on replay. |
-| [~] 4 | Implemented-suite manifest, ordered root verification, artifact capture and required branch checks | Prove missing, empty, focused, skipped and failing checks are rejected. Run the clean-checkout demonstration in the testing plan and capture CI failure and recovery. |
+| [x] 4 | Implemented-suite manifest, ordered root verification, artifact capture and required branch checks | Prove missing, empty, focused, skipped and failing checks are rejected. Run the clean-checkout demonstration in the testing plan and capture CI failure and recovery. |
 
 Proposed staffing when needed — tooling engineer owns workspace and CI, API engineer owns probes and contract, frontend engineer consumes the agreed client, infrastructure engineer owns disposable dependencies, independent QA reviews negative controls and recovery. Lead coordinates one item at a time and verifies integrated evidence.
 
 ## Roadmap inventory
 
-M00.1 through M00.3 passed locally. Each milestone needs separate approval.
+M00 verified through M00.4 on the review branch. Each milestone needs separate approval.
 
-- [~] M00 · Reproducible foundation
+- [x] M00 · Reproducible foundation
 - [ ] M01 · Identity and tenant isolation
 - [ ] M02 · Website and customer dashboard
 - [ ] M03 · Subscriptions and payments
@@ -53,6 +53,13 @@ M00.1 through M00.3 passed locally. Each milestone needs separate approval.
 - [x] Owner approved the smoke shell. Reviewed the rendered Orbyte Server reference in isolated Edge before implementation.
 
 ## Verification record
+
+### M00.4 — PASS on GitHub Actions
+
+- [x] Clean checkout at da3e16f. [Recovery run](https://github.com/exehassan94-ops/orbyte-echo/actions/runs/50786058608) passed all ten gates after the deliberate failure and a correction for grouped Turbo logs. Strict main protection verified via GitHub API and required PR check. Merge remains pending.
+- [x] 48 unit, 2 integration, 11 contract, 9 browser and 8 critical tests passed. No skipped or failed cases. Real Redis outage and recovery, job replay, private storage and isolated test seed exercised. No additional language services registered.
+- [x] Seven workspace type checks and builds passed. Tooling coverage 96.11% lines and 96.20% branches. Verified verification-1 and builds-1 uploads. Artifacts expire after seven days. Only redacted event timelines may leave a failed browser job.
+- Review remains scoped to the foundation. Authentication, tenant access rules and billing are future milestones. No paid providers or customer data involved.
 
 ### M00.3 — PASS locally
 
