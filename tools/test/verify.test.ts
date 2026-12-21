@@ -57,3 +57,7 @@ test('requires every workspace and records in order', () => {
   );
   assert.deepEqual(seen, stages);
 });
+
+test('M00 hosted negative control', () => {
+  assert.fail('Intentional CI rejection demonstration');
+});
