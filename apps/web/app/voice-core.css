@@ -1,5 +1,6 @@
 .voice-core :is(.voice-axis, .voice-counter, .voice-dial, .voice-body, .voice-bar) {
-  transform-origin: center;
+  /* The SVG viewBox is centered on user-space (0, 0). */
+  transform-origin: 0 0;
   transform-box: view-box;
 }
 .voice-core {

@@ -183,7 +183,7 @@ export function Story() {
           {stages.map(([name], i) => (
             <button
               key={name}
-              aria-label={'Show ' + name}
+              aria-label={'0' + (i + 1) + ' Show ' + name}
               aria-current={current === i ? 'step' : undefined}
               onClick={() => jump(i)}
             >

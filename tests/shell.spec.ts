@@ -33,7 +33,9 @@ for (const width of [320, 375, 768, 1024, 1366, 1440, 1920, 2560]) {
     await expect(page.getByText('Operational', { exact: true })).toBeVisible();
     await expect(page.getByText('Live', { exact: true })).toBeVisible();
     await expect(page.getByText('Ready', { exact: true })).toBeVisible();
-    await expect(page.getByText('A product of ORBYTE Developer Infrastructure.')).toBeVisible();
+    await expect(
+      page.getByRole('contentinfo').getByText('A product of ORBYTE Developer Infrastructure.'),
+    ).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     expect(
       await page.evaluate(() =>

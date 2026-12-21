@@ -88,12 +88,12 @@ it('maps chapter buttons, stops motion, reverts on unmount and provides a vertic
       <Story />
     </>,
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Show Convert' }));
+  fireEvent.click(screen.getByRole('button', { name: '05 Show Convert' }));
   expect(scroll).toHaveBeenCalledWith(0, 1100);
   animation.pinned = false;
   const panel = document.getElementById('step-1')!;
   panel.scrollIntoView = vi.fn();
-  fireEvent.click(screen.getByRole('button', { name: 'Show Research' }));
+  fireEvent.click(screen.getByRole('button', { name: '02 Show Research' }));
   expect(panel.scrollIntoView).toHaveBeenCalled();
   document.documentElement.setAttribute('data-still', '');
   await new Promise((resolve) => setTimeout(resolve, 0));

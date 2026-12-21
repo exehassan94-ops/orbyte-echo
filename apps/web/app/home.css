@@ -45,7 +45,7 @@
 .outro h2 {
   margin: 0.13em 0 0.2em -0.05em;
   font: 700 clamp(112px, min(12.7vw, 18vh), 320px)/0.83 var(--display);
-  letter-spacing: -0.091em;
+  letter-spacing: -0.074em;
 }
 .hero h1 span,
 .hero h1 b {
@@ -359,7 +359,7 @@
   }
   .hero-copy p {
     max-width: 32em;
-    margin: 54vw 0 1.2em;
+    margin: 62vw 0 1.2em;
   }
   .actions {
     gap: 4vw;

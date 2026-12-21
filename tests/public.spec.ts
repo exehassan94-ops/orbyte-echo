@@ -46,7 +46,7 @@ for (const width of [320, 375, 768, 1024, 1366, 1440, 1920, 2560]) {
       } else {
         await expect(page.locator('.pin-spacer')).toHaveCount(1);
       }
-      const chapter = page.getByRole('button', { name: 'Show Call' });
+      const chapter = page.getByRole('button', { name: '03 Show Call' });
       await chapter.focus();
       await page.keyboard.press('Enter');
       await expect(page.getByRole('heading', { name: 'Call', exact: true })).toBeInViewport();
