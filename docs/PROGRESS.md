@@ -104,3 +104,5 @@ Documentation only. Initial presence check rejected the missing governance files
 ### PR #1 Redis review
 
 GitGuardian incident 43833206 identified a Compose variable expression on line 21 of 7b35ef8. No password literal was stored there. Redis now requires the generated 48-character lowercase hex value and consumes configuration through standard input. The original regression check failed on the command-line argument. Three infrastructure checks passed after correction. An isolated Docker run returned NOAUTH without credentials and PONG with credentials.
+
+The first hosted verification passed after the Redis change. GitGuardian continued to report the historical variable expression. Classified only incident 43833206 as a false positive in GitGuardian after verifying its original location. No scanner exclusions or branch rule changes were needed.
