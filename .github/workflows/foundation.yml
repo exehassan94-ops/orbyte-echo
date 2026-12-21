@@ -70,3 +70,18 @@ jobs:
             coverage/verification.json
             apps/web/coverage/coverage-summary.json
             redacted-traces.json
+      - name: Preserve compiled applications
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: builds-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: error
+          include-hidden-files: true
+          path: |
+            apps/api/dist/**
+            apps/workers/dist/**
+            apps/web/.next/BUILD_ID
+            apps/web/.next/static/**
+            apps/web/.next/server/**
+            packages/*/dist/**
