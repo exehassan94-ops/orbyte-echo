@@ -23,7 +23,7 @@
     "test:integration": "pnpm --filter @orbyte-echo/api build && node --enable-source-maps --test --experimental-test-coverage --test-coverage-include=apps/api/dist/identity.js --test-coverage-include=apps/api/src/identity.ts --test-coverage-include=apps/api/dist/workspaces.js --test-coverage-include=apps/api/src/workspaces.ts --test-coverage-include=apps/api/dist/export.js --test-coverage-include=apps/api/src/export.ts --test-coverage-lines=90 --test-coverage-branches=85 tests/stack.test.mjs",
     "check:repo": "node tools/repo.ts && pnpm peers check && pnpm config:check && pnpm format:check",
     "test:services": "node tools/services.ts",
-    "test:critical": "node --test tests/critical.test.mjs",
+    "test:critical": "node --test tests/critical.test.mjs apps/api/test/live.test.mjs",
     "verify": "node tools/verify.ts"
   },
   "devDependencies": {

@@ -172,4 +172,20 @@ $body$;
 REVOKE ALL ON FUNCTION public.provision_worker(text) FROM PUBLIC;
 SELECT public.provision_worker();
 
+-- Privilege and factor changes must invalidate pre-change credentials.
+CREATE FUNCTION public.revoke_stale_credentials() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+BEGIN
+    DELETE FROM public.auth_tokens WHERE user_id = NEW.id;
+    RETURN NEW;
+END
+$$;
+REVOKE ALL ON FUNCTION public.revoke_stale_credentials() FROM PUBLIC;
+CREATE TRIGGER revoke_stale_credentials AFTER UPDATE OF privileged, mfa_secret, verified
+    ON public.auth_users FOR EACH ROW
+    WHEN (OLD.privileged IS DISTINCT FROM NEW.privileged
+       OR OLD.mfa_secret IS DISTINCT FROM NEW.mfa_secret
+       OR OLD.verified IS DISTINCT FROM NEW.verified)
+    EXECUTE FUNCTION public.revoke_stale_credentials();
+
 COMMIT;

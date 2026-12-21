@@ -7,16 +7,20 @@ import type { Command, WorkspaceHandler } from './workspace-http.js';
 
 type Actor = { id: string; email: string; privileged: boolean };
 const ok = { status: 'ok' };
-export function workspaces(env: NodeJS.ProcessEnv, deliver = localMailbox()): WorkspaceHandler {
+export function workspaces(
+  env: NodeJS.ProcessEnv,
+  deliver = localMailbox(),
+  poolSize = 4,
+): WorkspaceHandler {
   const { options, digest } = identityOptions(env);
-  const pool = new Pool({ ...options, max: 4 });
+  const pool = new Pool({ ...options, max: poolSize });
   pool.on('error', () => console.error(JSON.stringify({ event: 'workspace_pool_error' })));
-  const transaction = async (command: Command) => {
+  const transaction = async (command: Command, checkOnly = false) => {
     const db = await pool.connect();
     let clean = false;
     try {
       await db.query('BEGIN; SET LOCAL ROLE echo_identity');
-      const result = await execute(db, command, digest, deliver, env);
+      const result = await execute(db, command, digest, deliver, env, checkOnly);
       await db.query(typeof result === 'number' ? 'ROLLBACK' : 'COMMIT');
       clean = true;
       return result;
@@ -31,16 +35,19 @@ export function workspaces(env: NodeJS.ProcessEnv, deliver = localMailbox()): Wo
     return result;
   };
   run.authorize = async (bearer, id) =>
-    typeof (await transaction({
-      op: 'members',
-      id,
-      bearer,
-      userId: '',
-      name: '',
-      role: '',
-      email: '',
-      token: '',
-    })) !== 'number';
+    typeof (await transaction(
+      {
+        op: 'members',
+        id,
+        bearer,
+        userId: '',
+        name: '',
+        role: '',
+        email: '',
+        token: '',
+      },
+      true,
+    )) !== 'number';
   run.close = () => pool.end();
   return run;
 }
@@ -51,6 +58,7 @@ async function execute(
   digest: (s: string) => string,
   deliver: ReturnType<typeof localMailbox>,
   env: NodeJS.ProcessEnv,
+  checkOnly: boolean,
 ) {
   const session = [digest(c.bearer)];
   const actor = (
@@ -128,6 +136,7 @@ async function execute(
       ])
     ).rows[0]?.role as string | undefined;
   if (!(await membership())) return 403;
+  if (checkOnly) return ok;
   await context(c.id);
   const role = await membership();
   if (!role) return 403;

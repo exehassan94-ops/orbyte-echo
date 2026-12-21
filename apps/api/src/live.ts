@@ -10,14 +10,20 @@ export function attachLive(
   authorize: (bearer: string, id: string) => Promise<boolean>,
 ) {
   let closed = false;
+  let attempts = 0;
+  let until = Date.now() + 60000;
   const io = new Server(server, {
     serveClient: false,
     transports: ['websocket'],
     connectTimeout: 10000,
     maxHttpBufferSize: 4096,
     allowRequest(req, callback) {
+      if (Date.now() >= until) {
+        attempts = 0;
+        until = Date.now() + 60000;
+      }
       const origin = req.headers.origin;
-      callback(null, !closed && (origin === undefined || origins.has(origin)));
+      callback(null, !closed && ++attempts <= 120 && (origin === undefined || origins.has(origin)));
     },
   });
   async function allowed(token: string, id: string) {

@@ -10,6 +10,7 @@ import { connectLocal, workspaceIds } from '@orbyte-echo/database';
 import { runSample } from '@orbyte-echo/workers';
 import {
   CreateBucketCommand,
+  ListObjectsV2Command,
   PutObjectCommand,
   GetObjectCommand,
   S3Client,
@@ -101,6 +102,18 @@ test('isolated migration, recovery, private storage, Redis fault and replay', as
         const Bucket = project;
         const Key = workspaceIds[0] + '/fixture.txt';
         try {
+          const exports = await client.send(
+            new ListObjectsV2Command({ Bucket: 'echo-private-exports' }),
+          );
+          assert.equal(exports.KeyCount, 0);
+          assert.equal(
+            (
+              await globalThis.fetch(
+                env.ORBYTE_ECHO_STORAGE_ENDPOINT + '/echo-private-exports?list-type=2',
+              )
+            ).status,
+            403,
+          );
           await client.send(new CreateBucketCommand({ Bucket }));
           await client.send(new PutObjectCommand({ Bucket, Key, Body: 'synthetic' }));
           const obj = await client.send(new GetObjectCommand({ Bucket, Key }));

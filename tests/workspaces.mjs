@@ -71,6 +71,14 @@ export async function exerciseWorkspaces(db, env) {
     const a = await create(owner, 'Alpha'),
       b = await create(admin, 'Beta');
     assert.equal(a.role, 'owner');
+    const single = workspaces(env, undefined, 1);
+    try {
+      assert.equal(await single.authorize(owner.bearer, a.id), true);
+      assert.equal(await single.authorize(admin.bearer, b.id), true);
+      assert.equal(await single.authorize(owner.bearer, b.id), false);
+    } finally {
+      await single.close();
+    }
     const members = '/' + a.id + '/members',
       invites = '/' + a.id + '/invitations';
     const invite = async (actor, person, role, status) => {
@@ -118,6 +126,7 @@ export async function exerciseWorkspaces(db, env) {
     await change(owner, active, 'administrator', 403);
     await change(admin, active, 'manager');
     await change(owner, active, 'analyst');
+    roster.find((m) => m.userId === active.id).role = 'analyst';
     await invite(active, other, 'sales', 403);
     await send(active, 'GET', '/' + b.id + '/members', undefined, 403);
     const base = await app.getUrl();
@@ -164,7 +173,12 @@ export async function exerciseWorkspaces(db, env) {
     await change(owner, admin, 'billing');
     await accept(sales, pending, 403);
     await send(admin, 'GET', members);
-    await db.query('DELETE FROM auth_tokens WHERE user_id=$1', [admin.id]);
+    await db.query('UPDATE auth_users SET mfa_secret=$1 WHERE id=$2', [randomBytes(20), admin.id]);
+    await db.query('UPDATE auth_users SET privileged=true,mfa_secret=$1 WHERE id=$2', [
+      randomBytes(20),
+      active.id,
+    ]);
+    await send(active, 'GET', '', undefined, 401);
     await send(admin, 'GET', '', undefined, 401);
     for (const [id, principal] of [
       [a.id, owner],
