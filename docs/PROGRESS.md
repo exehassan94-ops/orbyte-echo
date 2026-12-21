@@ -120,5 +120,5 @@ Documentation only. Initial presence check rejected the missing governance files
 
 ### M02.1 — Public website
 
-- [~] Responsive navigation, motion controls, public product story, simulated demo, pricing, FAQ, documentation, support, policies and synthetic account access. Health checks moved to /status. Integrated verification pending.
+- [~] Responsive navigation, motion controls, public product story, simulated demo, pricing, FAQ, documentation, support, policies and synthetic account access. Health checks moved to /status. Production build passed locally. The first hosted run found chapter name mismatches and a duplicate footer locator. Updated the accessible names and scoped status checks to the visible landmark. Local browser checks reproduced a selector issue with a decorative arrow and verified the accessible button instead. Independent review led to POST-only forms disabled until hydration and local session cleanup on sign-out failure or expiry. Integrated verification pending.
 - [ ] M02.2 onboarding, workspace switching, business profile, team settings, notifications and empty dashboard await approval.

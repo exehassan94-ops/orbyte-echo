@@ -53,7 +53,7 @@ for (const width of [320, 375, 768, 1024, 1366, 1440, 1920, 2560]) {
       await page.screenshot({ path: info.outputPath('public-story-' + width + '.png') });
       await page.getByLabel('Pause motion').click();
       await expect(page.locator('.pin-spacer')).toHaveCount(0);
-      await page.getByText('Analytics', { exact: true }).click();
+      await page.getByRole('button', { name: 'Analytics', exact: true }).click();
       await expect(page.getByText('No sale recorded')).toBeVisible();
       await page.getByText('Real estate', { exact: true }).click();
       await expect(page.getByText(/apartment tour/)).toBeVisible();

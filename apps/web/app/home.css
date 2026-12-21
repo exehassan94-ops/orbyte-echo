@@ -353,13 +353,13 @@
   }
   .hero .orb,
   .outro .orb {
-    width: 78vw;
+    width: 72vw;
     left: 60%;
-    top: calc(33px + 83vw);
+    top: calc(33px + 92vw);
   }
   .hero-copy p {
     max-width: 32em;
-    margin: 62vw 0 1.2em;
+    margin: 66vw 0 1.2em;
   }
   .actions {
     gap: 4vw;
