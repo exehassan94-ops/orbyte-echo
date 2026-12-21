@@ -10,7 +10,8 @@ Status key — [ ] Pending, [~] In progress, [x] Completed and verified, [!] Blo
 - [x] Read the complete design and roadmap. Use README.md as canonical and keep the double-extension copy synchronized. No product behavior has been verified.
 - [x] Owner approved M00. Git origin matches exehassan94-ops/orbyte-echo.
 - [x] Docker Engine 29.10.2 and Compose 5.8.1 reached the local WSL 2 stack.
-- [!] Local main tracks origin/main. Hosted CI and branch protection remain unverified.
+- [x] Main requires Orbyte Echo verification with strict status checks including administrators. [Draft PR](https://github.com/exehassan94-ops/orbyte-echo/pull/1) remains unmerged.
+- [x] [Intentional rejection](https://github.com/exehassan94-ops/orbyte-echo/actions/runs/50785046844) at 6f3e2a0 failed test:unit with exit 1. Removed only the temporary assertion.
 
 Detected Git 2.56.1.windows.2, Node v26.15.0, npm 11.21.3 and pnpm 11.25.0. M00.1 uses isolated Node 24.24.0 and pnpm 11.25.0. Turbo and Playwright belong in the project when needed. PostgreSQL with pgvector, Redis and private storage should run through Compose. No provider credentials are needed for M00.
 

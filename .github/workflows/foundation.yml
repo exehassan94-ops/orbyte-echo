@@ -1,5 +1,9 @@
 name: Foundation
-on: [push, pull_request, merge_group]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  merge_group:
 permissions:
   contents: read
 jobs:

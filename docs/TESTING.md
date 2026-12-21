@@ -1,12 +1,12 @@
 # Orbyte Echo verification strategy
 
-The [README](../README.md) Test gates define the required suites and thresholds. This document describes their rollout. M00.3 runs the subset documented in README Local setup. The ordered manifest arrives in item 4. To reproduce the negative control, set ORBYTE_ECHO_TEST_DATABASE_URL to the development URL for one invocation of pnpm config:check. Expect exit 1 naming the rejected key. Remove the override and expect exit 0.
+The [README](../README.md) Test gates define the required suites and thresholds. This document describes their rollout. M00.4 enforces the ordered gates below. To reproduce the negative control, set ORBYTE_ECHO_TEST_DATABASE_URL to the development URL for one invocation of pnpm config:check. Expect exit 1 naming the rejected key. Remove the override and expect exit 0.
 
 ## Evidence and failure handling
 
 For documentation changes validate local links and anchors, headings, formatting, referenced commands against the manifest when present, and consistency with the specification. For bootstrap prove the check rejects an intentional defect, preserve the result, remove only the temporary fixture and rerun. For later behaviors first confirm the intended failing assertion.
 
-Run focused checks and every available regression check after each implementation. Record gaps until M00 item 4. Thereafter pnpm verify must enforce this order and propagate nonzero failures.
+Run focused checks and every available regression check after each implementation. The pnpm verify runner enforces this order and propagates nonzero failures.
 
 | Root command | Evidence |
 |---|---|
