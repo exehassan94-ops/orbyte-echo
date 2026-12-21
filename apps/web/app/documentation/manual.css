@@ -1,0 +1,37 @@
+.manual {
+  max-width: 46rem;
+  margin-inline: auto;
+  padding-block: clamp(3rem, 6vw, 6rem) clamp(4rem, 8vw, 8rem);
+  width: calc(100% - 2 * var(--gutter));
+  overflow-wrap: anywhere;
+}
+.manual .micro {
+  margin: 0;
+}
+.manual h1 {
+  margin: 1.25rem 0 0;
+  font-size: clamp(2.5rem, 6vw, 4.5rem);
+  line-height: 1.06;
+  letter-spacing: -0.06em;
+  text-wrap: balance;
+}
+.manual h2 {
+  margin: clamp(2rem, 4vw, 3rem) 0 0.75rem;
+  font-size: clamp(1.25rem, 2vw, 1.625rem);
+  line-height: 1.3;
+  letter-spacing: -0.03em;
+}
+.manual p:not(.micro) {
+  margin: 0;
+  font-size: clamp(1rem, 1.4vw, 1.125rem);
+  line-height: 1.7;
+  color: var(--muted);
+}
+.manual p + p:not(.micro) {
+  margin-top: 1rem;
+}
+.manual a {
+  color: var(--color-lime);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}

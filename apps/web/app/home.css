@@ -64,8 +64,7 @@
 }
 .hero-copy p,
 .intro p,
-.rail p,
-.manual p {
+.rail p {
   font-size: clamp(16px, 1.32vw, 32px);
   line-height: 1.48;
   letter-spacing: -0.017em;
@@ -155,14 +154,12 @@
   }
 }
 .intro,
-.show,
-.manual {
+.show {
   padding: 9vw var(--gutter);
 }
 .intro h2,
 .show h2,
 .rail h2,
-.manual h1,
 #examples p {
   font-size: clamp(46px, 6.7vw, 166px);
   line-height: 1;
@@ -172,19 +169,6 @@
 }
 .intro p {
   margin-left: auto;
-}
-.manual {
-  min-height: 76vh;
-}
-.manual p {
-  max-width: 50em;
-}
-.manual h2 {
-  margin-top: 2em;
-}
-.manual a {
-  color: var(--color-lime);
-  text-decoration: underline;
 }
 #how {
   overflow: clip;
@@ -373,8 +357,7 @@
     display: none;
   }
   .intro,
-  .show,
-  .manual {
+  .show {
     padding-block: 80px;
   }
   .rail article {

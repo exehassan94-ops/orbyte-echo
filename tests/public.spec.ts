@@ -103,3 +103,28 @@ test('public routes, pricing, simulated playback and FAQ', async ({ page }, info
     await expect(page.getByRole('button', { name: 'Resume demo' })).toBeVisible();
   }
 });
+
+test('documentation deep link preserves reading margins', async ({ page }) => {
+  await page.goto('/documentation');
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 375, 768, 1440]) {
+    await page.setViewportSize({ width, height: 920 });
+    const metrics = await page
+      .locator('main h2 + p')
+      .first()
+      .evaluate((p) => {
+        const rect = p.getBoundingClientRect();
+        const style = getComputedStyle(p);
+        return {
+          margin: Math.min(rect.left, innerWidth - rect.right),
+          width: rect.width,
+          spacing: parseFloat(style.lineHeight) / parseFloat(style.fontSize),
+          scroll: document.documentElement.scrollWidth,
+        };
+      });
+    expect(metrics.margin).toBeGreaterThanOrEqual(20);
+    expect(metrics.width).toBeLessThanOrEqual(760);
+    expect(metrics.spacing).toBeGreaterThanOrEqual(1.55);
+    expect(metrics.scroll).toBe(width);
+  }
+});

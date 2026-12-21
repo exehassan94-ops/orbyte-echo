@@ -1,3 +1,5 @@
+import './manual.css';
+
 export const metadata = { title: 'Documentation | Orbyte Echo' };
 export default function Guide() {
   return (
