@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { checkHealth } from '@orbyte-echo/contracts';
-import Page from '../app/page';
+import Page from '../app/status/page';
 import Layout, { metadata } from '../app/layout';
 import { renderToStaticMarkup } from 'react-dom/server';
 

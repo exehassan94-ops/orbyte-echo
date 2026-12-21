@@ -70,6 +70,7 @@ jobs:
             coverage/verification.json
             apps/web/coverage/coverage-summary.json
             redacted-traces.json
+            test-results/**/public-*.png
       - name: Preserve compiled applications
         if: success()
         uses: actions/upload-artifact@v4

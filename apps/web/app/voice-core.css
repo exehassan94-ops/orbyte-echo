@@ -1,0 +1,103 @@
+.voice-core :is(.voice-axis, .voice-counter, .voice-dial, .voice-body, .voice-bar) {
+  transform-origin: center;
+  transform-box: view-box;
+}
+.voice-core {
+  height: 100%;
+  width: 100%;
+  perspective: 1150px;
+  isolation: isolate;
+}
+.voice-space,
+.voice-space svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+.voice-axis {
+  transform: rotate(-32deg);
+}
+.voice-counter {
+  transform: rotate(56deg);
+}
+.voice-body {
+  transform: rotate(-9deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-still]) .voice-core[data-active] {
+    .voice-space {
+      transform: rotateX(var(--pitch, 0deg)) rotateY(var(--yaw, 0deg))
+        rotate(calc(14deg * var(--progress, 0)));
+      transition: transform 0.32s ease-out;
+      transform-style: preserve-3d;
+    }
+    .voice-space svg {
+      animation: core-drift 6s ease-in-out infinite alternate;
+    }
+    .voice-axis {
+      animation:
+        core-assemble 1.2s cubic-bezier(0.16, 1, 0.3, 1),
+        core-orbit 12s 1.2s ease-in-out infinite alternate;
+    }
+    .voice-counter {
+      animation: core-orbit 15s ease-in-out infinite alternate-reverse;
+    }
+    .voice-dial {
+      animation: core-sweep 90s linear infinite;
+    }
+    .voice-current {
+      animation: core-flow 10s linear infinite;
+    }
+    .voice-bar {
+      animation: core-talk 1.4s ease-in-out infinite alternate;
+    }
+    &:hover .voice-bar {
+      animation-duration: 0.65s;
+    }
+    &[data-active='false'] * {
+      animation-play-state: paused;
+    }
+  }
+}
+@keyframes core-drift {
+  from {
+    transform: translateY(-1%);
+  }
+  to {
+    transform: translateY(1%);
+  }
+}
+@keyframes core-orbit {
+  to {
+    rotate: 14deg;
+  }
+}
+@keyframes core-sweep {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes core-flow {
+  to {
+    stroke-dashoffset: -331;
+  }
+}
+@keyframes core-assemble {
+  from {
+    scale: 1.12;
+    rotate: -55deg;
+  }
+}
+@keyframes core-talk {
+  0%,
+  70% {
+    scale: 1 0.86;
+  }
+  35% {
+    scale: 1 1.26;
+  }
+  100% {
+    scale: 1 0.54;
+  }
+}

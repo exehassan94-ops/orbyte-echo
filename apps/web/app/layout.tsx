@@ -1,18 +1,25 @@
 import type { ReactNode } from 'react';
+import '@fontsource-variable/space-grotesk';
+import '@fontsource-variable/antonio';
 import './shell.css';
-
-const title = 'Orbyte Echo | System status';
+import './public.css';
+import { Navigation, Footer } from './frame';
+const title = 'Orbyte Echo | Find. Call. Close.';
+const description =
+  'Explore Orbyte Echo, an AI sales automation platform for Indian businesses. Try a simulated conversation in English, Hindi or Hinglish.';
 export const metadata = {
   title,
-  description:
-    'Check API connectivity and readiness for Orbyte Echo, the AI Sales Automation Platform from ORBYTE.',
-  openGraph: { title, siteName: 'Orbyte Echo' },
+  description,
+  openGraph: { title, description, siteName: 'Orbyte Echo', type: 'website' },
 };
-
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html lang="en" id="top">
+      <body>
+        <Navigation />
+        {children}
+        <Footer />
+      </body>
     </html>
   );
 }

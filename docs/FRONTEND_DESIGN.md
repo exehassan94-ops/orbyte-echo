@@ -8,7 +8,7 @@ Use Orbyte Echo in browser titles, SEO, Open Graph, structured product data, aut
 
 ## Reference and scope
 
-The [ORBYTE reference](https://orbyte-server.onrender.com/) is a developer framework site. Its homepage source declares the charcoal theme and its stylesheet uses a monospace token. Use technical index labels alongside expressive headlines. The M00.2 rendered reference review informed the wordmark, circuit details and type scale. The minimal status shell uses an SVG voice core. Full marketing choreography remains deferred.
+The [ORBYTE reference](https://orbyte-server.onrender.com/) is a developer framework site. Its homepage source declares the charcoal theme and its stylesheet uses a monospace token. Use technical index labels alongside expressive headlines. The M00.2 rendered reference review informed the wordmark, circuit details and type scale. The minimal status shell uses an SVG voice core. M02.1 adds the public website and keeps the original shell at /status.
 
 Use charcoal text on lime controls and white body text on charcoal. Pair every chart series with labels and distinct line or marker shapes. Never rely on color alone. Apply tokens to admin, customer and public routes, including third-party component overrides and canvas materials.
 

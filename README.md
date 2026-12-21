@@ -188,7 +188,7 @@ pnpm db:seed:test
 pnpm exec playwright install chromium --only-shell
 ~~~
 
-Set `$env:ORBYTE_ECHO_BROWSER_STACK='compose'` in PowerShell or `export ORBYTE_ECHO_BROWSER_STACK=compose` in a POSIX shell. Run `pnpm test:e2e` before starting the preview. For manual review run `pnpm start` and visit <http://127.0.0.1:3000>. Check again refreshes both probes. The default API port is 4000. Rebuild after changing the API origin. For a full gate stop the preview and run `docker compose down` to release local ports, then `pnpm verify`. This starts disposable Compose projects for integration and browser tests and removes only their volumes.
+Set `$env:ORBYTE_ECHO_BROWSER_STACK='compose'` in PowerShell or `export ORBYTE_ECHO_BROWSER_STACK=compose` in a POSIX shell. Run `pnpm test:e2e` before starting the preview. For manual review run `pnpm start` and visit <http://127.0.0.1:3000>. Explore the public site, compare monthly plans at /pricing or play the simulated conversation at /demo. The /status page retains both probes and Check again. Use /start and /login with synthetic accounts only. No payment or live outreach occurs. The default API port is 4000. Rebuild after changing the API origin. For a full gate stop the preview and run `docker compose down` to release local ports, then `pnpm verify`. This starts disposable Compose projects for integration and browser tests and removes only their volumes.
 
 After upgrading to M01.3 rerun `pnpm env:init` and `pnpm db:migrate` before starting the API. See [identity requests](docs/API.md) and [privileged provisioning](docs/DATABASE.md). Use synthetic accounts only. Restart the API after migration. See [member search, export and events](docs/API.md#m013-member-search-export-and-events).
 
