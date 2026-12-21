@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-M00 approved including the M00.2 shell. M00.1–M00.3 passed locally. M00.4 passed hosted verification. M01 approved. M01.1 verified on draft PR #2. M01.2 verified on [draft PR #3](https://github.com/exehassan94-ops/orbyte-echo/pull/3). M01.3 verified on [draft PR #4](https://github.com/exehassan94-ops/orbyte-echo/pull/4). M01 complete on the review branch. M02.1 approved and in progress. See the verification record below. [Specification](../README.md) · [Instructions](../AGENTS.md) · [Architecture](ARCHITECTURE.md) · [Testing](TESTING.md) · [Decisions](DECISIONS.md)
+M00 approved including the M00.2 shell. M00.1–M00.3 passed locally. M00.4 passed hosted verification. M01 approved. M01.1 verified on draft PR #2. M01.2 verified on [draft PR #3](https://github.com/exehassan94-ops/orbyte-echo/pull/3). M01.3 verified on [draft PR #4](https://github.com/exehassan94-ops/orbyte-echo/pull/4). M01 complete on the review branch. M02.1 verified on [draft PR #5](https://github.com/exehassan94-ops/orbyte-echo/pull/5). Awaiting M02.2 approval. See the verification record below. [Specification](../README.md) · [Instructions](../AGENTS.md) · [Architecture](ARCHITECTURE.md) · [Testing](TESTING.md) · [Decisions](DECISIONS.md)
 
 Status key — [ ] Pending, [~] In progress, [x] Completed and verified, [!] Blocked, [F] Failed testing.
 
@@ -120,5 +120,6 @@ Documentation only. Initial presence check rejected the missing governance files
 
 ### M02.1 — Public website
 
-- [~] Responsive navigation, motion controls, public product story, simulated demo, pricing, FAQ, documentation, support, policies and synthetic account access. Health checks moved to /status. Production build passed locally. The first hosted run found chapter name mismatches and a duplicate footer locator. Updated the accessible names and scoped status checks to the visible landmark. Local browser checks reproduced a selector issue with a decorative arrow and verified the accessible button instead. Independent review led to POST-only forms disabled until hydration and local session cleanup on sign-out failure or expiry. Integrated verification pending.
+- [x] Responsive navigation, motion controls, public product story, simulated demo, pricing, FAQ, documentation, support, policies and synthetic account access. Health checks moved to /status. Production build passed locally. The first hosted run found chapter name mismatches and a duplicate footer locator. Updated the accessible names and scoped status checks to the visible landmark. Local browser checks reproduced a selector issue with a decorative arrow and verified the accessible button instead. Independent review led to POST-only forms disabled until hydration and local session cleanup on sign-out failure or expiry.
+- [x] [Hosted pnpm verify](https://github.com/exehassan94-ops/orbyte-echo/actions/runs/50820031575) passed at 61332c9. All ten gates passed including lint, types, builds, 71 unit, 4 integration, 24 contract, 18 browser and 11 critical checks. Web coverage reached 99.46% lines and 94.70% branches. Reviewed all eight widths from 320 to 2560 px plus desktop and mobile chapters, demo and FAQ. GitGuardian passed. No live calls, real email delivery or billing.
 - [ ] M02.2 onboarding, workspace switching, business profile, team settings, notifications and empty dashboard await approval.
