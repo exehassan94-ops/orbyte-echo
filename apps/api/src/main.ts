@@ -1,3 +1,4 @@
+import { attachLive } from './live.js';
 import { WorkspaceController, workspaceService, type WorkspaceHandler } from './workspace-http.js';
 import { AuthController, identityService, type Handler } from './auth.js';
 import 'reflect-metadata';
@@ -71,6 +72,14 @@ export async function listen(
     new FastifyAdapter(),
     { logger: ['error', 'warn'], abortOnError: false },
   );
+  if (workspace.authorize) {
+    const live = attachLive(app.getHttpServer(), workspace.authorize);
+    workspace.publish = live.publish;
+    app
+      .getHttpAdapter()
+      .getInstance()
+      .addHook('preClose', async () => live.close());
+  }
   if (workspace.close)
     app
       .getHttpAdapter()

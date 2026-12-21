@@ -7,6 +7,7 @@ const existing = existsSync(file);
 const template = readFileSync(existing ? file : '.env.example', 'utf8');
 const values = parseEnv(template);
 const keys = [
+  'WORKER_PASSWORD',
   'IDENTITY_PASSWORD',
   'SESSION_SECRET',
   'DB_PASSWORD',

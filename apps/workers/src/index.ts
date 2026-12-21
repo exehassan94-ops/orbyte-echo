@@ -18,7 +18,7 @@ export async function runSample({
     throw new Error('Expected UUID identifiers');
   // This demo is allowed to persist effects only in the loopback test database.
   if (
-    !/^postgresql:\/\/(?:echo_admin:[a-f0-9]{48}@)?(?:localhost|127\.0\.0\.1)(?::5432)?\/orbyte_echo_test$/.test(
+    !/^postgresql:\/\/(?:echo_worker_login:[a-f0-9]{48}@)?(?:localhost|127\.0\.0\.1)(?::5432)?\/orbyte_echo_test$/.test(
       databaseUrl,
     )
   )
@@ -53,10 +53,15 @@ export async function runSample({
       });
       try {
         await db.connect();
+        await db.query('BEGIN; SET LOCAL ROLE echo_worker');
+        await db.query("SELECT set_config('echo.workspace_id',$1,true)", [
+          workspaceId.toLowerCase(),
+        ]);
         await db.query(
           'INSERT INTO job_effects (workspace_id, job_id, result) VALUES ($1, $2, $3) ON CONFLICT (workspace_id, job_id) DO NOTHING',
           [workspaceId, jobId, result],
         );
+        await db.query('COMMIT');
       } finally {
         await db.end();
       }

@@ -52,3 +52,14 @@ Use `Authorization: Bearer <accessToken>` for all routes below. The generated `w
 Use UUIDs for both path identifiers. The API trims workspace names and requires 1–100 characters after trimming. Control characters and unpaired surrogates are rejected. Email and token formats follow the identity contract. Send the invitation token in the JSON body. Assignable roles are administrator, manager, sales, analyst and billing. The owner role is read-only. The server determines access from current membership.
 
 Every error uses `{"status":"error"}`. In addition to the identity error statuses, 403 indicates denied access and 409 indicates a conflict. Keep request bodies intact when forwarding invitation revocations through proxies.
+
+## M01.3 member search, export and events
+
+Both GET requests require a bearer session and a workspace UUID. Both return HTTP 200 with `{members: [{userId, role}]}` on success. The same error statuses apply as for workspace membership.
+
+| Path | Generated client call | Access |
+| --- | --- | --- |
+| `/api/v1/workspaces/{id}/members/search?role=sales` | `workspaces.search(bearer, id, role, signal)` | Active workspace members. Supply exactly one role from owner, administrator, manager, sales, analyst or billing. |
+| `/api/v1/workspaces/{id}/members/export` | `workspaces.export(bearer, id, signal)` | Owner or administrator with privileged MFA. |
+
+Connect Socket.IO with handshake `auth: {bearer, workspaceId}`. Pass the raw session token as `bearer` and the workspace UUID as `workspaceId`. Keep credentials out of the URL. The server checks the session and membership before sending `members.changed`. Its payload contains only `{workspaceId}`. Refresh the authorized member list to see changes. Reconnect with the current token after rotation.

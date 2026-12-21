@@ -39,6 +39,14 @@ export async function run(command: string | undefined, env: NodeJS.ProcessEnv, a
   const secret = env.ORBYTE_ECHO_IDENTITY_PASSWORD;
   if (!secret || !/^[0-9a-f]{48}$/.test(secret) || secret === env.ORBYTE_ECHO_DB_PASSWORD)
     throw new Error('Invalid ORBYTE_ECHO_IDENTITY_PASSWORD');
+  const worker = env.ORBYTE_ECHO_WORKER_PASSWORD;
+  if (
+    !worker ||
+    !/^[0-9a-f]{48}$/.test(worker) ||
+    worker === secret ||
+    worker === env.ORBYTE_ECHO_DB_PASSWORD
+  )
+    throw new Error('Invalid ORBYTE_ECHO_WORKER_PASSWORD');
   // Preflight both databases before running the first migration.
   const urls: string[] = [];
   for (const target of ['development', 'test'] as const) {
@@ -49,13 +57,16 @@ export async function run(command: string | undefined, env: NodeJS.ProcessEnv, a
   }
   for (const url of urls) apply(url);
 
-  // The login is cluster-wide. Bind its password once and suppress server parameter logs.
+  // Both logins are cluster-wide. Bind passwords atomically and suppress server parameter logs.
   const client = await connectLocal('development', env);
   try {
     await client.query(
       'SET log_parameter_max_length = 0; SET log_parameter_max_length_on_error = 0',
     );
-    await client.query('SELECT public.provision_identity($1)', [secret]);
+    await client.query('SELECT public.provision_identity($1), public.provision_worker($2)', [
+      secret,
+      worker,
+    ]);
   } catch {
     throw new Error('Local identity provisioning failed');
   } finally {

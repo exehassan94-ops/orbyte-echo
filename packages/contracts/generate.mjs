@@ -74,7 +74,20 @@ for (const [path, operations] of Object.entries(spec.paths)) {
     deepStrictEqual(Object.keys(op.responses), ['200', '400', '401', '403', '409', '429', '503']);
     const params = ['bearer: string'];
     let route = JSON.stringify(path);
-    for (const { name } of op.parameters) {
+    for (const parameter of op.parameters) {
+      const { name } = parameter;
+      if (parameter.in === 'query') {
+        deepStrictEqual(parameter, {
+          in: 'query',
+          name: 'role',
+          required: true,
+          schema: { $ref: '#/components/schemas/Role' },
+        });
+        route += ' + roleQuery(role)';
+        params.push('role: (typeof roles)[number]');
+        continue;
+      }
+      deepStrictEqual(parameter.in, 'path');
       deepStrictEqual(route.includes('{' + name + '}'), true);
       route = route.replace('{' + name + '}', '" + uuid(' + name + ') + "');
       params.push(name + ': string');
@@ -113,11 +126,11 @@ for (const [path, operations] of Object.entries(spec.paths)) {
     );
   }
 }
-deepStrictEqual(workspaceMethods.length, 8);
+deepStrictEqual(workspaceMethods.length, 10);
 
 const client = `// Generated from openapi.json by pnpm generate.
 import { requestIdentity } from './identity.ts';
-import { requestWorkspace, uuid, type AssignedRole } from './workspaces.ts';
+import { requestWorkspace, roleQuery, uuid, type AssignedRole } from './workspaces.ts';
 import { probe } from './probe.ts';
 
 export async function checkHealth(signal: AbortSignal) {

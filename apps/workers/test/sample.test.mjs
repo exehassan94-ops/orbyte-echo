@@ -51,7 +51,21 @@ class Queue extends Resource {
 }
 class Client {
   async connect() {}
+  scoped = false;
+  restricted = false;
   async query(sql, values) {
+    if (sql === 'BEGIN; SET LOCAL ROLE echo_worker') {
+      this.restricted = true;
+      return;
+    }
+    if (sql === "SELECT set_config('echo.workspace_id',$1,true)") {
+      assert.equal(this.restricted, true);
+      assert.deepEqual(values, [input.workspaceId]);
+      this.scoped = true;
+      return;
+    }
+    assert.equal(this.scoped, true);
+    if (sql === 'COMMIT') return;
     assert.match(sql, /on conflict\s*\(workspace_id, job_id\) do nothing/i);
     effects.push(values);
   }

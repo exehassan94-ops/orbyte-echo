@@ -11,7 +11,16 @@ import {
   HttpException,
 } from '@nestjs/common';
 type Operation =
-  'list' | 'create' | 'members' | 'invite' | 'accept' | 'revoke' | 'remove' | 'changeRole';
+  | 'search'
+  | 'export'
+  | 'list'
+  | 'create'
+  | 'members'
+  | 'invite'
+  | 'accept'
+  | 'revoke'
+  | 'remove'
+  | 'changeRole';
 export type Command = {
   op: Operation;
   bearer: string;
@@ -23,10 +32,13 @@ export type Command = {
   token: string;
 };
 export type WorkspaceHandler = ((command: Command) => Promise<object | 401 | 403 | 409>) & {
+  authorize?: (bearer: string, id: string) => Promise<boolean>;
+  publish?: (id: string) => Promise<void>;
   close?: () => Promise<void>;
 };
 export const workspaceService = Symbol('workspaces');
 type Request = {
+  query: Record<string, unknown>;
   params: { id?: string; userId?: string };
   body?: unknown;
   headers: { authorization?: string };
@@ -34,6 +46,8 @@ type Request = {
 };
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const fields = {
+  search: ['role'],
+  export: [],
   list: [],
   create: ['name'],
   members: [],
@@ -51,7 +65,8 @@ function parse(op: Operation, req: Request): Command {
   if (!bearer) reject(401);
   const { id = '', userId = '' } = req.params;
   if ((id && !uuid.test(id)) || (userId && !uuid.test(userId))) reject(400);
-  const body = req.body === undefined ? {} : req.body;
+  if (op !== 'search' && Object.keys(req.query).length) reject(400);
+  const body = op === 'search' ? req.query : req.body === undefined ? {} : req.body;
   if (
     !body ||
     typeof body !== 'object' ||
@@ -75,6 +90,7 @@ function parse(op: Operation, req: Request): Command {
       reject(400);
     if (
       field === 'role' &&
+      !(op === 'search' && value === 'owner') &&
       !['administrator', 'manager', 'sales', 'analyst', 'billing'].includes(value)
     )
       reject(400);
@@ -125,6 +141,16 @@ export class WorkspaceController {
   @Header('Cache-Control', 'no-store')
   create(@Req() req: Request) {
     return this.dispatch('create', req);
+  }
+  @Get(':id/members/search')
+  @Header('Cache-Control', 'no-store')
+  search(@Req() req: Request) {
+    return this.dispatch('search', req);
+  }
+  @Get(':id/members/export')
+  @Header('Cache-Control', 'no-store')
+  exportMembers(@Req() req: Request) {
+    return this.dispatch('export', req);
   }
   @Get(':id/members')
   @HttpCode(200)

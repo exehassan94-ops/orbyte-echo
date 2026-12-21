@@ -1,3 +1,4 @@
+import { privateExport } from './export.js';
 import console from 'node:console';
 import { Pool, type PoolClient } from 'pg';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -10,12 +11,12 @@ export function workspaces(env: NodeJS.ProcessEnv, deliver = localMailbox()): Wo
   const { options, digest } = identityOptions(env);
   const pool = new Pool({ ...options, max: 4 });
   pool.on('error', () => console.error(JSON.stringify({ event: 'workspace_pool_error' })));
-  const run: WorkspaceHandler = async (command) => {
+  const transaction = async (command: Command) => {
     const db = await pool.connect();
     let clean = false;
     try {
       await db.query('BEGIN; SET LOCAL ROLE echo_identity');
-      const result = await execute(db, command, digest, deliver);
+      const result = await execute(db, command, digest, deliver, env);
       await db.query(typeof result === 'number' ? 'ROLLBACK' : 'COMMIT');
       clean = true;
       return result;
@@ -23,6 +24,23 @@ export function workspaces(env: NodeJS.ProcessEnv, deliver = localMailbox()): Wo
       db.release(!clean);
     }
   };
+  const run: WorkspaceHandler = async (command) => {
+    const result = await transaction(command);
+    if (typeof result !== 'number' && ['accept', 'remove', 'changeRole'].includes(command.op))
+      await run.publish?.(command.id);
+    return result;
+  };
+  run.authorize = async (bearer, id) =>
+    typeof (await transaction({
+      op: 'members',
+      id,
+      bearer,
+      userId: '',
+      name: '',
+      role: '',
+      email: '',
+      token: '',
+    })) !== 'number';
   run.close = () => pool.end();
   return run;
 }
@@ -32,6 +50,7 @@ async function execute(
   c: Command,
   digest: (s: string) => string,
   deliver: ReturnType<typeof localMailbox>,
+  env: NodeJS.ProcessEnv,
 ) {
   const session = [digest(c.bearer)];
   const actor = (
@@ -71,10 +90,7 @@ async function execute(
     const id = randomUUID();
     await context(id);
     await db.query('INSERT INTO workspaces(id,name) VALUES($1,$2)', [id, c.name]);
-    await db.query("INSERT INTO memberships(workspace_id,user_id,role) VALUES($1,$2,'owner')", [
-      id,
-      actor.id,
-    ]);
+
     return { id, name: c.name, role: 'owner' };
   }
   async function full(id: string) {
@@ -95,19 +111,13 @@ async function execute(
     if (!target) return 403;
     const id: string = target.workspace_id;
     await context(id);
-    const invite = (
-      await db.query(
-        'DELETE FROM invitations WHERE workspace_id=$1 AND digest=$2 AND email=$3 AND expires_at>clock_timestamp() AND EXISTS (SELECT 1 FROM auth_users WHERE id=invited_by AND privileged) RETURNING role',
-        [id, hash, actor.email],
-      )
-    ).rows[0];
-    if (!invite || (invite.role === 'administrator' && !actor.privileged)) return 403;
-    if (await full(id)) return 409;
-    await db.query('INSERT INTO memberships(workspace_id,user_id,role) VALUES($1,$2,$3)', [
-      id,
-      actor.id,
-      invite.role,
-    ]);
+    const status = (
+      await db.query<{ status: 200 | 403 | 409 }>('SELECT public.accept_invitation($1) AS status', [
+        hash,
+      ])
+    ).rows[0]!.status;
+    if (status !== 200) return status;
+    c.id = id;
     return ok;
   }
   const membership = async () =>
@@ -121,11 +131,14 @@ async function execute(
   await context(c.id);
   const role = await membership();
   if (!role) return 403;
-  if (c.op === 'members') {
+  if (c.op === 'export' && (!actor.privileged || !['owner', 'administrator'].includes(role)))
+    return 403;
+  if (c.op === 'members' || c.op === 'search' || c.op === 'export') {
     const result = await db.query(
-      'SELECT user_id AS "userId", role FROM memberships WHERE workspace_id=$1 ORDER BY user_id',
-      [c.id],
+      'SELECT user_id AS "userId", role FROM memberships WHERE workspace_id=$1 AND ($2::text IS NULL OR role=$2) ORDER BY user_id',
+      [c.id, c.op === 'search' ? c.role : null],
     );
+    if (c.op === 'export') return privateExport(env, c.id, result.rows);
     return { members: result.rows };
   }
   const owner = role === 'owner';

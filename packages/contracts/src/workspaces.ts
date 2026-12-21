@@ -22,6 +22,10 @@ function closed(value: unknown, size: number): value is Record<string, unknown> 
 function validRole(value: unknown) {
   return roles.some((role) => role === value);
 }
+export function roleQuery(role: Role) {
+  if (!validRole(role)) throw new Error('Invalid role');
+  return '?role=' + encodeURIComponent(role);
+}
 function validWorkspace(value: unknown) {
   return (
     closed(value, 3) &&
