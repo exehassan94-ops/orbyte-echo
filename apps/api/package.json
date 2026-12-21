@@ -6,7 +6,7 @@
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "start": "node --env-file-if-exists=../../.env dist/main.js",
-    "test:contract": "tsc && node --enable-source-maps --test --experimental-test-coverage --test-coverage-include=dist/*.js --test-coverage-include=src/*.ts --test-coverage-lines=90 --test-coverage-branches=85 test/health.test.mjs test/dependencies.test.mjs"
+    "test:contract": "tsc && node --enable-source-maps --test --experimental-test-coverage --test-coverage-include=dist/*.js --test-coverage-include=src/*.ts --test-coverage-lines=90 --test-coverage-branches=85 test/health.test.mjs test/dependencies.test.mjs test/auth.test.mjs test/credentials.test.mjs"
   },
   "dependencies": {
     "@nestjs/common": "11.2.14",

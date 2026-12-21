@@ -53,3 +53,7 @@ Reproduce README Local setup from a clean checkout with pinned tools and isolate
 ## M00.4 verification
 
 Run `pnpm verify` with free local ports 3000, 4000, 5432, 6379 and 9000. Register suites in tools/manifest.json and the corresponding runner. Check coverage/verification.json and the Foundation job logs. Require Orbyte Echo verification on main. Never publish raw browser traces. CI uses Python standard library ZIP and JSON readers on the hosted runner to retain only allowlisted event metadata. No runtime dependency is added. Build artifacts contain compiled server modules and browser assets for inspection.
+
+## M01.1 identity checks
+
+API contracts exercise HTTP rejection, request limits, cache headers and sanitized failures. The disposable PostgreSQL suite executes the compiled identity service with independent coverage thresholds, simulated mail, competing rotations, reset replay, expiry, TOTP replay and database grant checks. Test the previous foundation migration with an existing workspace in an isolated upgrade database. Never use real credentials.

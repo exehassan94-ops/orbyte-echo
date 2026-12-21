@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-M00 approved including the M00.2 shell. M00.1–M00.3 passed locally. M00.4 passed hosted verification. Awaiting M01 approval for identity and tenant isolation. See the verification record below. [Specification](../README.md) · [Instructions](../AGENTS.md) · [Architecture](ARCHITECTURE.md) · [Testing](TESTING.md) · [Decisions](DECISIONS.md)
+M00 approved including the M00.2 shell. M00.1–M00.3 passed locally. M00.4 passed hosted verification. M01 approved. M01.1 identity API under verification. See the verification record below. [Specification](../README.md) · [Instructions](../AGENTS.md) · [Architecture](ARCHITECTURE.md) · [Testing](TESTING.md) · [Decisions](DECISIONS.md)
 
 Status key — [ ] Pending, [~] In progress, [x] Completed and verified, [!] Blocked, [F] Failed testing.
 
@@ -33,7 +33,7 @@ Proposed staffing when needed — tooling engineer owns workspace and CI, API en
 M00 verified through M00.4 on the review branch. Each milestone needs separate approval.
 
 - [x] M00 · Reproducible foundation
-- [ ] M01 · Identity and tenant isolation
+- [~] M01 · Identity and tenant isolation
 - [ ] M02 · Website and customer dashboard
 - [ ] M03 · Subscriptions and payments
 - [ ] M04 · Wallet and cost controls
@@ -53,6 +53,12 @@ M00 verified through M00.4 on the review branch. Each milestone needs separate a
 - [x] Owner approved the smoke shell. Reviewed the rendered Orbyte Server reference in isolated Edge before implementation.
 
 ## Verification record
+
+### M01.1 — Identity API
+
+- [~] Registration, password-bound verification, sign-in, privileged TOTP, session replacement, rotation, logout and password recovery. Initial HTTP test failed with 404, missing identity module confirmed. Token-only verification regression failed before password binding.
+- [ ] M01.2 memberships and workspace roles, then M01.3 enforcement. No customer login UI in this API increment.
+
 
 ### M00.4 — PASS on GitHub Actions
 

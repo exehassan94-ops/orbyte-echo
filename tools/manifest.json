@@ -14,5 +14,8 @@
   "tests/stack.test.mjs",
   "tools/test/repo.test.ts",
   "tools/test/suites.test.ts",
-  "tools/test/verify.test.ts"
+  "tools/test/verify.test.ts",
+  "apps/api/test/auth.test.mjs",
+  "apps/api/test/credentials.test.mjs",
+  "packages/contracts/test/auth.test.ts"
 ]

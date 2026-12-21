@@ -35,3 +35,9 @@ M02 pricing precedes M03 plan enforcement. Share a reviewed price fixture to pre
 ## M00.3 local infrastructure
 
 Use pgvector on PostgreSQL 17, Redis with no eviction and a digest-pinned RustFS S3 emulator because the proposed MinIO registry image was unavailable. Prisma 6 manages migrations and pg executes parameterized queries. BullMQ handles delivery and ioredis probes the local service. The AWS SDK uses explicit loopback endpoints and local credentials. These dependencies are for local or isolated CI use. No cloud account is required.
+
+## M01.1 local identity
+
+Use Node scrypt with versioned salts and fixed parameters. Random opaque bearer tokens have HMAC-SHA256 digests in PostgreSQL. A row lock on the account serializes one-time consumption, reset and session replacement. Re-registration replaces pending credentials only. Verification also requires that registration password to prevent approval of another registration. One active session per account. A session lasts 30 minutes from issue or rotation. Reset links expire after 15 minutes and verification after one hour. Key rotation invalidates every token.
+
+Privileged users require operator-provisioned TOTP (RFC 6238, 30-second steps, six digits, one adjacent step either side). Consume counters monotonically. Password reset leaves MFA intact. The loopback API limits each route to 30 requests per source IP per minute per process. Before public deployment require distributed abuse prevention, encrypted MFA seed storage and an approved delivery provider. No real mail or production secrets in this stage.

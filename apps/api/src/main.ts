@@ -1,3 +1,4 @@
+import { AuthController, identityService, type Handler } from './auth.js';
 import 'reflect-metadata';
 import { dependencyProbe } from './dependencies.js';
 import { Controller, Get, Header, HttpException, HttpStatus, Inject, Module } from '@nestjs/common';
@@ -41,7 +42,7 @@ class HealthController {
   }
 }
 
-@Module({ controllers: [HealthController] })
+@Module({ controllers: [HealthController, AuthController] })
 class ApiModule {}
 
 export function apiPort(origin = 'http://127.0.0.1:4000') {
@@ -51,9 +52,19 @@ export function apiPort(origin = 'http://127.0.0.1:4000') {
 }
 
 // Tests can supply a controlled probe. The production entry point always uses the local stack.
-export async function listen(port: number, check: Readiness = async () => true) {
+export async function listen(
+  port: number,
+  check: Readiness = async () => true,
+  auth: Handler = async () => null,
+) {
   const app = await NestFactory.create<NestFastifyApplication>(
-    { module: ApiModule, providers: [{ provide: readiness, useValue: check }] },
+    {
+      module: ApiModule,
+      providers: [
+        { provide: identityService, useValue: auth },
+        { provide: readiness, useValue: check },
+      ],
+    },
     new FastifyAdapter(),
     { logger: ['error', 'warn'], abortOnError: false },
   );
@@ -63,4 +74,8 @@ export async function listen(port: number, check: Readiness = async () => true) 
 }
 
 if (import.meta.main)
-  await listen(apiPort(process.env.ORBYTE_ECHO_API_ORIGIN), dependencyProbe(process.env));
+  await listen(
+    apiPort(process.env.ORBYTE_ECHO_API_ORIGIN),
+    dependencyProbe(process.env),
+    (await import('./identity.js')).identity(process.env),
+  );

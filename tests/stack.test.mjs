@@ -1,3 +1,4 @@
+import { exerciseAuth } from './identity.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -22,6 +23,8 @@ const env = {
   ...parseEnv(readFileSync('.env.example', 'utf8')),
   ORBYTE_ECHO_APP_ENV: 'test',
   ORBYTE_ECHO_DB_PASSWORD: secret(),
+  ORBYTE_ECHO_SESSION_SECRET: secret(),
+  ORBYTE_ECHO_IDENTITY_PASSWORD: secret(),
   ORBYTE_ECHO_REDIS_PASSWORD: secret(),
   ORBYTE_ECHO_STORAGE_SECRET: secret(),
 };
@@ -65,6 +68,7 @@ test('isolated migration, recovery, private storage, Redis fault and replay', as
     }
     const db = await connectLocal('test', env);
     try {
+      await t.test('identity lifecycle and contention', () => exerciseAuth(db, env));
       const tenants = await db.query('SELECT id FROM workspaces ORDER BY id');
       assert.deepEqual(
         tenants.rows.map((r) => r.id),
@@ -143,6 +147,17 @@ test('isolated migration, recovery, private storage, Redis fault and replay', as
       await db.end();
     }
     const pg = (...args) => compose('exec', '-T', 'postgres', ...args);
+    pg('createdb', '-U', 'echo_admin', 'echo_upgrade');
+    const upgrade = (sql) =>
+      pg('psql', '-U', 'echo_admin', '-v', 'ON_ERROR_STOP=1', '-d', 'echo_upgrade', '-Atc', sql);
+    const migration = (name) =>
+      readFileSync('packages/database/prisma/migrations/' + name + '/migration.sql', 'utf8');
+    upgrade(migration('202612200001_foundation'));
+    upgrade("INSERT INTO workspaces VALUES(gen_random_uuid(),'Synthetic upgrade')");
+    upgrade(migration('202612210001_identity'));
+    upgrade(migration('202612210002_identity_login'));
+    assert.equal(upgrade('SELECT count(*) FROM workspaces'), '1');
+    assert.equal(upgrade('SELECT count(*) FROM auth_users'), '0');
     pg('pg_dump', '-U', 'echo_admin', '-Fc', '-f', '/tmp/fixture.dump', 'orbyte_echo_test');
     pg('createdb', '-U', 'echo_admin', 'echo_restore');
     pg(

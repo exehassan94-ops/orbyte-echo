@@ -20,3 +20,28 @@ model JobEffect {
   @@id([workspaceId, jobId])
   @@map("job_effects")
 }
+
+model AuthUser {
+  id           String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email        String      @unique
+  passwordHash String      @map("password_hash")
+  verified     Boolean     @default(false)
+  privileged   Boolean     @default(false)
+  mfaSecret    Bytes?      @map("mfa_secret")
+  lastStep     BigInt?     @map("last_step")
+  tokens       AuthToken[]
+
+  @@map("auth_users")
+}
+
+model AuthToken {
+  digest    String   @id
+  userId    String   @map("user_id") @db.Uuid
+  kind      String
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+  user      AuthUser @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([userId, kind])
+  @@index([expiresAt])
+  @@map("auth_tokens")
+}

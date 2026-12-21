@@ -27,6 +27,7 @@ test('invoke installed Prisma without credential arguments and stop on failure',
 
 const env = {
   ...parseEnv(readFileSync(new URL('../../../.env.example', import.meta.url), 'utf8')),
+  ORBYTE_ECHO_IDENTITY_PASSWORD: randomBytes(24).toString('hex'),
   ORBYTE_ECHO_DB_PASSWORD: randomBytes(24).toString('hex'),
 };
 
@@ -85,13 +86,19 @@ test('seed uses one parameterized statement on the verified test connection', as
 
 test('migration checks both markers before invoking deploy for each database', async (t) => {
   const { end } = stub(t, async function (sql) {
-    assert.match(sql, /current_database/);
+    assert.equal(sql.includes(env.ORBYTE_ECHO_IDENTITY_PASSWORD), false);
+    if (sql.includes('provision_identity')) {
+      assert.deepEqual(deployed, ['/orbyte_echo', '/orbyte_echo_test']);
+      assert.deepEqual(arguments[1], [env.ORBYTE_ECHO_IDENTITY_PASSWORD]);
+      return { rows: [] };
+    }
+    assert.match(sql, /current_database|log_parameter_max_length/);
     return { rows: [{ target: this.database }] };
   });
   const deployed = [];
   await run('migrate', env, (url) => deployed.push(new URL(url).pathname));
   assert.deepEqual(deployed, ['/orbyte_echo', '/orbyte_echo_test']);
-  assert.equal(end.mock.callCount(), 2);
+  assert.equal(end.mock.callCount(), 3);
 });
 
 test('no migration if either marker is wrong', async (t) => {
@@ -100,4 +107,27 @@ test('no migration if either marker is wrong', async (t) => {
   await assert.rejects(run('migrate', env, deploy), /marker/);
   assert.equal(deploy.mock.callCount(), 0);
   assert.equal(end.mock.callCount(), 2);
+});
+
+test('reject unsafe identity passwords before touching the cluster', async (t) => {
+  const { connect } = stub(t, async () => ({ rows: [] }));
+  for (const password of ['', 'a'.repeat(47), 'A'.repeat(48), env.ORBYTE_ECHO_DB_PASSWORD]) {
+    await assert.rejects(
+      run('migrate', { ...env, ORBYTE_ECHO_IDENTITY_PASSWORD: password }),
+      /Invalid ORBYTE_ECHO_IDENTITY_PASSWORD/,
+    );
+  }
+  assert.equal(connect.mock.callCount(), 0);
+});
+
+test('redact provisioning failures and disconnect after both deployments', async (t) => {
+  const { end } = stub(t, async function (sql) {
+    if (sql.includes('provision_identity')) throw new Error(env.ORBYTE_ECHO_IDENTITY_PASSWORD);
+    return { rows: [{ target: this.database }] };
+  });
+  await assert.rejects(
+    run('migrate', env, () => {}),
+    { message: 'Local identity provisioning failed' },
+  );
+  assert.equal(end.mock.callCount(), 3);
 });

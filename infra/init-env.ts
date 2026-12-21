@@ -6,7 +6,13 @@ const file = '.env';
 const existing = existsSync(file);
 const template = readFileSync(existing ? file : '.env.example', 'utf8');
 const values = parseEnv(template);
-const keys = ['DB_PASSWORD', 'REDIS_PASSWORD', 'STORAGE_SECRET'].map((key) => 'ORBYTE_ECHO_' + key);
+const keys = [
+  'IDENTITY_PASSWORD',
+  'SESSION_SECRET',
+  'DB_PASSWORD',
+  'REDIS_PASSWORD',
+  'STORAGE_SECRET',
+].map((key) => 'ORBYTE_ECHO_' + key);
 const missing = keys.filter((key) => !values[key]);
 if (missing.length) {
   const additions = missing.map((key) => key + '=' + randomBytes(24).toString('hex')).join('\n');
