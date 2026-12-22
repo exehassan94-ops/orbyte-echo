@@ -131,3 +131,7 @@
   min-width: 0;
   margin: 0.5rem 0;
 }
+
+.crm .permissions input[type='datetime-local'] {
+  color-scheme: dark;
+}

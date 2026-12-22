@@ -14,6 +14,7 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
     if (m.type() === 'error') errors.push(m.text());
   });
   const token = 'q'.repeat(43);
+  let granted = false;
   let suppressed = false;
   let imported = false;
   let stage = 'New';
@@ -42,13 +43,27 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
 
     const contact = { name: 'Sam', email: 'sam@example.test', company: 'Cedar', phone: '' };
 
+    if (path.endsWith('/consents') || path.endsWith('/consents/withdrawals')) {
+      granted = path.endsWith('/consents');
+      if (granted)
+        expect(r.postDataJSON()).toMatchObject({
+          source: 'signed-form',
+          channel: 'email',
+          scope: 'demo',
+          purpose: 'sales',
+          reference: 'receipt-1',
+          leadId: east.id,
+        });
+      else expect(r.postDataJSON()).toEqual({ leadId: east.id, consentId: west.id });
+      return send({ status: 'ok' });
+    }
     if (path.endsWith('/eligibility/preview'))
       return send({
-        permissionActive: false,
+        permissionActive: granted,
         contactAllowed: false,
         suppressed,
-        consentId: null,
-        expiresAt: null,
+        consentId: granted ? west.id : null,
+        expiresAt: granted ? '2031-01-01T00:00:00.000Z' : null,
         timezone: 'Asia/Kolkata',
       });
     if (path.endsWith('/suppressions')) {
@@ -287,6 +302,16 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
       [],
     );
   }
+
+  await expect(page.getByLabel('Granted at')).toHaveCSS('color-scheme', 'dark');
+  await page.getByLabel('Evidence source').selectOption('signed-form');
+  await page.getByLabel('Evidence reference').fill('receipt-1');
+  await page.getByLabel('Granted at').fill('2025-01-01T10:00');
+  await page.getByLabel('Expires at').fill('2031-01-01T10:00');
+  await button('Record permission').click();
+  await expect(page.getByText(/Permission on file until/)).toBeVisible();
+  await button('Withdraw this permission').click();
+  await expect(page.getByText('No active permission on file.')).toBeVisible();
   await button('Opt out all channels').click();
   await button('Confirm opt-out').press('Enter');
   await expect(page.getByText('All channels suppressed.')).toBeVisible();

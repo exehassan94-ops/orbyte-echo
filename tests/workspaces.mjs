@@ -350,6 +350,17 @@ export async function exerciseWorkspaces(db, env) {
       await grant({ scope: 'quote' }, 409);
       const retract = { ...target, consentId: allowed.consentId };
       await policy('consents/withdrawals', retract, 409, admin, b);
+      await db.query(
+        "CREATE FUNCTION public.reject_withdrawal() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'synthetic failure'; END $$; CREATE TRIGGER reject_withdrawal BEFORE INSERT ON withdrawals FOR EACH ROW EXECUTE FUNCTION public.reject_withdrawal()",
+      );
+      try {
+        await policy('consents/withdrawals', retract, 503);
+      } finally {
+        await db.query(
+          'DROP TRIGGER reject_withdrawal ON withdrawals; DROP FUNCTION public.reject_withdrawal()',
+        );
+      }
+
       await policy('consents/withdrawals', retract);
       await policy('consents/withdrawals', retract);
       assert.equal((await previewPolicy()).permissionActive, false);
