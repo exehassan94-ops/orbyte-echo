@@ -1,0 +1,43 @@
+{
+  "name": "orbyte-echo",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": "24.24.0",
+    "pnpm": "11.25.0"
+  },
+  "scripts": {
+    "format:check": "prettier --check .",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "turbo run typecheck && tsc -p tests --noEmit",
+    "test:unit": "node --test --experimental-test-coverage --test-coverage-include=tools/*.ts --test-coverage-include=tests/browser-stack.mjs --test-coverage-lines=90 --test-coverage-branches=85 tests/infrastructure.test.ts tests/browser-stack.test.mjs tools/test/*.test.ts && turbo run test:unit --log-order=stream --log-prefix=task",
+    "build": "turbo run build",
+    "config:check": "node --env-file-if-exists=.env packages/config/src/check.ts",
+    "test:contract": "turbo run test:contract --log-order=stream --log-prefix=task",
+    "test:e2e": "node tests/browser-stack.mjs",
+    "start": "turbo run start --filter=@orbyte-echo/api --filter=@orbyte-echo/web",
+    "env:init": "node infra/init-env.ts",
+    "db:migrate": "node --env-file-if-exists=.env packages/database/src/cli.ts migrate",
+    "db:seed:test": "node --env-file-if-exists=.env packages/database/src/cli.ts seed",
+    "test:integration": "pnpm --filter @orbyte-echo/api build && node --test tests/stack.test.mjs",
+    "check:repo": "node tools/repo.ts && pnpm peers check && pnpm config:check && pnpm format:check",
+    "test:services": "node tools/services.ts",
+    "test:critical": "node --test tests/critical.test.mjs",
+    "verify": "node tools/verify.ts"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.10.1",
+    "eslint": "10.17.0",
+    "prettier": "3.10.1",
+    "turbo": "2.11.15",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.75.0",
+    "@aws-sdk/client-s3": "3.1194.0",
+    "@orbyte-echo/database": "workspace:*",
+    "@orbyte-echo/workers": "workspace:*"
+  }
+}

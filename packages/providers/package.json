@@ -1,0 +1,13 @@
+{
+  "name": "@orbyte-echo/providers",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {},
+  "devDependencies": {},
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc",
+    "test:unit": "node --test --experimental-test-coverage --test-coverage-include=src/*.ts --test-coverage-lines=90 --test-coverage-branches=85 test/*.test.mjs"
+  }
+}

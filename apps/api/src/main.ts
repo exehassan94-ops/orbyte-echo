@@ -1,0 +1,66 @@
+import 'reflect-metadata';
+import { dependencyProbe } from './dependencies.js';
+import { Controller, Get, Header, HttpException, HttpStatus, Inject, Module } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
+
+type Readiness = (signal: AbortSignal) => Promise<boolean>;
+const readiness = Symbol('readiness');
+const probeTimeoutMs = 1500;
+
+async function isReady(check: Readiness) {
+  const controller = new AbortController();
+  const timeout = new Promise<boolean>((resolve) => {
+    controller.signal.addEventListener('abort', () => resolve(false), { once: true });
+  });
+  const timer = setTimeout(() => controller.abort(), probeTimeoutMs);
+  try {
+    return await Promise.race([check(controller.signal), timeout]);
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+@Controller('health')
+class HealthController {
+  constructor(@Inject(readiness) private readonly check: Readiness) {}
+
+  @Get('live')
+  @Header('Cache-Control', 'no-store')
+  live() {
+    return { status: 'live' };
+  }
+
+  @Get('ready')
+  @Header('Cache-Control', 'no-store')
+  async ready() {
+    if (await isReady(this.check)) return { status: 'ready' };
+    throw new HttpException({ status: 'unavailable' }, HttpStatus.SERVICE_UNAVAILABLE);
+  }
+}
+
+@Module({ controllers: [HealthController] })
+class ApiModule {}
+
+export function apiPort(origin = 'http://127.0.0.1:4000') {
+  const port = Number(/^http:\/\/(?:127\.0\.0\.1|localhost):([1-9]\d{0,4})\/?$/.exec(origin)?.[1]);
+  if (!Number.isInteger(port) || port > 65535) throw new Error('Invalid ORBYTE_ECHO_API_ORIGIN');
+  return port;
+}
+
+// Tests can supply a controlled probe. The production entry point always uses the local stack.
+export async function listen(port: number, check: Readiness = async () => true) {
+  const app = await NestFactory.create<NestFastifyApplication>(
+    { module: ApiModule, providers: [{ provide: readiness, useValue: check }] },
+    new FastifyAdapter(),
+    { logger: ['error', 'warn'], abortOnError: false },
+  );
+  app.enableShutdownHooks();
+  await app.listen(port, '127.0.0.1');
+  return app;
+}
+
+if (import.meta.main)
+  await listen(apiPort(process.env.ORBYTE_ECHO_API_ORIGIN), dependencyProbe(process.env));

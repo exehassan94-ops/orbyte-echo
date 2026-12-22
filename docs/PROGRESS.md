@@ -2,36 +2,37 @@
 
 ## Current checkpoint
 
-Pre-M00 governance review. No application implementation authorized. Resume only after explicit owner approval of M00. [Specification](../README.md) · [Instructions](../AGENTS.md) · [Architecture](ARCHITECTURE.md) · [Testing](TESTING.md) · [Decisions](DECISIONS.md)
+M00 approved including the M00.2 shell. M00.1–M00.3 passed locally. M00.4 passed hosted verification. Awaiting M01 approval for identity and tenant isolation. See the verification record below. [Specification](../README.md) · [Instructions](../AGENTS.md) · [Architecture](ARCHITECTURE.md) · [Testing](TESTING.md) · [Decisions](DECISIONS.md)
 
 Status key — [ ] Pending, [~] In progress, [x] Completed and verified, [!] Blocked, [F] Failed testing.
 
 - [x] Initial inspection. The only input was a single Markdown specification, 33,577 bytes. No applicable AGENTS.md, Git metadata, source, configurations, lockfile, CI, existing dependencies or tests. Git status and rev-parse exited 128 outside a repository. No tracked baseline or uncommitted diff can be inferred.
 - [x] Read the complete design and roadmap. Use README.md as canonical and keep the double-extension copy synchronized. No product behavior has been verified.
-- [ ] M00 authorization. First implementation will be configuration validation and reproducible workspace tooling.
-- [!] Docker and Compose for item 3 and clean setup were unavailable on PATH. Verify installation, engine and Compose before integration.
-- [!] Local main tracks origin/main. Hosted CI and branch protection remain unverified.
+- [x] Owner approved M00. Git origin matches exehassan94-ops/orbyte-echo.
+- [x] Docker Engine 29.10.2 and Compose 5.8.1 reached the local WSL 2 stack.
+- [x] Main requires Orbyte Echo verification with strict status checks including administrators. [Draft PR](https://github.com/exehassan94-ops/orbyte-echo/pull/1) remains unmerged.
+- [x] [Intentional rejection](https://github.com/exehassan94-ops/orbyte-echo/actions/runs/50785046844) at 6f3e2a0 failed test:unit with exit 1. Removed only the temporary assertion.
 
-Detected Git 2.56.1.windows.2, Node v26.15.0, npm 11.21.3 and pnpm 11.25.0. No project pins. Turbo and Playwright belong in the project when needed. PostgreSQL with pgvector, Redis and private storage should run through Compose. No provider credentials are needed for M00.
+Detected Git 2.56.1.windows.2, Node v26.15.0, npm 11.21.3 and pnpm 11.25.0. M00.1 uses isolated Node 24.24.0 and pnpm 11.25.0. Turbo and Playwright belong in the project when needed. PostgreSQL with pgvector, Redis and private storage should run through Compose. No provider credentials are needed for M00.
 
-## M00 scope awaiting approval
+## M00 approved scope
 
 Each row is a separate implementation with review, documentation and all then-available checks before proceeding.
 
 | Item | Deliverable | First failure and acceptance |
 |---|---|---|
-| [ ] 1 | Establish Git baseline if needed, pnpm workspace, Turbo, strict TypeScript, formatting, tool pins, lockfile, ignore rules, safe .env.example, config validation and basic CI | Prove an invalid configuration fails. Reject shared database targets and live CI settings. Verify valid fake defaults and reproducible frozen install. Report before expanding. |
-| [ ] 2 | Minimal accessible web shell, API, /health/live and /health/ready, OpenAPI client and browser smoke test | First observe missing probe or failed connection. Check response contracts, client consistency, browser success and failure states against production builds. |
-| [ ] 3 | Compose PostgreSQL with pgvector, Redis, private object storage, migrations, two fictional workspaces, fake adapters and sample queued job | Reject unsafe seed targets. Prove migration and seed repeatability, storage access, Redis outage and recovery, and one effect on replay. |
-| [ ] 4 | Implemented-suite manifest, ordered root verification, artifact capture and required branch checks | Prove missing, empty, focused, skipped and failing checks are rejected. Run the clean-checkout demonstration in the testing plan and capture CI failure and recovery. |
+| [x] 1 | Establish Git baseline if needed, pnpm workspace, Turbo, strict TypeScript, formatting, tool pins, lockfile, ignore rules, safe .env.example, config validation and basic CI | Prove an invalid configuration fails. Reject shared database targets and live CI settings. Verify valid fake defaults and reproducible frozen install. Report before expanding. |
+| [x] 2 | Minimal accessible web shell, API, /health/live and /health/ready, OpenAPI client and browser smoke test | First observe missing probe or failed connection. Check response contracts, client consistency, browser success and failure states against production builds. |
+| [x] 3 | Compose PostgreSQL with pgvector, Redis, private object storage, migrations, two fictional workspaces, fake adapters and sample queued job | Reject unsafe seed targets. Prove migration and seed repeatability, storage access, Redis outage and recovery, and one effect on replay. |
+| [x] 4 | Implemented-suite manifest, ordered root verification, artifact capture and required branch checks | Prove missing, empty, focused, skipped and failing checks are rejected. Run the clean-checkout demonstration in the testing plan and capture CI failure and recovery. |
 
 Proposed staffing when needed — tooling engineer owns workspace and CI, API engineer owns probes and contract, frontend engineer consumes the agreed client, infrastructure engineer owns disposable dependencies, independent QA reviews negative controls and recovery. Lead coordinates one item at a time and verifies integrated evidence.
 
 ## Roadmap inventory
 
-All numbered implementations in the README remain pending. Each milestone needs separate approval.
+M00 verified through M00.4 on the review branch. Each milestone needs separate approval.
 
-- [ ] M00 · Reproducible foundation
+- [x] M00 · Reproducible foundation
 - [ ] M01 · Identity and tenant isolation
 - [ ] M02 · Website and customer dashboard
 - [ ] M03 · Subscriptions and payments
@@ -48,10 +49,49 @@ All numbered implementations in the README remain pending. Each milestone needs 
 
 ## Frontend planning
 
-- [x] Recorded the [frontend design](FRONTEND_DESIGN.md) and [animation plan](ANIMATION_GUIDE.md). Reviewed public homepage HTML and CSS only. F01 through F17 are pending. No UI or dependencies installed.
-- [ ] Obtain explicit approval before UI implementation. Inspect the rendered reference before coding.
+- [x] Recorded the [frontend design](FRONTEND_DESIGN.md) and [animation plan](ANIMATION_GUIDE.md). Reviewed public homepage HTML and CSS only. F01 through F17 are pending. The shell uses shared tokens and an SVG illustration. Marketing and dashboard implementations remain pending.
+- [x] Owner approved the smoke shell. Reviewed the rendered Orbyte Server reference in isolated Edge before implementation.
 
 ## Verification record
+
+### M00.4 — PASS on GitHub Actions
+
+- [x] Clean checkout at da3e16f. [Recovery run](https://github.com/exehassan94-ops/orbyte-echo/actions/runs/50786058608) passed all ten gates after the deliberate failure and a correction for grouped Turbo logs. Strict main protection verified via GitHub API and required PR check. Merge remains pending.
+- [x] 48 unit, 2 integration, 11 contract, 9 browser and 8 critical tests passed. No skipped or failed cases. Real Redis outage and recovery, job replay, private storage and isolated test seed exercised. No additional language services registered.
+- [x] Seven workspace type checks and builds passed. Tooling coverage 96.11% lines and 96.20% branches. Verified verification-1 and builds-1 uploads. Artifacts expire after seven days. Only redacted event timelines may leave a failed browser job.
+- Review remains scoped to the foundation. Authentication, tenant access rules and billing are future milestones. No paid providers or customer data involved.
+
+### M00.3 — PASS locally
+
+- 57 tests passed, 0 failed and 0 skipped in final independent suites. All seven production builds succeeded uncached. The final 21-task regression rechecked types, units and contracts and reused those seven builds.
+- The first browser runner also discovered Node integration files, which collided with occupied development ports despite successful browser assertions. Restricted Playwright discovery to spec files. Verified nine listed cases and nine passes against the Compose-backed API, including eight viewport widths, keyboard and failure recovery. The real integration suite passed separately using fresh disposable volumes.
+- Development Compose services remain healthy. Test web and API listeners were released for manual startup. Run pnpm start with pinned tools from the project root. No new commit or deployment.
+
+- Preserved the working tree on chore/m00-1-foundation at base 23eb4bf. Repaired stale generated dependency links after the directory rename. WSL 2 and the local Docker engine respond. Compose config, frozen install, peer compatibility, configuration, formatting, lint, strict type checks and Prisma schema validation passed.
+- Pinned RustFS 1.1.0 by digest after MinIO returned 404. All three services became healthy. The first real migration failed P3005 because the safety marker occupied public. Moved markers into echo_bootstrap and added a regression. Verified the generated secret file is ignored and repeated initialization preserves values.
+- Database and worker specialists supplied the packages. Lead review identified unsafe remote sample targets. The new safety test failed before restricting worker URLs to local Redis and the test database. Independent review found no additional blockers. Documentation review identified missing CI browser seeding, now added.
+- pnpm test:unit passed 35, test:contract passed 11, test:integration passed 2, including real fresh migrations and repeat seeding, pgvector, foreign keys, private storage and denial of anonymous retrieval, Redis interruption (503 ready, 200 live), recovery, concurrent duplicate work with one result per workspace, separate backup restore and disposable volume cleanup. Earlier Vitest worker timeout resolved under reduced concurrency. Measured package coverage minimums 97.12% lines and 94.73% branches. Local logs under .local-tools/hb-*.log.
+- Development Compose project migrated separately. Test database seeded. No external providers, cloud accounts or customer data used. Hosted CI and protected branch verification remain pending.
+
+### M00.2 — PASS locally
+
+- Final integrated run on Node 24.24.0 and pnpm 11.25.0 with CI=true. pnpm config:check, format:check, lint, typecheck, test:unit, test:contract, build and test:e2e exited 0. Four production builds ran uncached before the browser measurement fix and were reused after the test-only correction. Confirmed pnpm start through the web readiness proxy and stopped both processes.
+- 36 passed, 0 failed, 0 skipped. Configuration 17, components 3, HTTP and client contracts 7, Playwright 9. Measured lines 100% per suite. Branches 100% configuration and contracts client, 94.73% web, 90.48% API. Source maps exclude compiler helpers.
+- Chromium tested 320, 375, 768, 1024, 1366, 1440, 1920 and 2560px with WebGL disabled. Screenshots under test-results. Keyboard retry, layout stability, offline recovery, console and palette checks passed. Reduced motion at 375px. Axe found no serious or critical issues at 375 and 1440px. Readiness currently reflects API initialization only.
+
+- Base 23eb4bf with uncommitted M00.1 foundation preserved. API and contract specialists owned apps/api and packages/contracts. Lead implemented apps/web, root scripts, Playwright, CI, dependencies and docs. Windows, Node 24.24.0, pnpm 11.25.0, fake mode, no schema changes. See [API](API.md).
+- First request to port 4000 failed with ECONNREFUSED. Agent tests initially lacked compiled API and generated client. An intentionally modified generated fixture failed comparison. The initial API branch result included generated decorator helpers. Enabled source maps, added bounded readiness and regression cases for stalled and throwing checks. Fixed missing globals and layout-shift types. Vitest uses thread workers after sandbox fork startup timed out.
+- Mobile shift measurement recorded 0.328 during Chromium full-page capture. Preserved first failure locally in .local-tools/375-first-failure.zip. Reproduced with repeated instrumented runs. Measure after two frames at the actual viewport before the screenshot resizes it. The same 0.1 limit passed 10 consecutive 375px runs.
+- Frozen offline install and peer checks exited 0. No real providers or external infrastructure used. Hosted Actions unverified.
+
+### M00.1 — PASS locally
+
+- Base 23eb4bf, branch chore/m00-1-foundation. Root toolchain, shared configs, lockfile, ignore rules, .env.example, packages/config and .github/workflows/foundation.yml. No migration or provider access.
+- Initial node --test failed on missing validator. Setting the test URL to the development database made the CLI exit 1 as intended. Removed the temporary override and observed exit 0. Independent review reproduced a Windows mixed-case bypass. Regression initially failed (16 passed, 1 failed). Reject noncanonical prefixed keys. Replaced unsupported ESLint and resolved peer mismatch.
+- Windows, Node 24.24.0, pnpm 11.25.0, fake mode. Fresh temporary source copy with reused package store passed pnpm install --frozen-lockfile. Workspace and fresh copy passed pnpm peers check, config:check, format:check, lint, typecheck, test:unit and build (exit 0). 17 passed, 0 failed, 0 skipped. Both source files reached 100% line and branch coverage. Build emits configuration JS and declarations only.
+- Hosted Actions unverified. No app, database, integration or browser suite yet. Aggregate verification and branch enforcement belong to M00.4.
+
+### Earlier documentation checks
 
 - [x] Orbyte Echo identity and communication update. Repository and package naming target is orbyte-echo. PowerShell verified nine documents, 40 links, 11 prefixed settings, palette, pricing, roadmap and absence of obsolete names. Git diff whitespace check passed. Application checks unavailable. Pre-M00 remains unchanged.
 
@@ -59,4 +99,10 @@ All numbered implementations in the README remain pending. Each milestone needs 
 
 - [x] Governance checkpoint PASS. PowerShell Get-FileHash and Get-Content with path, formatting and consistency assertions exited 0. Six canonical documents checked, 20 links and anchors resolved, original SHA-256 matched, all 14 milestone names pending and all 10 planned gate commands in README order. No failed or skipped documentation checks. The script manifest comparison awaits M00.
 
-Documentation only. Initial presence check rejected the missing governance files as expected. No package manifest or repository checker exists. No application test, coverage, production build, migration or deployment evidence exists. The next decision is approval to start M00 item 1.
+Documentation only. Initial presence check rejected the missing governance files as expected. No package manifest or repository checker exists. No application test, coverage, production build, migration or deployment evidence exists. This historical checkpoint predates M00.1.
+
+### PR #1 Redis review
+
+GitGuardian incident 43833206 identified a Compose variable expression on line 21 of 7b35ef8. No password literal was stored there. Redis now requires the generated 48-character lowercase hex value and consumes configuration through standard input. The original regression check failed on the command-line argument. Three infrastructure checks passed after correction. An isolated Docker run returned NOAUTH without credentials and PONG with credentials.
+
+The first hosted verification passed after the Redis change. GitGuardian continued to report the historical variable expression. Classified only incident 43833206 as a false positive in GitGuardian after verifying its original location. No scanner exclusions or branch rule changes were needed.

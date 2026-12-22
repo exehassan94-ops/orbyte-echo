@@ -1,0 +1,12 @@
+{
+  "name": "@orbyte-echo/contracts",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "generate": "node generate.mjs --write",
+    "typecheck": "node generate.mjs && tsc --noEmit",
+    "build": "node generate.mjs && tsc -p tsconfig.build.json",
+    "test:contract": "node --test --experimental-test-coverage --test-coverage-include=src/*.ts --test-coverage-include=generate.mjs --test-coverage-lines=90 --test-coverage-branches=85 test/health.test.ts"
+  }
+}

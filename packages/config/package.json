@@ -1,0 +1,11 @@
+{
+  "name": "@orbyte-echo/config",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json",
+    "test:unit": "node --test --experimental-test-coverage --test-coverage-include=src/*.ts --test-coverage-lines=90 --test-coverage-branches=85 test/config.test.ts"
+  }
+}

@@ -1,0 +1,173 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { parseEnv } from 'node:util';
+import { connectLocal, workspaceIds } from '@orbyte-echo/database';
+import { runSample } from '@orbyte-echo/workers';
+import {
+  CreateBucketCommand,
+  PutObjectCommand,
+  GetObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
+import process from 'node:process';
+import { listen } from '../apps/api/dist/main.js';
+import { dependencyProbe } from '../apps/api/dist/dependencies.js';
+
+const secret = () => randomBytes(24).toString('hex');
+const env = {
+  ...process.env,
+  ...parseEnv(readFileSync('.env.example', 'utf8')),
+  ORBYTE_ECHO_APP_ENV: 'test',
+  ORBYTE_ECHO_DB_PASSWORD: secret(),
+  ORBYTE_ECHO_REDIS_PASSWORD: secret(),
+  ORBYTE_ECHO_STORAGE_SECRET: secret(),
+};
+const project = 'echo-test-' + randomUUID();
+function compose(...args) {
+  return execFileSync('docker', ['compose', '-f', 'compose.yaml', '-p', project, ...args], {
+    env,
+    encoding: 'utf8',
+    timeout: 420000,
+    stdio: ['ignore', 'pipe', 'inherit'],
+  }).trim();
+}
+function cli(cmd) {
+  execFileSync(process.execPath, ['packages/database/src/cli.ts', cmd], {
+    env,
+    timeout: 90000,
+    stdio: 'inherit',
+  });
+}
+
+test('isolated migration, recovery, private storage, Redis fault and replay', async (t) => {
+  const context = execFileSync(
+    'docker',
+    ['context', 'inspect', '--format', '{{.Endpoints.docker.Host}}'],
+    { encoding: 'utf8' },
+  ).trim();
+  assert.match(process.env.DOCKER_HOST || context, /^(unix:\/\/\/|npipe:\/\/)/);
+  compose('config', '--quiet');
+  // Only this randomly named test project is eligible for cleanup.
+  try {
+    compose('up', '-d', '--wait', '--wait-timeout', '120');
+    assert.match(compose('exec', '-T', 'redis', 'redis-cli', 'ping'), /NOAUTH/);
+    cli('migrate');
+    cli('seed');
+    cli('migrate');
+    cli('seed');
+    const dev = await connectLocal('development', env);
+    try {
+      assert.equal((await dev.query('SELECT * FROM workspaces')).rowCount, 0);
+    } finally {
+      await dev.end();
+    }
+    const db = await connectLocal('test', env);
+    try {
+      const tenants = await db.query('SELECT id FROM workspaces ORDER BY id');
+      assert.deepEqual(
+        tenants.rows.map((r) => r.id),
+        workspaceIds,
+      );
+      await db.query("SELECT '[1,2]'::vector");
+      await assert.rejects(
+        db.query('INSERT INTO job_effects VALUES ($1,$2,$3)', [
+          randomUUID(),
+          randomUUID(),
+          'invalid',
+        ]),
+        { code: '23503' },
+      );
+      await t.test('private S3 round trip', async () => {
+        const client = new S3Client({
+          endpoint: env.ORBYTE_ECHO_STORAGE_ENDPOINT,
+          forcePathStyle: true,
+          region: 'us-east-1',
+          credentials: {
+            accessKeyId: 'echo_storage',
+            secretAccessKey: env.ORBYTE_ECHO_STORAGE_SECRET,
+          },
+        });
+        const Bucket = project;
+        const Key = workspaceIds[0] + '/fixture.txt';
+        try {
+          await client.send(new CreateBucketCommand({ Bucket }));
+          await client.send(new PutObjectCommand({ Bucket, Key, Body: 'synthetic' }));
+          const obj = await client.send(new GetObjectCommand({ Bucket, Key }));
+          assert.equal(await obj.Body.transformToString(), 'synthetic');
+          assert.equal(
+            (await globalThis.fetch(env.ORBYTE_ECHO_STORAGE_ENDPOINT + '/' + Bucket + '/' + Key))
+              .status,
+            403,
+          );
+        } finally {
+          client.destroy();
+        }
+      });
+      const app = await listen(0, dependencyProbe(env));
+      try {
+        const base = await app.getUrl();
+        const probe = async (name) => (await globalThis.fetch(base + '/health/' + name)).status;
+        assert.equal(await probe('ready'), 200);
+        compose('stop', 'redis');
+        assert.equal(await probe('ready'), 503);
+        assert.equal(await probe('live'), 200);
+        compose('up', '-d', '--wait', 'redis');
+        assert.equal(await probe('ready'), 200);
+      } finally {
+        await app.close();
+      }
+      const jobId = randomUUID();
+      const sample = (workspaceId) =>
+        runSample({
+          workspaceId,
+          jobId,
+          redisUrl: 'redis://default:' + env.ORBYTE_ECHO_REDIS_PASSWORD + '@127.0.0.1:6379',
+          databaseUrl:
+            'postgresql://echo_admin:' +
+            env.ORBYTE_ECHO_DB_PASSWORD +
+            '@127.0.0.1:5432/orbyte_echo_test',
+        });
+      await Promise.all([sample(workspaceIds[0]), sample(workspaceIds[0])]);
+      await sample(workspaceIds[1]);
+      const { rows } = await db.query(
+        'SELECT workspace_id,result FROM job_effects WHERE job_id=$1 ORDER BY workspace_id',
+        [jobId],
+      );
+      assert.deepEqual(
+        rows,
+        workspaceIds.map((workspace_id) => ({ workspace_id, result: 'Simulated sales follow-up' })),
+      );
+    } finally {
+      await db.end();
+    }
+    const pg = (...args) => compose('exec', '-T', 'postgres', ...args);
+    pg('pg_dump', '-U', 'echo_admin', '-Fc', '-f', '/tmp/fixture.dump', 'orbyte_echo_test');
+    pg('createdb', '-U', 'echo_admin', 'echo_restore');
+    pg(
+      'pg_restore',
+      '-U',
+      'echo_admin',
+      '--exit-on-error',
+      '-d',
+      'echo_restore',
+      '/tmp/fixture.dump',
+    );
+    assert.equal(
+      pg(
+        'psql',
+        '-U',
+        'echo_admin',
+        '-d',
+        'echo_restore',
+        '-Atc',
+        'SELECT count(*) FROM job_effects',
+      ),
+      '2',
+    );
+  } finally {
+    compose('down', '--volumes');
+  }
+});

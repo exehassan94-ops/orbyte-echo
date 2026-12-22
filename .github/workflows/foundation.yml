@@ -1,0 +1,87 @@
+name: Foundation
+on:
+  push:
+    branches: [main]
+  pull_request:
+  merge_group:
+permissions:
+  contents: read
+jobs:
+  foundation:
+    name: Orbyte Echo verification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      ORBYTE_ECHO_PROVIDER_MODE: fake
+      ORBYTE_ECHO_LIVE_CALLS_ENABLED: 'false'
+      ORBYTE_ECHO_LIVE_PAYMENTS_ENABLED: 'false'
+      TURBO_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: npm install --global "$(node -p "require('./package.json').packageManager")"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium --only-shell
+      # Keep build output in the Actions log. Never publish raw browser archives.
+      - run: pnpm verify
+      - name: Redact failure traces
+        if: always()
+        shell: python
+        run: |
+          # Standard library ZIP support avoids adding a dependency for trace extraction.
+          import json, pathlib, zipfile
+
+          timelines = []
+          for path in sorted(pathlib.Path("test-results").rglob("trace.zip")):
+              timeline = []
+              with zipfile.ZipFile(path) as archive:
+                  for entry in archive.namelist():
+                      if not entry.endswith(".trace"):
+                          continue
+                      with archive.open(entry) as stream:
+                          for line in stream:
+                              event = json.loads(line)
+                              kind = event.get("type")
+                              if kind not in ("before", "after", "error"):
+                                  continue
+                              step = {"type": kind, "failed": kind == "error" or bool(event.get("error"))}
+                              for key in ("startTime", "endTime"):
+                                  if isinstance(event.get(key), (int, float)):
+                                      step[key] = event[key]
+                              if event.get("method") in ("goto", "click", "press", "fill", "expect", "waitFor"):
+                                  step["method"] = event["method"]
+                              timeline.append(step)
+              timelines.append(timeline)
+          if timelines:
+              pathlib.Path("redacted-traces.json").write_text(json.dumps(timelines))
+      - name: Preserve verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            coverage/verification.json
+            apps/web/coverage/coverage-summary.json
+            redacted-traces.json
+      - name: Preserve compiled applications
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: builds-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: error
+          include-hidden-files: true
+          path: |
+            apps/api/dist/**
+            apps/workers/dist/**
+            apps/web/.next/BUILD_ID
+            apps/web/.next/static/**
+            apps/web/.next/server/**
+            packages/*/dist/**

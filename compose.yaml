@@ -1,0 +1,60 @@
+name: orbyte-echo
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.1-pg17
+    environment:
+      POSTGRES_USER: echo_admin
+      POSTGRES_PASSWORD: ${ORBYTE_ECHO_DB_PASSWORD:?Run pnpm env:init first}
+      POSTGRES_DB: orbyte_echo
+    ports: ['127.0.0.1:5432:5432']
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infra/init.sql:/docker-entrypoint-initdb.d/01-local.sql:ro
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'echo_admin', '-d', 'orbyte_echo_test']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  redis:
+    image: redis:7.4.7-alpine
+    environment:
+      ORBYTE_ECHO_REDIS_PASSWORD: ${ORBYTE_ECHO_REDIS_PASSWORD:?}
+    command:
+      - sh
+      - -ec
+      - |
+        case "$$ORBYTE_ECHO_REDIS_PASSWORD" in
+          *[!a-f0-9]*) exit 1 ;;
+        esac
+        test "$${#ORBYTE_ECHO_REDIS_PASSWORD}" -eq 48
+        exec redis-server - --maxmemory-policy noeviction --appendonly yes <<EOF
+        requirepass $$ORBYTE_ECHO_REDIS_PASSWORD
+        EOF
+    ports: ['127.0.0.1:6379:6379']
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test:
+        ['CMD-SHELL', 'REDISCLI_AUTH="$$ORBYTE_ECHO_REDIS_PASSWORD" redis-cli ping | grep -q PONG']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  storage:
+    image: rustfs/rustfs:1.1.0@sha256:2b7ab5b97481d4670de29826b09999ec809ad94e1825cec39642023477742620
+    environment:
+      RUSTFS_ACCESS_KEY: echo_storage
+      RUSTFS_SECRET_KEY: ${ORBYTE_ECHO_STORAGE_SECRET:?Run pnpm env:init first}
+      RUSTFS_CONSOLE_ENABLE: 'false'
+      RUSTFS_VOLUMES: /data
+    ports: ['127.0.0.1:9000:9000']
+    volumes:
+      - storage-data:/data
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://127.0.0.1:9000/health']
+      interval: 5s
+      timeout: 4s
+      retries: 30
+volumes:
+  postgres-data:
+  redis-data:
+  storage-data:
