@@ -62,6 +62,25 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
         ],
       });
 
+    if (path.endsWith('/wallet/entries'))
+      return send({
+        entries: [
+          {
+            kind: 'settle' as const,
+            cursor: west.id,
+            eventId: west.id,
+            holdId: west.id,
+            createdAt: '2030-01-01T00:00:00.000Z',
+            timezone: 'Asia/Kolkata',
+            units: 2,
+            released: 1,
+            version: 1,
+            ratePaise: 100,
+            balance: 2,
+          },
+        ],
+        hasMore: false,
+      });
     if (path.endsWith('/wallet'))
       return send({
         available: 2,
@@ -171,6 +190,11 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
   await button('Go back').click();
   await page.getByLabel(/Monthly limit/).focus();
   await page.screenshot({ path: info.outputPath('public-wallet.png') });
+  await button('View usage statement').click();
+  await page.locator('.wallet summary').press('Enter');
+  await expect(page.getByText(/Tariff v1/)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: info.outputPath('public-statement.png') });
   const walletScan = await new AxeBuilder({ page }).include('.wallet').analyze();
   expect(
     walletScan.violations.filter((v) => ['critical', 'serious'].includes(v.impact ?? '')),

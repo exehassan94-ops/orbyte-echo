@@ -13,6 +13,7 @@ import {
   HttpException,
 } from '@nestjs/common';
 type Operation =
+  | 'walletEntries'
   | 'walletSummary'
   | 'topUp'
   | 'saveLimits'
@@ -37,6 +38,7 @@ type Operation =
   | 'remove'
   | 'changeRole';
 export type Command = {
+  before?: string;
   op: Operation;
   limitPaise?: string;
   threshold?: string;
@@ -74,6 +76,7 @@ type Request = {
 };
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const fields = {
+  walletEntries: [],
   walletSummary: [],
   topUp: ['requestId'],
   saveLimits: ['limitPaise', 'threshold', 'version'],
@@ -106,7 +109,18 @@ function parse(op: Operation, req: Request): Command {
   if (!bearer) reject(401);
   const { id = '', userId = '' } = req.params;
   if ((id && !uuid.test(id)) || (userId && !uuid.test(userId))) reject(400);
-  if (op !== 'search' && Object.keys(req.query).length) reject(400);
+  let before: string | undefined;
+  if (op !== 'search' && Object.keys(req.query).length) {
+    const value = req.query.before;
+    if (
+      op !== 'walletEntries' ||
+      Object.keys(req.query).length !== 1 ||
+      typeof value !== 'string' ||
+      !uuid.test(value)
+    )
+      reject(400);
+    before = value;
+  }
   const body = op === 'search' ? req.query : req.body === undefined ? {} : req.body;
   if (
     !body ||
@@ -162,6 +176,7 @@ function parse(op: Operation, req: Request): Command {
   }
   return {
     op,
+    ...(before ? { before } : {}),
     limitPaise: data.limitPaise ?? '',
     threshold: data.threshold ?? '',
     plan: data.plan ?? '',
@@ -206,6 +221,11 @@ export class WorkspaceController {
     return typeof result === 'number' ? reject(result) : result;
   }
 
+  @Get(':id/wallet/entries')
+  @Header('Cache-Control', 'no-store')
+  walletEntries(@Req() req: Request) {
+    return this.dispatch('walletEntries', req);
+  }
   @Get(':id/wallet')
   @Header('Cache-Control', 'no-store')
   walletSummary(@Req() req: Request) {

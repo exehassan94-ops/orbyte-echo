@@ -159,4 +159,7 @@ Documentation only. Initial presence check rejected the missing governance files
 
 - [x] [Draft PR #12](https://github.com/exehassan94-ops/orbyte-echo/pull/12) adds owner limits, inbox alerts, simulated top-ups, invoices and a reconciliation worker. Test-only defaults are recorded in DECISIONS.md. No live payments.
 - [x] [Hosted verification](https://github.com/exehassan94-ops/orbyte-echo/actions/runs/51100473007) passed 116 unit, 4 integration, 30 contract, 22 browser and 13 critical tests. Integration coverage reached 99.53% lines and 93.67% branches. GitGuardian passed. Review added monthly cap and worker recovery tests. Fixed test formatting, invalid fixture typing and invoice confirmation matching.
-- [ ] M04.3 usage statement awaits approval.
+
+### M04.3 · Usage statement
+
+- [~] Owner approved. Initial route returned 404 and the wallet had no statement. Added scoped history and a mobile wallet view. Eleven focused API and client tests passed. Integrated verification pending.

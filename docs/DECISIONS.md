@@ -93,3 +93,7 @@ The API owns one internal transaction boundary for now. Only verified billing gr
 These are local test assumptions only. One simulated ₹10 pack adds ten non-expiring minutes, capped at ten packs per India calendar month. A current paid month is required to purchase. Purchased units survive subscription expiry and cannot enable service. No actual tax invoice, refunds or payment collection occur. Razorpay test mode cannot use this simulated purchase path. Commercial pack pricing and terms still require approval.
 
 Default voice usage cap is ₹100 per month including held exposure. Zero stops new reservations. Lower limits preserve existing holds and settlements. Purchases are tracked separately. The default two-minute threshold sends a generic workspace inbox warning on entry into the low state. Restoring the balance above the threshold re-arms the warning. Reconciliation is a repeatable worker job invoked on demand. No external notification, new scheduler or production payment integration is enabled.
+
+## M04.3 · Usage statement
+
+Compute running balances before cursor filtering in a single PostgreSQL snapshot. This avoids a second ledger. Each page scans workspace history under the existing workspace lock. Benchmark large histories before production and consider immutable balance checkpoints if necessary.

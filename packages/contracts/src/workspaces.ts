@@ -30,7 +30,47 @@ type Invoice = Pick<FakeReceipt, 'plan' | 'amountPaise' | 'version' | 'endsAt'> 
   state: 'paid' | 'due' | 'expired' | 'renewed' | 'cancelled' | 'refunded' | 'grace';
 };
 
+const eventKinds = [
+  'included',
+  'purchased',
+  'promotional',
+  'hold',
+  'settle',
+  'release',
+  'adjust',
+  'expired',
+  'refunded',
+] as const;
+type StatementEntry = {
+  kind: (typeof eventKinds)[number];
+  cursor: string;
+  eventId: string;
+  holdId: string | null;
+  createdAt: string;
+  timezone: string;
+  units: number;
+  released: number;
+  ratePaise: number | null;
+  version: number | null;
+  balance: number;
+};
+function validEntry(e: unknown) {
+  return (
+    closed(e, 11) &&
+    eventKinds.some((k) => k === e.kind) &&
+    isUuid(e.cursor) &&
+    isUuid(e.eventId) &&
+    (e.holdId === null || isUuid(e.holdId)) &&
+    iso(e.createdAt) &&
+    typeof e.timezone === 'string' &&
+    e.timezone.length > 0 &&
+    Number.isSafeInteger(e.units) &&
+    [e.released, e.balance].every((n) => n === 0 || positive(n)) &&
+    [e.ratePaise, e.version].every((n) => n === null || positive(n))
+  );
+}
 type Results = {
+  WalletStatement: { entries: StatementEntry[]; hasMore: boolean };
   WalletSummary: {
     available: number;
     held: number;
@@ -204,6 +244,12 @@ function validWallet(v: unknown) {
   );
 }
 const validate = {
+  WalletStatement: (v: unknown) =>
+    closed(v, 2) &&
+    typeof v.hasMore === 'boolean' &&
+    Array.isArray(v.entries) &&
+    v.entries.length <= 25 &&
+    v.entries.every(validEntry),
   WalletSummary: validWallet,
   Invoices: (value: unknown) =>
     closed(value, 1) && Array.isArray(value.invoices) && value.invoices.every(validInvoice),

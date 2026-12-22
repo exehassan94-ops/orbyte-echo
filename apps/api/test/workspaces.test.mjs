@@ -104,6 +104,11 @@ test('workspace HTTP contract rejects untrusted fields, missing credentials and 
   await send('POST', '/' + id + '/sandbox/verify', {}, 200);
 
   const wallet = '/' + id + '/wallet';
+  await send('GET', wallet + '/entries', undefined, 200);
+  await send('GET', wallet + '/entries?before=' + id, undefined, 200);
+  assert.equal(seen.at(-1).before, id);
+  for (const q of ['before=', 'before=x', 'before=' + id + '&before=' + id, 'workspace=' + id])
+    await send('GET', wallet + '/entries?' + q, undefined, 400);
   await send('GET', wallet, undefined, 200);
   await send('POST', wallet + '/top-ups', { requestId: id, units: 200 }, 400);
   await send('POST', wallet + '/top-ups', { requestId: id }, 200);

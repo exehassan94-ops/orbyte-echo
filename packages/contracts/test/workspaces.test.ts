@@ -345,3 +345,35 @@ test('wallet endpoints validate controls and immutable top-up invoices', async (
     await assert.rejects(read);
   }
 });
+
+test('statement cursor, exact fields and integer balances', async (t) => {
+  const item = {
+    kind: 'settle' as const,
+    cursor: id,
+    eventId: id,
+    holdId: id,
+    createdAt: '2030-01-01T00:00:00.000Z',
+    timezone: 'Asia/Kolkata',
+    units: 2,
+    released: 1,
+    version: 1,
+    ratePaise: 100,
+    balance: 8,
+  };
+  const result = { entries: [item], hasMore: false };
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    assert.equal(url, '/api/v1/workspaces/' + id + '/wallet/entries?before=' + id);
+    return Response.json(result);
+  });
+  const read = () => workspaces.walletEntries(bearer, id, id, signal);
+  assert.deepEqual(await read(), result);
+  for (const change of [
+    { balance: -1 },
+    { units: 1.5 },
+    { eventId: 'bad' },
+    { payload: 'private' },
+  ]) {
+    result.entries = [{ ...item, ...change }];
+    await assert.rejects(read());
+  }
+});

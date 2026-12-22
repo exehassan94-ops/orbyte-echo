@@ -138,3 +138,7 @@ All three operations require the privileged owner bearer session and a verified 
 - POST /wallet/top-ups (topUp) takes one UUID requestId for one simulated ten-minute pack. Reuse it after an uncertain response and confirm against the matching invoice. An existing purchase replays without granting again. Ineligible or capped workspaces receive 409. Disabled simulation or denied access returns 403.
 
 See packages/contracts/openapi.json and the generated workspaces client. No wallet statement or live charge endpoint is exposed.
+
+## M04.3 · Usage statement
+
+Privileged owners can GET `/api/v1/workspaces/{id}/wallet/entries`. Use the last cursor as `?before=<uuid>` while hasMore is true. Pages contain up to 25 newest-first entries. Unknown cursors return no rows. Each entry includes event ID, optional hold ID, UTC instant, workspace timezone, minute units, released remainder, optional paise per minute and rate version, and available minutes after the event. Adjustments are signed. Settlement units represent consumption against a previous hold.

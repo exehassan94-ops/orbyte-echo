@@ -15,6 +15,7 @@ export async function exerciseWallet(
   checkout,
   hook,
   event,
+  send,
 ) {
   const a = await create(owner, 'Ledger'),
     b = await create(admin, 'Second ledger');
@@ -173,6 +174,30 @@ process.exit(answer.units===2?71:72);
   }
   assert.equal(await run(release(hold)), 409);
   assert.deepEqual(await balance(), { available: 8, held: 0, consumed: 2 });
+
+  const path = '/' + a.id + '/wallet/entries';
+  await send(admin, 'GET', path, undefined, 403);
+  const { entries } = await send(owner, 'GET', path);
+  const [charge, reservation] = entries;
+  assert.deepEqual(
+    [
+      charge.kind,
+      charge.eventId,
+      charge.holdId,
+      charge.units,
+      charge.released,
+      charge.ratePaise,
+      charge.version,
+      charge.balance,
+    ],
+    ['settle', final.requestId, hold.requestId, 2, 1, 100, 1, 8],
+  );
+  assert.equal(reservation.balance, 7);
+  assert.equal(
+    (await send(owner, 'GET', path + '?before=' + charge.cursor)).entries[0].cursor,
+    reservation.cursor,
+  );
+  assert.equal(JSON.stringify(entries).includes('fixture correction'), false);
   await run(adjustment(purchased, 2));
   const attempts = Array.from({ length: 20 }, () => reserve(60, 2));
   const outcomes = await Promise.all(attempts.map((h) => run(h)));
@@ -198,6 +223,14 @@ process.exit(answer.units===2?71:72);
   assert.equal(await run(reserve(60, 2)), 403);
   await run(settle(open[2], 1000));
   assert.deepEqual(await balance(), { available: 2, held: 7, consumed: 3 });
+
+  const latest = await send(owner, 'GET', path);
+  assert.equal(latest.entries[0].balance, 2);
+  assert.equal(latest.hasMore, true);
+  const older = await send(owner, 'GET', path + '?before=' + latest.entries.at(-1).cursor);
+  const all = [...latest.entries, ...older.entries];
+  assert.equal(new Set(all.map((e) => e.cursor)).size, all.length);
+  assert.equal(all.filter((e) => e.eventId === first.requestId).length, 1);
   for (const table of ['ledger_entries', 'wallet_operations', 'credit_buckets', 'rate_versions'])
     await assert.rejects(db.query('DELETE FROM ' + table), /immutable/);
   await db.query('BEGIN; SET LOCAL ROLE echo_identity');
@@ -300,6 +333,10 @@ export async function exerciseControls(
     .rows;
   assert.equal(sub.length, 1);
   await hook(event(w, sub[0].invoice_id, 'refunded', 39900));
+  const statement = await send(owner, 'GET', path + '/entries');
+  const [refund, , pack] = statement.entries;
+  assert.deepEqual([refund.kind, refund.units, refund.balance], ['refunded', 8, 10]);
+  assert.deepEqual([pack.kind, pack.ratePaise, pack.eventId], ['purchased', 100, requestId]);
   assert.equal((await get()).available, 10);
   assert.equal((await get()).canBuy, false);
 
