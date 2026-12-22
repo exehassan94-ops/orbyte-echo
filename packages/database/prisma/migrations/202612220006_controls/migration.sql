@@ -122,4 +122,17 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.wallet_targets(),public.reconcile_wallet() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.wallet_targets(),public.reconcile_wallet() TO echo_worker;
+
+-- An included grant can arrive between sweeps. Re-arm the threshold immediately
+-- when that grant restores the balance, even in its checkout statement.
+CREATE FUNCTION public.rearm_grant_alert() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+BEGIN
+ UPDATE public.wallet_controls c SET alerted=false
+ WHERE c.workspace_id=NEW.workspace_id AND c.alerted AND NEW.expires_at>clock_timestamp()
+ AND c.threshold<NEW.units+(SELECT coalesce(sum(available),0) FROM public.wallet_balances
+   WHERE workspace_id=NEW.workspace_id AND id<>NEW.id);
+ RETURN NEW;
+END $$;
+CREATE TRIGGER rearm_grant_alert AFTER INSERT ON public.credit_buckets
+ FOR EACH ROW WHEN (NEW.kind='included') EXECUTE FUNCTION public.rearm_grant_alert();
 COMMIT;

@@ -251,7 +251,10 @@ export async function exerciseControls(
     { version: '', limitPaise: '0', threshold: '2' },
     403,
   );
-  const settings = await limits('', '250');
+
+  const paused = await limits('', '0');
+  assert.equal(await reserve(), 409);
+  const settings = await limits(paused.version, '250');
   await limits('', '1000', '9', 409);
   const holds = [randomUUID(), randomUUID()];
   const race = await Promise.all(
@@ -299,9 +302,22 @@ export async function exerciseControls(
   await hook(event(w, sub[0].invoice_id, 'refunded', 39900));
   assert.equal((await get()).available, 10);
   assert.equal((await get()).canBuy, false);
+
   await buy(requestId);
   await buy(randomUUID(), 409);
+
   assert.equal(await reserve(), 403);
+  await checkout(owner, w, { plan: 'Basic', interval: 'month', requestId: randomUUID() });
+  const updated = await limits(raised.version, '1000', '19');
+  assert.equal(updated.available, 20);
+  assert.equal((await reserve()).units, 1);
+  assert.equal(await notifications(), 3);
+  for (let i = 0; i < 8; i++) await buy(randomUUID());
+  const outcomes = await Promise.all([buy(randomUUID(), 0), buy(randomUUID(), 0)]);
+  assert.deepEqual(outcomes.sort(), [200, 409]);
+  assert.equal((await get()).invoices.length, 10);
+  await buy(requestId);
+  assert.equal((await get()).canBuy, false);
   await db.query('BEGIN;SET LOCAL ROLE echo_identity');
   await db.query(
     "SELECT set_config('echo.user_id',$1,true),set_config('echo.workspace_id',$2,true)",

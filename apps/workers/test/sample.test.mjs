@@ -115,3 +115,24 @@ test('reject external endpoints, production databases and database option overri
   ])
     await assert.rejects(runSample({ ...input, ...overrides }), /local/);
 });
+
+test('wallet sweep rolls back one failed workspace, continues and safely retries', async (t) => {
+  const { reconcile } = await import('../src/reconcile.ts');
+  const env = { ORBYTE_ECHO_APP_ENV: 'test', ORBYTE_ECHO_WORKER_PASSWORD: 'a'.repeat(48) };
+  await assert.rejects(reconcile({}), /credentials/);
+  await assert.rejects(reconcile({ ...env, ORBYTE_ECHO_WORKER_PASSWORD: 'x' }), /credentials/);
+  const seen = [];
+  let fail = true;
+  t.mock.method(Client.prototype, 'query', async (sql) => {
+    if (sql.includes('wallet_targets'))
+      return { rows: [{ id: input.workspaceId }, { id: input.jobId }] };
+    if (sql.includes('reconcile_wallet') && fail) {
+      fail = false;
+      throw Error('simulated');
+    }
+    if (sql === 'COMMIT' || sql === 'ROLLBACK') seen.push(sql);
+  });
+  await assert.rejects(reconcile(env), /incomplete/);
+  assert.deepEqual(seen, ['ROLLBACK', 'COMMIT']);
+  assert.equal(await reconcile({ ...env, ORBYTE_ECHO_APP_ENV: 'development' }), 2);
+});

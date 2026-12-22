@@ -317,7 +317,7 @@ test('wallet endpoints validate controls and immutable top-up invoices', async (
     reviewCount: 0,
     invoices: [receipt],
   };
-  let result = valid;
+  let result: unknown = valid;
   t.mock.method(globalThis, 'fetch', async () => Response.json(result));
   const read = () => workspaces.walletSummary(bearer, id, signal);
   assert.deepEqual(await read(), valid);
