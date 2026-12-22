@@ -104,6 +104,7 @@ export async function exerciseWorkspaces(db, env) {
     const count = async () =>
       (await db.query('SELECT count(*)::int AS total FROM fake_checkouts')).rows[0].total;
     assert.deepEqual(await subscription(owner, a), { subscription: null, members: 1 });
+    await send(owner, 'GET', '/' + a.id + '/leads', undefined, 403);
     await gate(owner, a, 'crm', 403);
     await checkout(owner, b, basic, 403);
     for (const invalid of [{ plan: 'Free' }, { interval: 'year' }, { amountPaise: 1 }])
@@ -292,6 +293,14 @@ export async function exerciseWorkspaces(db, env) {
         'name,email,phone,company\nNul,a\0@example.test,,X\nBad,a..b@-x.test,,X\nBad,,123,X\nNo,,,Y\n,ok@example.test,,Z\nx,y\n"oops,,,X',
       );
       assert.ok(errors.rows.every((r) => r.status === 'invalid'));
+      const quoted = await upload(
+        'preview',
+        'name,email,phone,company\n\n"Sam ""S""",,919876543210,Co',
+      );
+      assert.deepEqual(
+        [quoted.rows[0].name, quoted.rows[0].row, quoted.rows[0].phone],
+        ['Sam "S"', 3, '+919876543210'],
+      );
       const race = await Promise.all([upload('commit'), upload('commit')]);
       assert.deepEqual(race.map((p) => p.imported).sort(), [0, 2]);
       const crmPage = await send(admin, 'GET', leads);
@@ -323,7 +332,7 @@ export async function exerciseWorkspaces(db, env) {
         ['Qualified', 'New'],
       );
       assert.equal(events[0].ownerId, admin.id);
-      await send(admin, 'GET', basicLeads + timeline, 409);
+      await send(admin, 'GET', basicLeads + timeline, undefined, 409);
       await send(admin, 'PATCH', basicLeads + '/' + crmLead.id, update, 409);
       assert.equal(
         (await send(admin, 'POST', basicLeads + '/imports', { mode: 'commit', csv })).imported,

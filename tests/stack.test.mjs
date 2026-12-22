@@ -227,6 +227,10 @@ test('isolated migration, recovery, private storage, Redis fault and replay', as
       '/tmp/fixture.dump',
     );
     assert.equal(
+      pg('psql', '-U', 'echo_admin', '-d', 'echo_restore', '-Atc', 'SELECT count(*) FROM leads'),
+      '1002',
+    );
+    assert.equal(
       pg(
         'psql',
         '-U',
