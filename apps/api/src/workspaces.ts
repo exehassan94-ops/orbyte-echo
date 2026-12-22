@@ -1,3 +1,4 @@
+import { wallet, type WalletAction } from './wallet.js';
 import { razorpay, type SandboxProvider } from '@orbyte-echo/providers';
 import { sandbox, type Proof } from './sandbox.js';
 import { fakeWebhook } from './webhook.js';
@@ -21,12 +22,27 @@ export function workspaces(
   const { options, digest } = identityOptions(env);
   const pool = new Pool({ ...options, max: poolSize });
   pool.on('error', () => console.error(JSON.stringify({ event: 'workspace_pool_error' })));
-  const transaction = async (command: Command, checkOnly = false, proof?: Proof) => {
+  const transaction = async (
+    command: Command,
+    checkOnly = false,
+    proof?: Proof,
+    action?: WalletAction,
+  ) => {
     const db = await pool.connect();
     let clean = false;
     try {
       await db.query('BEGIN; SET LOCAL ROLE echo_identity');
-      const result = await execute(db, command, digest, deliver, env, checkOnly, !!provider, proof);
+      const result = await execute(
+        db,
+        command,
+        digest,
+        deliver,
+        env,
+        checkOnly,
+        !!provider,
+        proof,
+        action,
+      );
       await db.query(typeof result === 'number' ? 'ROLLBACK' : 'COMMIT');
       clean = true;
       return result;
@@ -46,29 +62,29 @@ export function workspaces(
       await run.publish?.(command.id);
     return result;
   };
+  const memberCommand = (bearer: string, id: string): Command => ({
+    op: 'members',
+    plan: '',
+    requestId: '',
+    feature: '',
+    id,
+    bearer,
+    userId: '',
+    name: '',
+    role: '',
+    email: '',
+    token: '',
+    industry: '',
+    language: '',
+    description: '',
+    version: '',
+    action: '',
+    through: '',
+  });
   run.authorize = async (bearer, id) =>
-    typeof (await transaction(
-      {
-        op: 'members',
-        plan: '',
-        requestId: '',
-        feature: '',
-        id,
-        bearer,
-        userId: '',
-        name: '',
-        role: '',
-        email: '',
-        token: '',
-        industry: '',
-        language: '',
-        description: '',
-        version: '',
-        action: '',
-        through: '',
-      },
-      true,
-    )) !== 'number';
+    typeof (await transaction(memberCommand(bearer, id), true)) !== 'number';
+  run.wallet = (bearer, id, action) =>
+    transaction(memberCommand(bearer, id.toLowerCase()), false, undefined, action);
   if (!provider) run.webhook = fakeWebhook(pool, env);
   run.close = () => pool.end();
   return run;
@@ -83,6 +99,7 @@ async function execute(
   checkOnly: boolean,
   enabled: boolean,
   proof?: Proof,
+  action?: WalletAction,
 ) {
   const session = [digest(c.bearer)];
   const actor = (
@@ -165,6 +182,8 @@ async function execute(
   await context(c.id);
   const role = await membership();
   if (!role) return 403;
+  if (action)
+    return actor.privileged && role === 'owner' ? wallet(db, c.id, actor.id, action) : 403;
 
   if (c.op === 'startSandbox' || c.op === 'verifySandbox') {
     if (!enabled || role !== 'owner' || !actor.privileged) return 403;

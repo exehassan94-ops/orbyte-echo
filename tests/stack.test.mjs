@@ -204,6 +204,8 @@ test('isolated migration, recovery, private storage, Redis fault and replay', as
     );
     upgrade(migration('202612220003_lifecycle'));
     upgrade(migration('202612220004_sandbox'));
+    upgrade(migration('202612220005_wallet'));
+    assert.equal(upgrade('SELECT units FROM credit_buckets'), '10');
     assert.equal(upgrade('SELECT count(*) FROM invoices'), '1');
     assert.equal(upgrade('SELECT minutes FROM monthly_grants'), '10');
     assert.equal(upgrade('SELECT count(*) FROM plan_versions'), '2');
@@ -220,6 +222,18 @@ test('isolated migration, recovery, private storage, Redis fault and replay', as
       '-d',
       'echo_restore',
       '/tmp/fixture.dump',
+    );
+    assert.equal(
+      pg(
+        'psql',
+        '-U',
+        'echo_admin',
+        '-d',
+        'echo_restore',
+        '-Atc',
+        'SELECT sum(consumed) FROM ledger_entries',
+      ),
+      '3',
     );
     assert.equal(
       pg(
