@@ -59,3 +59,7 @@ Permission and session checks precede scoped queries. PostgreSQL independently c
 ## M02.1 public rendering
 
 Self-host variable Space Grotesk and Antonio via Fontsource for reproducible typography without third-party font requests. GSAP and ScrollTrigger coordinate the desktop story and release pins on reduced motion or cleanup. CSS and SVG keep the voice core usable without WebGL. Speech playback uses only local voices with a timed transcript fallback. Keep pricing in one fixture until billing is implemented.
+
+## M02.2 workspace state
+
+Keep bearer sessions in memory. The login and registration routes mount the dashboard after successful authentication. URL fragments contain a section and workspace ID for navigation only. Validate selection against authenticated membership before displaying a workspace. Unmount old forms and cancel pending reads during switches. Team permission denials clear the session locally. Profile edits and up to 50 recent notifications per workspace live only in React state until refresh or sign-out. They never configure a live sales assistant. M02.3 owns persistent data and reconnect work.

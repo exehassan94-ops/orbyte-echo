@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffectEvent, useEffect, useRef, useState } from 'react';
 import { workspaces } from '@orbyte-echo/contracts';
 import Team from './team';
 import Setup from './setup';
@@ -20,8 +20,12 @@ const sections = [
 type Section = (typeof sections)[number][0];
 type Local = { profile?: BusinessProfile; messages: string[]; unread: number };
 const empty: Local = { messages: [], unread: 0 };
+const unavailable = 'This workspace is no longer available. Choose another workspace.';
+function linkedWorkspace() {
+  return location.hash.split('/')[1] ?? '';
+}
 function currentSection() {
-  return sections.find(([key]) => location.hash === '#' + key)?.[0] ?? 'overview';
+  return sections.find(([key]) => location.hash.split('/')[0] === '#' + key)?.[0] ?? 'overview';
 }
 function Orbit() {
   return (
@@ -55,17 +59,20 @@ export default function Dashboard({
   expire: (reason?: string) => void;
 }) {
   const [spaces, setSpaces] = useState(initial);
-  const [active, setActive] = useState(initial[0]);
+  const [active, setActive] = useState(() =>
+    linkedWorkspace() ? initial.find((s) => s.id === linkedWorkspace()) : initial[0],
+  );
   const [setup, setSetup] = useState(!initial.length);
   const [section, setSection] = useState(currentSection);
   const [collapsed, collapse] = useState(false);
   const [mobile, menu] = useState(false);
   const [query, search] = useState('');
   const [pending, setPending] = useState(false);
-  const [failure, fail] = useState('');
+  const [failure, fail] = useState(initial.length && !active ? unavailable : '');
   const [local, store] = useState<Record<string, Local>>({});
   const controller = useRef<AbortController | null>(null);
-  const target = useRef('');
+  const target = useRef(linkedWorkspace());
+  const destination = useRef<Section>('overview');
   const palette = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   function commands() {
@@ -73,6 +80,15 @@ export default function Dashboard({
     search('');
     palette.current.showModal();
   }
+  const followLink = useEffectEvent(() => {
+    const id = linkedWorkspace();
+    if (id && id !== active?.id) {
+      void refresh(id, currentSection());
+      return;
+    }
+    setSection(currentSection());
+    menu(false);
+  });
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -82,8 +98,7 @@ export default function Dashboard({
       if (e.key === 'Escape') menu(false);
     }
     function hash() {
-      setSection(currentSection());
-      menu(false);
+      followLink();
     }
     document.addEventListener('keydown', key);
     window.addEventListener('hashchange', hash);
@@ -107,9 +122,12 @@ export default function Dashboard({
     menu(false);
     setSetup(false);
     setSection(key);
-    history.replaceState(history.state, '', '#' + key);
   }
-  async function refresh(id: string) {
+  useEffect(() => {
+    if (active) history.replaceState(history.state, '', '#' + section + '/' + active.id);
+  }, [active, section]);
+  async function refresh(id: string, page: Section = 'overview') {
+    destination.current = page;
     controller.current?.abort();
     const request = new AbortController();
     controller.current = request;
@@ -118,7 +136,7 @@ export default function Dashboard({
     fail('');
     setActive(undefined);
     collapse(false);
-    go('overview');
+    go(page);
     try {
       const { workspaces: list } = await workspaces.list(
         bearer,
@@ -136,7 +154,7 @@ export default function Dashboard({
       setActive(next);
       if (!list.length) setSetup(true);
       else if (!next && !id) fail('Select a workspace to continue.');
-      else if (!next) fail('This workspace is no longer available. Choose another workspace.');
+      else if (!next) fail(unavailable);
     } catch (error) {
       if (request.signal.aborted) return;
       if (
@@ -275,7 +293,10 @@ export default function Dashboard({
         ) : failure ? (
           <div role="alert">
             {failure}{' '}
-            <button className="secondary" onClick={() => void refresh(target.current)}>
+            <button
+              className="secondary"
+              onClick={() => void refresh(target.current, destination.current)}
+            >
               Retry
             </button>
           </div>

@@ -117,6 +117,7 @@ export default function Access({ initial }: { initial: 'register' | 'login' }) {
     show('login', reason);
   }
   function logout() {
+    history.replaceState(history.state, '', location.pathname);
     setBearer('');
     void run(async (signal) => {
       const token = session.current;

@@ -87,6 +87,9 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
   await expect(page.getByText('No notifications yet')).toBeVisible();
   await button('Team settings').click();
   await expect(page.getByText(east.id)).toBeVisible();
+  await page.reload();
+  await signIn();
+  await expect(page.getByText(east.id)).toBeVisible();
   await page.getByLabel('Workspace', { exact: true }).selectOption(west.id);
   await expect(page.getByText(east.id)).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();

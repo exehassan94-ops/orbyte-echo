@@ -32,7 +32,7 @@ const change = (value: string) =>
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
-  window.location.hash = '';
+  history.replaceState(null, '', location.pathname);
   expire.mockReset();
 });
 it('isolates drafts, unread activity and selection across verified workspace changes', async () => {
@@ -108,4 +108,34 @@ it('asks which workspace to open after ambiguous invitation refresh', async () =
   click('Join');
   await screen.findByText(/Select a workspace to continue/);
   expect(screen.queryByText('No calls yet')).toBeNull();
+});
+
+it('restores a verified secondary workspace from its deep link after signing back in', () => {
+  history.replaceState(null, '', '#profile/b');
+  view();
+  expect((screen.getByLabelText('Workspace') as HTMLSelectElement).value).toBe('b');
+  expect(screen.getByText('Store profile')).toBeTruthy();
+});
+it('never falls through to a different workspace when the link is stale', () => {
+  history.replaceState(null, '', '#team/missing');
+  view();
+  expect(screen.getByRole('alert').textContent).toContain('no longer available');
+  expect(screen.queryByText('Roster')).toBeNull();
+});
+
+it('cancels a delayed workspace response when another workspace is requested', async () => {
+  let firstRequest: AbortSignal | undefined;
+  vi.spyOn(workspaces, 'list')
+    .mockImplementationOnce((_, signal) => {
+      firstRequest = signal;
+      return new Promise(() => {});
+    })
+    .mockResolvedValueOnce({ workspaces: [first, second] });
+  view();
+  change('b');
+  history.replaceState(null, '', '#team/a');
+  fireEvent(window, new Event('hashchange'));
+  await screen.findByText('Roster');
+  expect(firstRequest?.aborted).toBe(true);
+  expect((screen.getByLabelText('Workspace') as HTMLSelectElement).value).toBe('a');
 });
