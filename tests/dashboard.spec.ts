@@ -255,6 +255,7 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
   await button('Preview CSV').click();
   await button('Import ready rows').click();
   await button('Sam').press('Enter');
+  await expect(page.getByLabel('Lead owner')).toBeFocused();
   await page.getByLabel('Deal stage').selectOption('Qualified');
   await button('Save lead').click();
   await expect(page.getByText('Qualified', { exact: true })).toBeVisible();

@@ -100,3 +100,13 @@
     padding-block: 0.6rem;
   }
 }
+
+.crm input::file-selector-button {
+  background: var(--color-charcoal);
+  color: var(--color-lime);
+  border: 1px solid var(--line);
+  border-radius: 0.35rem;
+  cursor: pointer;
+  padding: 0.4rem 0.6rem;
+  margin-inline-end: 0.6rem;
+}

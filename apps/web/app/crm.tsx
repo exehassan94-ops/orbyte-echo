@@ -15,6 +15,11 @@ export default function Crm({ id, bearer, expire }: Props) {
   const [busy, loading] = useState(false);
   const [error, fail] = useState('');
   const [notice, announce] = useState('');
+
+  const ownerField = useRef<HTMLSelectElement>(null);
+  useEffect(() => {
+    if (detail) ownerField.current?.focus();
+  }, [detail]);
   const active = useRef<AbortController | null>(null);
   async function run(task: (signal: AbortSignal) => Promise<void>) {
     if (active.current) return;
@@ -199,7 +204,12 @@ export default function Crm({ id, bearer, expire }: Props) {
                 >
                   <label>
                     Lead owner
-                    <select name="ownerId" required defaultValue={detail.lead.ownerId ?? ''}>
+                    <select
+                      ref={ownerField}
+                      name="ownerId"
+                      required
+                      defaultValue={detail.lead.ownerId ?? ''}
+                    >
                       <option value="">Assign a member</option>
                       {page.owners.map((m) => (
                         <option key={m.userId} value={m.userId}>

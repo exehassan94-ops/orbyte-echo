@@ -312,6 +312,7 @@ it('previews a file, invalidates edits, imports, opens history and saves a deal'
   await screen.findByText('Sam');
   click('Sam');
   await screen.findByText('Timeline');
+  expect(document.activeElement).toBe(screen.getByLabelText('Lead owner'));
   click('Close details');
   click('Sam');
   await screen.findByText('Timeline');
