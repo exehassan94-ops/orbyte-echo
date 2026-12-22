@@ -103,6 +103,33 @@ test('workspace HTTP contract rejects untrusted fields, missing credentials and 
   await send('POST', '/' + id + '/sandbox/verify', { status: 'paid' }, 400);
   await send('POST', '/' + id + '/sandbox/verify', {}, 200);
 
+  const postPolicy = (route, body, status = 200) =>
+    send('POST', '/' + id + '/' + route, body, status);
+  const context = { leadId: id, channel: 'voice', purpose: 'sales', scope: 'demo' };
+  const evidence = {
+    ...context,
+    source: 'signed-form',
+    reference: 'receipt-1',
+    grantedAt: '2030-01-01T00:00:00.000Z',
+    expiresAt: '2030-02-01T00:00:00.000Z',
+  };
+  await postPolicy('eligibility/preview', context);
+  await postPolicy('consents', evidence);
+  for (const patch of [
+    { channel: 'sms' },
+    { leadId: '' },
+    { purpose: 'all' },
+    { scope: '*' },
+    { source: 'public' },
+    { reference: ' ' },
+    { grantedAt: 'yesterday' },
+    { grantedAt: '0000-01-01T00:00:00.000Z' },
+    { expiresAt: '2030-02-30T00:00:00.000Z' },
+    { recipient: 'other' },
+  ])
+    await postPolicy('consents', { ...evidence, ...patch }, 400);
+  await postPolicy('consents/withdrawals', { leadId: id, consentId: id });
+  await postPolicy('suppressions', { leadId: id });
   const leads = '/' + id + '/leads';
   await send('GET', leads, undefined, 200);
   await send('GET', leads + '?before=' + id, undefined, 200);

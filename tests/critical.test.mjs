@@ -130,3 +130,37 @@ test('versioned wallet pricing rounds once and rejects unsafe units', async () =
   assert.deepEqual(allocate(funds, 0), []);
   assert.equal(allocate(funds, 12), null);
 });
+
+test('permission is exact, time bounded and overridden by withdrawal and opt-out', async () => {
+  const { permissionActive } = await import('../apps/api/dist/consent.js');
+  const match = {
+    leadId: 'A',
+    recipient: 'sample@example.test',
+    purpose: 'sales',
+    scope: 'demo',
+    channel: 'email',
+  };
+  const evidence = {
+    ...match,
+    grantedAt: new Date(100),
+    expiresAt: new Date(200),
+    withdrawn: false,
+  };
+  const check = (at, patch = {}, blocked = false) =>
+    permissionActive(match, { ...evidence, ...patch }, blocked, new Date(at));
+  assert.equal(permissionActive(match, undefined, false, new Date(150)), false);
+  assert.equal(check(99), false);
+  assert.equal(check(100), true);
+  assert.equal(check(199), true);
+  assert.equal(check(200), false);
+  assert.equal(check(110, {}, true), false);
+  for (const patch of [
+    { withdrawn: true },
+    { recipient: 'other' },
+    { leadId: 'B' },
+    { channel: 'voice' },
+    { purpose: 'follow-up' },
+    { scope: 'quote' },
+  ])
+    assert.equal(check(110, patch), false);
+});

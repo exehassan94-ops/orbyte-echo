@@ -121,4 +121,16 @@ export const workspaces = {
   timeline(bearer: string, id: string, leadId: string, signal: AbortSignal) {
     return requestWorkspace("GET", "/api/v1/workspaces/" + uuid(id) + "/leads/" + uuid(leadId) + "/timeline", bearer, signal, "LeadTimeline");
   },
+  eligibility(bearer: string, id: string, body: { leadId: string; channel: "voice" | "email"; purpose: "sales" | "follow-up"; scope: "demo" | "quote" }, signal: AbortSignal) {
+    return requestWorkspace("POST", "/api/v1/workspaces/" + uuid(id) + "/eligibility/preview", bearer, signal, "Eligibility", body);
+  },
+  grantConsent(bearer: string, id: string, body: { leadId: string; channel: "voice" | "email"; purpose: "sales" | "follow-up"; scope: "demo" | "quote"; source: "signed-form" | "verified-opt-in"; reference: string; grantedAt: string; expiresAt: string }, signal: AbortSignal) {
+    return requestWorkspace("POST", "/api/v1/workspaces/" + uuid(id) + "/consents", bearer, signal, "Accepted", body);
+  },
+  withdrawConsent(bearer: string, id: string, body: { leadId: string; consentId: string }, signal: AbortSignal) {
+    return requestWorkspace("POST", "/api/v1/workspaces/" + uuid(id) + "/consents/withdrawals", bearer, signal, "Accepted", body);
+  },
+  suppress(bearer: string, id: string, body: { leadId: string }, signal: AbortSignal) {
+    return requestWorkspace("POST", "/api/v1/workspaces/" + uuid(id) + "/suppressions", bearer, signal, "Accepted", body);
+  },
 };

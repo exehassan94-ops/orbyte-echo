@@ -2210,6 +2210,316 @@
           }
         }
       }
+    },
+    "/api/v1/workspaces/{id}/eligibility/preview": {
+      "post": {
+        "operationId": "eligibility",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Eligibility"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["leadId", "channel", "purpose", "scope"],
+                "properties": {
+                  "leadId": {
+                    "$ref": "#/components/schemas/Uuid"
+                  },
+                  "channel": {
+                    "$ref": "#/components/schemas/ContactChannel"
+                  },
+                  "purpose": {
+                    "$ref": "#/components/schemas/ContactPurpose"
+                  },
+                  "scope": {
+                    "$ref": "#/components/schemas/ContactScope"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{id}/consents": {
+      "post": {
+        "operationId": "grantConsent",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Accepted"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "leadId",
+                  "channel",
+                  "purpose",
+                  "scope",
+                  "source",
+                  "reference",
+                  "grantedAt",
+                  "expiresAt"
+                ],
+                "properties": {
+                  "leadId": {
+                    "$ref": "#/components/schemas/Uuid"
+                  },
+                  "channel": {
+                    "$ref": "#/components/schemas/ContactChannel"
+                  },
+                  "purpose": {
+                    "$ref": "#/components/schemas/ContactPurpose"
+                  },
+                  "scope": {
+                    "$ref": "#/components/schemas/ContactScope"
+                  },
+                  "source": {
+                    "$ref": "#/components/schemas/ConsentSource"
+                  },
+                  "reference": {
+                    "$ref": "#/components/schemas/EvidenceReference"
+                  },
+                  "grantedAt": {
+                    "$ref": "#/components/schemas/ConsentInstant"
+                  },
+                  "expiresAt": {
+                    "$ref": "#/components/schemas/ConsentInstant"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{id}/consents/withdrawals": {
+      "post": {
+        "operationId": "withdrawConsent",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Accepted"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["leadId", "consentId"],
+                "properties": {
+                  "leadId": {
+                    "$ref": "#/components/schemas/Uuid"
+                  },
+                  "consentId": {
+                    "$ref": "#/components/schemas/Uuid"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{id}/suppressions": {
+      "post": {
+        "operationId": "suppress",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Accepted"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["leadId"],
+                "properties": {
+                  "leadId": {
+                    "$ref": "#/components/schemas/Uuid"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3016,6 +3326,80 @@
               }
             },
             "maxItems": 100
+          }
+        }
+      },
+      "ContactChannel": {
+        "type": "string",
+        "enum": ["voice", "email"]
+      },
+      "ContactPurpose": {
+        "type": "string",
+        "enum": ["sales", "follow-up"]
+      },
+      "ContactScope": {
+        "type": "string",
+        "enum": ["demo", "quote"]
+      },
+      "ConsentSource": {
+        "type": "string",
+        "enum": ["signed-form", "verified-opt-in"]
+      },
+      "EvidenceReference": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,95}$"
+      },
+      "ConsentInstant": {
+        "type": "string",
+        "format": "date-time",
+        "minLength": 24,
+        "maxLength": 24
+      },
+      "Eligibility": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "permissionActive",
+          "contactAllowed",
+          "suppressed",
+          "consentId",
+          "expiresAt",
+          "timezone"
+        ],
+        "properties": {
+          "permissionActive": {
+            "type": "boolean"
+          },
+          "contactAllowed": {
+            "type": "boolean",
+            "const": false
+          },
+          "suppressed": {
+            "type": "boolean"
+          },
+          "consentId": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expiresAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "timezone": {
+            "type": "string"
           }
         }
       }

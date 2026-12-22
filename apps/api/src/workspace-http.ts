@@ -13,6 +13,10 @@ import {
   HttpException,
 } from '@nestjs/common';
 type Operation =
+  | 'eligibility'
+  | 'grantConsent'
+  | 'withdrawConsent'
+  | 'suppress'
   | 'leads'
   | 'timeline'
   | 'importLeads'
@@ -42,6 +46,14 @@ type Operation =
   | 'remove'
   | 'changeRole';
 export type Command = {
+  channel?: string;
+  purpose?: string;
+  scope?: string;
+  source?: string;
+  reference?: string;
+  grantedAt?: string;
+  expiresAt?: string;
+  consentId?: string;
   csv?: string;
   mode?: string;
   ownerId?: string;
@@ -84,7 +96,12 @@ type Request = {
   ip: string;
 };
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
+const matchFields = ['leadId', 'channel', 'purpose', 'scope'];
 const fields = {
+  eligibility: matchFields,
+  grantConsent: [...matchFields, 'source', 'reference', 'grantedAt', 'expiresAt'],
+  withdrawConsent: ['leadId', 'consentId'],
+  suppress: ['leadId'],
   leads: [],
   timeline: [],
   importLeads: ['csv', 'mode'],
@@ -179,6 +196,21 @@ function parse(op: Operation, req: Request): Command {
       reject(400);
     if (field === 'csv' && (!value.trim() || Buffer.byteLength(value) > 32768)) reject(400);
     if (field === 'mode' && !['preview', 'commit'].includes(value)) reject(400);
+
+    if ((field === 'leadId' || field === 'consentId') && !uuid.test(value)) reject(400);
+    if (field === 'channel' && !['voice', 'email'].includes(value)) reject(400);
+    if (field === 'purpose' && !['sales', 'follow-up'].includes(value)) reject(400);
+    if (field === 'scope' && !['demo', 'quote'].includes(value)) reject(400);
+    if (field === 'source' && !['signed-form', 'verified-opt-in'].includes(value)) reject(400);
+    if (field === 'reference' && !/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,95}$/.test(value)) reject(400);
+    if (
+      (field === 'grantedAt' || field === 'expiresAt') &&
+      (value.startsWith('0000') ||
+        value.length !== 24 ||
+        !Number.isFinite(Date.parse(value)) ||
+        new Date(value).toISOString() !== value)
+    )
+      reject(400);
     if (field === 'stage' && !['New', 'Qualified', 'Proposal', 'Won', 'Lost'].includes(value))
       reject(400);
     if ((field === 'ownerId' || (field === 'version' && op === 'updateLead')) && !uuid.test(value))
@@ -196,7 +228,15 @@ function parse(op: Operation, req: Request): Command {
   }
   return {
     op,
-    leadId: req.params.leadId ?? '',
+    leadId: req.params.leadId ?? data.leadId ?? '',
+    channel: data.channel ?? '',
+    purpose: data.purpose ?? '',
+    scope: data.scope ?? '',
+    source: data.source ?? '',
+    reference: data.reference ?? '',
+    grantedAt: data.grantedAt ?? '',
+    expiresAt: data.expiresAt ?? '',
+    consentId: data.consentId ?? '',
     csv: data.csv ?? '',
     mode: data.mode ?? '',
     ownerId: data.ownerId ?? '',
@@ -246,6 +286,30 @@ export class WorkspaceController {
     return typeof result === 'number' ? reject(result) : result;
   }
 
+  @Post(':id/eligibility/preview')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  eligibility(@Req() req: Request) {
+    return this.dispatch('eligibility', req);
+  }
+  @Post(':id/consents')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  grantConsent(@Req() req: Request) {
+    return this.dispatch('grantConsent', req);
+  }
+  @Post(':id/consents/withdrawals')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  withdrawConsent(@Req() req: Request) {
+    return this.dispatch('withdrawConsent', req);
+  }
+  @Post(':id/suppressions')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  suppress(@Req() req: Request) {
+    return this.dispatch('suppress', req);
+  }
   @Get(':id/leads')
   @Header('Cache-Control', 'no-store')
   leads(@Req() req: Request) {

@@ -322,20 +322,22 @@ model Company {
 }
 
 model Lead {
-  workspaceId String      @map("workspace_id") @db.Uuid
-  id          String      @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  consents    Consent[]
+  suppression Suppression?
+  workspaceId String       @map("workspace_id") @db.Uuid
+  id          String       @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name        String
   email       String?
   phone       String?
-  companyId   String?     @map("company_id") @db.Uuid
-  ownerId     String?     @map("owner_id") @db.Uuid
-  stage       String      @default("New")
-  version     String      @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  createdAt   DateTime    @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
-  workspace   Workspace   @relation(fields: [workspaceId], references: [id], onUpdate: NoAction, onDelete: NoAction)
-  company     Company?    @relation(fields: [workspaceId, companyId], references: [workspaceId, id], onUpdate: NoAction, onDelete: NoAction)
+  companyId   String?      @map("company_id") @db.Uuid
+  ownerId     String?      @map("owner_id") @db.Uuid
+  stage       String       @default("New")
+  version     String       @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt   DateTime     @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  workspace   Workspace    @relation(fields: [workspaceId], references: [id], onUpdate: NoAction, onDelete: NoAction)
+  company     Company?     @relation(fields: [workspaceId, companyId], references: [workspaceId, id], onUpdate: NoAction, onDelete: NoAction)
   /// SQL clears only owner_id on membership removal.
-  owner       Membership? @relation(fields: [workspaceId, ownerId], references: [workspaceId, userId], onUpdate: NoAction, onDelete: NoAction)
+  owner       Membership?  @relation(fields: [workspaceId, ownerId], references: [workspaceId, userId], onUpdate: NoAction, onDelete: NoAction)
   events      LeadEvent[]
 
   @@id([workspaceId, id])
@@ -359,4 +361,50 @@ model LeadEvent {
   @@id([workspaceId, leadId, version])
   @@index([workspaceId, leadId, createdAt], map: "lead_history")
   @@map("lead_events")
+}
+
+model Consent {
+  workspaceId String      @map("workspace_id") @db.Uuid
+  leadId      String      @map("lead_id") @db.Uuid
+  id          String      @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actorId     String      @map("actor_id") @db.Uuid
+  recipient   String
+  purpose     String
+  scope       String
+  channel     String
+  source      String
+  reference   String
+  grantedAt   DateTime    @map("granted_at") @db.Timestamptz(6)
+  expiresAt   DateTime    @map("expires_at") @db.Timestamptz(6)
+  recordedAt  DateTime    @default(dbgenerated("clock_timestamp()")) @map("recorded_at") @db.Timestamptz(6)
+  lead        Lead        @relation(fields: [workspaceId, leadId], references: [workspaceId, id], onDelete: NoAction, onUpdate: NoAction)
+  withdrawal  Withdrawal?
+
+  @@id([workspaceId, leadId, id])
+  @@unique([workspaceId, reference])
+  @@index([workspaceId, leadId, channel, purpose, scope, recordedAt], map: "consent_lookup")
+  @@map("consents")
+}
+
+model Withdrawal {
+  workspaceId String   @map("workspace_id") @db.Uuid
+  leadId      String   @map("lead_id") @db.Uuid
+  consentId   String   @map("consent_id") @db.Uuid
+  actorId     String   @map("actor_id") @db.Uuid
+  withdrawnAt DateTime @default(dbgenerated("clock_timestamp()")) @map("withdrawn_at") @db.Timestamptz(6)
+  consent     Consent  @relation(fields: [workspaceId, leadId, consentId], references: [workspaceId, leadId, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([workspaceId, leadId, consentId])
+  @@map("withdrawals")
+}
+
+model Suppression {
+  workspaceId  String   @map("workspace_id") @db.Uuid
+  leadId       String   @map("lead_id") @db.Uuid
+  actorId      String   @map("actor_id") @db.Uuid
+  suppressedAt DateTime @default(dbgenerated("clock_timestamp()")) @map("suppressed_at") @db.Timestamptz(6)
+  lead         Lead     @relation(fields: [workspaceId, leadId], references: [workspaceId, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([workspaceId, leadId])
+  @@map("suppressions")
 }

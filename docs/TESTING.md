@@ -109,3 +109,7 @@ Open the owner wallet, select View usage statement and expand a row using Enter.
 ## M05.1 · CRM
 
 In CRM, preview a synthetic CSV with the header name,email,phone,company and a row Sam,sam@example.test,,Cedar. Import, repeat, open Sam and update the stage. Verify the timeline and blocked outreach. Regression fixtures cover row numbers, broken quotes, concurrent commits, access, demotion, stale saves, quota, PostgreSQL isolation, mobile overflow and keyboard navigation.
+
+## M05.2 · Contact permissions
+
+Open a synthetic CRM lead and check Contact permissions. Test the matching channel and a different scope, withdrawal, then opt-out. Verify a repeat import cannot undo suppression. The critical test fixes the grant and expiry instants. PostgreSQL fixtures cover unauthorized roles, foreign identifiers, immutable recipients, replay, opt-outs after plan loss and backup restoration. Browser checks include keyboard confirmation, mobile layout and accessibility.

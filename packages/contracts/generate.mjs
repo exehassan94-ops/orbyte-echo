@@ -117,6 +117,10 @@ for (const [path, operations] of Object.entries(spec.paths)) {
                 (value.$ref.endsWith('/AssignedRole')
                   ? 'AssignedRole'
                   : [
+                        'ContactChannel',
+                        'ContactPurpose',
+                        'ContactScope',
+                        'ConsentSource',
                         'Stage',
                         'ImportMode',
                         'NotificationAction',
@@ -152,7 +156,7 @@ for (const [path, operations] of Object.entries(spec.paths)) {
     );
   }
 }
-deepStrictEqual(workspaceMethods.length, 28);
+deepStrictEqual(workspaceMethods.length, 32);
 
 const client = `// Generated from openapi.json by pnpm generate.
 import { requestIdentity } from './identity.ts';

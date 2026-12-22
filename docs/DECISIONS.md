@@ -101,3 +101,7 @@ Compute running balances before cursor filtering in a single PostgreSQL snapshot
 ## M05.1 · CRM
 
 Privileged owners and administrators on an active plan manage CRM. Sales and manager memberships may own leads. Ownership alone grants no access. Accept UTF-8 CSV with the fixed header name,email,phone,company and one physical line per contact, maximum 100 records or 32 KiB. Support quoted commas and doubled quotes. Require name and at least one valid identifier. Normalize Indian mobiles to +91, accept international numbers with +, lowercase email and case-fold company keys. A match on either contact identifier skips the entire row. No automatic merges or outreach. Use existing membership IDs because display names are unavailable.
+
+## M05.2 · Contact permissions
+
+M05.2 supports voice and email for sales or follow-up about a demo or quote. Evidence references are unique per workspace. Owners or administrators attest to a signed form or verified opt-in. We do not independently verify external documents. Reject public listings, future grants, overlapping grants and reused references. Only the latest exact match applies from the grant instant up to but excluding expiry. A new grant after withdrawal requires newer evidence. An all-channel opt-out permanently overrides grants for this workspace lead. Changes share the workspace transaction lock. Delivery stays disabled. No live communication, queue or automated permission collection exists.

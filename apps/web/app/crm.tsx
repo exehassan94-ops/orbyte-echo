@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { workspaces } from '@orbyte-echo/contracts';
+import { Permissions } from './permissions';
 import './crm.css';
 type Page = Awaited<ReturnType<typeof workspaces.leads>>;
 type Lead = Page['leads'][number];
@@ -21,7 +22,7 @@ export default function Crm({ id, bearer, expire }: Props) {
     if (detail) ownerField.current?.focus();
   }, [detail]);
   const active = useRef<AbortController | null>(null);
-  async function run(task: (signal: AbortSignal) => Promise<void>) {
+  async function run(task: (signal: AbortSignal) => Promise<void>, conflict?: string) {
     if (active.current) return;
     const control = new AbortController();
     active.current = control;
@@ -45,7 +46,8 @@ export default function Crm({ id, bearer, expire }: Props) {
           status === 403
             ? 'An active plan and owner or administrator access are required.'
             : status === 409
-              ? 'Check the CSV header, row count and plan limit, or refresh changed records.'
+              ? (conflict ??
+                'Check the CSV header, row count and plan limit, or refresh changed records.')
               : 'Could not confirm the result. Refresh before retrying.',
         );
       }
@@ -233,6 +235,7 @@ export default function Crm({ id, bearer, expire }: Props) {
                     Close details
                   </button>
                 </form>
+                <Permissions id={id} bearer={bearer} busy={busy} lead={detail.lead} run={run} />
                 <h3>Timeline</h3>
                 {detail.history.events.map((e) => (
                   <p key={e.version}>
