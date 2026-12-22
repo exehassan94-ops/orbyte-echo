@@ -132,7 +132,7 @@ export function Permissions({ id, bearer, lead, busy, run }: Props) {
             Evidence reference
             <input
               name="reference"
-              pattern="[a-zA-Z0-9][a-zA-Z0-9._:\\-]*"
+              pattern="[a-zA-Z0-9](?:[a-zA-Z0-9._:]|-)*"
               maxLength={96}
               required
             />

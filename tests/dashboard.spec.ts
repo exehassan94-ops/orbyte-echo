@@ -305,6 +305,9 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
 
   await expect(page.getByLabel('Granted at')).toHaveCSS('color-scheme', 'dark');
   await page.getByLabel('Evidence source').selectOption('signed-form');
+  await page.getByLabel('Evidence reference').fill('bad reference');
+  await expect(page.getByLabel('Evidence reference')).toHaveJSProperty('willValidate', true);
+  await expect(page.locator('.permissions input[name="reference"]:invalid')).toHaveCount(1);
   await page.getByLabel('Evidence reference').fill('receipt-1');
   await page.getByLabel('Granted at').fill('2025-01-01T10:00');
   await page.getByLabel('Expires at').fill('2031-01-01T10:00');
