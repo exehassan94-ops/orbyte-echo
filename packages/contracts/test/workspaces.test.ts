@@ -208,6 +208,10 @@ test('checkout and quota contracts reject malformed receipts', async (t) => {
   await workspaces.entitlement(bearer, id, { feature: 'api' }, signal);
   assert.deepEqual(paths, ['POST checkout', 'GET subscription', 'POST entitlements']);
 
+  result = { members: 1, subscription: receipt, graceEndsAt: '2027-03-05T00:00:00.000Z' };
+  assert.deepEqual(await workspaces.subscription(bearer, id, signal), result);
+  result = { members: 1, subscription: null, graceEndsAt: 'invalid' };
+  await assert.rejects(workspaces.subscription(bearer, id, signal));
   const invoice = {
     invoiceId: id,
     plan: 'Basic',

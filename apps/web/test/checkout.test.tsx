@@ -111,3 +111,23 @@ it('lists simulated invoices and confirms cancellation against the selected invo
     expect.anything(),
   );
 });
+
+it('uses server grace even when the device clock disagrees and handles billing outages', async () => {
+  vi.spyOn(workspaces, 'subscription').mockResolvedValue({
+    members: 1,
+    subscription: basic,
+    graceEndsAt: '2030-03-05T00:00:00.000Z',
+  });
+  vi.spyOn(workspaces, 'invoices')
+    .mockRejectedValueOnce(Error())
+    .mockResolvedValue({ invoices: [] });
+  view();
+  await screen.findByText('Basic in grace');
+  await click('View invoices');
+  await screen.findByText(/could not verify billing/i);
+  await click('Refresh status');
+  await click('View invoices');
+  await screen.findByText('No invoices yet.');
+  await click('Hide invoices');
+  expect(screen.queryByText('No invoices yet.')).toBeNull();
+});

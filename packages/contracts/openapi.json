@@ -1908,6 +1908,10 @@
                 "type": "null"
               }
             ]
+          },
+          "graceEndsAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -1952,7 +1956,7 @@
                 },
                 "state": {
                   "type": "string",
-                  "enum": ["paid", "renewed", "grace", "expired", "cancelled", "refunded"]
+                  "enum": ["paid", "renewed", "grace", "expired", "cancelled", "refunded", "due"]
                 },
                 "startsAt": {
                   "type": "string",

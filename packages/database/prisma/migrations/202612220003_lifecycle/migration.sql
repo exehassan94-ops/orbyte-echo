@@ -63,9 +63,9 @@ SELECT c.*,i.invoice_id,g.minutes,p.members,p.advanced,p.amount_paise,
     WHEN 'renewed'=ANY(events) THEN 'renewed'
     WHEN 'cancelled'=ANY(events) THEN 'cancelled'
     WHEN c.ends_at>statement_timestamp() THEN 'paid'
-    WHEN 'failed'=ANY(events) AND c.ends_at+interval '96 hours'>statement_timestamp()
+    WHEN c.ends_at+interval '96 hours'>statement_timestamp()
       AND NOT EXISTS (SELECT FROM public.fake_checkouts n WHERE n.workspace_id=c.workspace_id AND n.started_at>=c.ends_at)
-      THEN 'grace'
+      THEN CASE WHEN 'failed'=ANY(events) THEN 'grace' ELSE 'due' END
     ELSE 'expired'
   END AS state
 FROM public.fake_checkouts c JOIN public.plan_versions p USING(plan,version)
@@ -103,17 +103,12 @@ BEGIN
   END IF;
   IF NOT EXISTS(SELECT FROM public.billing_events WHERE workspace_id=w AND invoice_id=inv AND kind=action) THEN
     IF action IN ('renewed','failed') THEN
-      IF term.state NOT IN ('expired','grace') OR term.ends_at+interval '96 hours'<=clock_timestamp()
-        OR EXISTS(SELECT FROM public.fake_checkouts WHERE workspace_id=w AND started_at>=term.ends_at)
-        THEN RETURN false; END IF;
+      IF term.state NOT IN ('due','grace') THEN RETURN false; END IF;
       IF action='renewed' THEN
         INSERT INTO public.fake_checkouts(workspace_id,request_id,plan,version,started_at)
           VALUES(w,gen_random_uuid(),term.plan,term.version,term.ends_at);
       END IF;
-    ELSIF action='cancelled' AND term.state NOT IN ('paid','grace') AND
-      (term.state<>'expired' OR term.ends_at+interval '96 hours'<=clock_timestamp()
-       OR EXISTS(SELECT FROM public.fake_checkouts WHERE workspace_id=w AND started_at>=term.ends_at))
-      THEN RETURN false;
+    ELSIF action='cancelled' AND term.state NOT IN ('paid','grace','due') THEN RETURN false;
     END IF;
   END IF;
   INSERT INTO public.billing_events(event_id,workspace_id,invoice_id,kind) VALUES(ev,w,inv,action);

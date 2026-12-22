@@ -86,7 +86,7 @@ export default function Checkout({
   }, []);
   const receipt = summary?.subscription;
 
-  const grace = receipt && Date.parse(receipt.endsAt) <= Date.now();
+  const grace = summary?.graceEndsAt;
   return (
     <section className="checkout" aria-label="Monthly subscription">
       <div className="micro">Simulation only</div>
@@ -110,11 +110,7 @@ export default function Checkout({
             <p>
               {grace ? 'Payment failed. Grace ends' : 'Simulated month ends'}{' '}
               <time>
-                {new Date(Date.parse(receipt.endsAt) + (grace ? 96 * 3600000 : 0)).toLocaleString(
-                  'en-IN',
-                  { timeZone: 'UTC' },
-                )}{' '}
-                UTC
+                {new Date(grace ?? receipt.endsAt).toLocaleString('en-IN', { timeZone: 'UTC' })} UTC
               </time>
               .
             </p>
@@ -207,11 +203,7 @@ export default function Checkout({
               </p>
               {row.state === 'refunded' && <p>Fully refunded. This allowance is void.</p>}
               {row.state === 'grace' && <p>No additional minutes during grace.</p>}
-              {(row.state === 'paid' ||
-                row.state === 'grace' ||
-                (row.state === 'expired' &&
-                  row === history.invoices[0] &&
-                  Date.parse(row.endsAt) + 96 * 3600000 > Date.now())) &&
+              {(row.state === 'paid' || row.state === 'grace' || row.state === 'due') &&
                 (confirm === row.invoiceId ? (
                   <div>
                     <p>

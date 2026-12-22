@@ -2,8 +2,8 @@ import type { PoolClient } from 'pg';
 import type { Command } from './workspace-http.js';
 import { canUse } from './quotas.js';
 
-const receipt = `SELECT plan,version,members AS "memberLimit",amount_paise AS "amountPaise",'month' AS interval,true AS simulated,ends_at AS "endsAt"
- FROM public.billing_terms
+const columns = ` plan,version,members AS "memberLimit",amount_paise AS "amountPaise",'month' AS interval,true AS simulated,ends_at AS "endsAt"`;
+const receipt = `SELECT ${columns} FROM public.billing_terms
  WHERE workspace_id=$1`;
 // The caller holds the workspace transaction lock and has verified current membership.
 export async function billing(db: PoolClient, command: Command, owner: boolean) {
@@ -26,12 +26,21 @@ export async function billing(db: PoolClient, command: Command, owner: boolean) 
     return { invoices: result.rows };
   }
   if (op === 'subscription') {
-    const result = await db.query(receipt.replace('billing_terms', 'current_terms'), [id]);
+    const result = await db.query(
+      `SELECT ${columns}, CASE WHEN state='grace' THEN ends_at+interval '96 hours' END AS "graceEndsAt" FROM public.current_terms WHERE workspace_id=$1`,
+      [id],
+    );
     const members = await db.query(
       'SELECT count(*)::int AS total FROM memberships WHERE workspace_id=$1',
       [id],
     );
-    return { subscription: result.rows[0] ?? null, members: members.rows[0].total };
+
+    const { graceEndsAt, ...term } = result.rows[0] ?? {};
+    return {
+      subscription: result.rowCount ? term : null,
+      members: members.rows[0].total,
+      ...(graceEndsAt ? { graceEndsAt } : {}),
+    };
   }
   const previous = (await db.query(receipt + ' AND request_id=$2', [id, requestId])).rows[0];
   if (previous) return previous.plan === plan ? previous : 409;

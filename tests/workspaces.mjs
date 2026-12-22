@@ -380,7 +380,7 @@ export async function exerciseWorkspaces(db, env) {
       (await send(user, 'GET', '/' + workspace.id + '/invoices', undefined, code)).invoices;
     const cancel = (user, workspace, invoiceId, code = 200) =>
       send(user, 'POST', '/' + workspace.id + '/cancel', { invoiceId }, code);
-    const event = (workspace, invoiceId, kind, amountPaise) => ({
+    const paymentEvent = (workspace, invoiceId, kind, amountPaise) => ({
       workspaceId: workspace.id,
       invoiceId,
       kind,
@@ -418,15 +418,20 @@ export async function exerciseWorkspaces(db, env) {
         [w.id, randomUUID(), plan],
       );
       const [prior] = await history(owner, w);
-      const success = event(w, prior.invoiceId, 'renewed', price);
+      assert.equal(prior.state, 'due');
+      const success = paymentEvent(w, prior.invoiceId, 'renewed', price);
       await hook(success, 401, ' ');
       await hook({ ...success, kind: 'other' }, 400);
       await hook({ ...success, workspaceId: b.id }, 409);
       await hook({ ...success, amountPaise: 1 }, 409);
-      await hook(event(w, prior.invoiceId, 'failed', price));
+      await hook(paymentEvent(w, prior.invoiceId, 'failed', price));
 
       assert.equal((await history(owner, w)).length, 1);
       assert.equal((await history(owner, w))[0].state, 'grace');
+      assert.equal(
+        Date.parse((await subscription(owner, w)).graceEndsAt) - Date.parse(prior.endsAt),
+        96 * 3600000,
+      );
       await gate(owner, w, 'crm');
       await Promise.all([
         hook(success),
@@ -439,7 +444,7 @@ export async function exerciseWorkspaces(db, env) {
       assert.equal(list[0].startsAt, prior.endsAt);
       assert.equal(list[0].minutes, minutes);
       assert.equal(list[0].state, 'paid');
-      const refund = event(w, list[0].invoiceId, 'refunded', price);
+      const refund = paymentEvent(w, list[0].invoiceId, 'refunded', price);
       await hook(refund);
       await hook(refund);
       await hook({ ...refund, eventId: randomUUID() });
@@ -462,13 +467,13 @@ export async function exerciseWorkspaces(db, env) {
       [stopped.id, randomUUID()],
     );
     const [due] = await history(owner, stopped);
-    await hook(event(stopped, due.invoiceId, 'cancelled', 39900));
-    await hook(event(stopped, due.invoiceId, 'renewed', 39900), 409);
+    await hook(paymentEvent(stopped, due.invoiceId, 'cancelled', 39900));
+    await hook(paymentEvent(stopped, due.invoiceId, 'renewed', 39900), 409);
     await gate(owner, stopped, 'crm', 403);
     assert.equal((await history(owner, stopped)).length, 1);
     const old = (await history(admin, b))[1];
-    await hook(event(b, old.invoiceId, 'renewed', 59900), 409);
-    await hook(event(a, current.invoiceId, 'renewed', 59900), 409);
+    await hook(paymentEvent(b, old.invoiceId, 'renewed', 59900), 409);
+    await hook(paymentEvent(a, current.invoiceId, 'renewed', 59900), 409);
     assert.equal((await history(owner, a)).length, 1);
     await db.query('UPDATE auth_users SET mfa_secret=$1 WHERE id=$2', [randomBytes(20), admin.id]);
     await db.query('UPDATE auth_users SET privileged=true,mfa_secret=$1 WHERE id=$2', [
