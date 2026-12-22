@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-M00 approved including the M00.2 shell. M00.1–M00.3 passed locally. M00.4 passed hosted verification. M01 approved. M01.1 verified on draft PR #2. M01.2 verified on [draft PR #3](https://github.com/exehassan94-ops/orbyte-echo/pull/3). M01.3 verified on [draft PR #4](https://github.com/exehassan94-ops/orbyte-echo/pull/4). M01 complete on the review branch. M02.1 verified on [draft PR #5](https://github.com/exehassan94-ops/orbyte-echo/pull/5). M02.2 reviewed on [draft PR #6](https://github.com/exehassan94-ops/orbyte-echo/pull/6). M02.3 on [draft PR #7](https://github.com/exehassan94-ops/orbyte-echo/pull/7). M03.1 verified on [draft PR #8](https://github.com/exehassan94-ops/orbyte-echo/pull/8). M03.2 verified on [draft PR #9](https://github.com/exehassan94-ops/orbyte-echo/pull/9). M03.3 verified in Razorpay Test Mode. M04.1 approved on [draft PR #11](https://github.com/exehassan94-ops/orbyte-echo/pull/11). See the verification record below. [Specification](../README.md) · [Instructions](../AGENTS.md) · [Architecture](ARCHITECTURE.md) · [Testing](TESTING.md) · [Decisions](DECISIONS.md)
+M00 approved including the M00.2 shell. M00.1–M00.3 passed locally. M00.4 passed hosted verification. M01 approved. M01.1 verified on draft PR #2. M01.2 verified on [draft PR #3](https://github.com/exehassan94-ops/orbyte-echo/pull/3). M01.3 verified on [draft PR #4](https://github.com/exehassan94-ops/orbyte-echo/pull/4). M01 complete on the review branch. M02.1 verified on [draft PR #5](https://github.com/exehassan94-ops/orbyte-echo/pull/5). M02.2 reviewed on [draft PR #6](https://github.com/exehassan94-ops/orbyte-echo/pull/6). M02.3 on [draft PR #7](https://github.com/exehassan94-ops/orbyte-echo/pull/7). M03.1 verified on [draft PR #8](https://github.com/exehassan94-ops/orbyte-echo/pull/8). M03.2 verified on [draft PR #9](https://github.com/exehassan94-ops/orbyte-echo/pull/9). M03.3 verified in Razorpay Test Mode. M04.1 verified on [draft PR #11](https://github.com/exehassan94-ops/orbyte-echo/pull/11). See the verification record below. [Specification](../README.md) · [Instructions](../AGENTS.md) · [Architecture](ARCHITECTURE.md) · [Testing](TESTING.md) · [Decisions](DECISIONS.md)
 
 Status key — [ ] Pending, [~] In progress, [x] Completed and verified, [!] Blocked, [F] Failed testing.
 
@@ -154,4 +154,9 @@ Documentation only. Initial presence check rejected the missing governance files
 
 - [x] Versioned local voice tariff, three credit sources, locked reservations, settlement, releases and append-only corrections. No live dispatch or public credit creation.
 - [x] [Hosted verification](https://github.com/exehassan94-ops/orbyte-echo/actions/runs/51080146670) passed 112 unit, 4 integration, 29 contract, 22 browser and 13 critical tests. The 61-second fixture left 8 available and 2 consumed after crash and replay. Exactly 10 of 20 competing holds succeeded. Review added explicit failure rollback, stale promotion and adjustment bounds checks. See PR #11 for final verification.
-- [ ] M04.2 requires approval. Top-ups, spending limits, alerts, invoices and reconciliation jobs remain pending.
+
+### M04.2 · Wallet controls
+
+- [x] [Draft PR #12](https://github.com/exehassan94-ops/orbyte-echo/pull/12) adds owner limits, inbox alerts, simulated top-ups, invoices and a reconciliation worker. Test-only defaults are recorded in DECISIONS.md. No live payments.
+- [x] [Hosted verification](https://github.com/exehassan94-ops/orbyte-echo/actions/runs/51100473007) passed 116 unit, 4 integration, 30 contract, 22 browser and 13 critical tests. Integration coverage reached 99.53% lines and 93.67% branches. GitGuardian passed. Review added monthly cap and worker recovery tests. Fixed test formatting, invalid fixture typing and invoice confirmation matching.
+- [ ] M04.3 usage statement awaits approval.

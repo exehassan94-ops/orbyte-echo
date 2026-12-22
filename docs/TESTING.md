@@ -95,3 +95,9 @@ Confirm the owner can start a Basic and a Premium test on separate workspaces. C
 ## M04.1 ledger regression
 
 Run pnpm verify. The critical suite checks rounding, invalid inputs, overflow and allocation. The disposable PostgreSQL suite exercises the README ten-minute example, competing holds, allocation order, denied adjustments and tenant isolation. A child API process exits after commit without returning its settlement receipt. A restarted service replays the same and a different event ID against that hold. Assert one debit, eight available, zero held and two consumed. Race twenty distinct reservations for ten units and require ten successes. Verify old rates remain pinned, ambiguous holds stay locked, duplicate terminal actions cannot reverse charges and a refund stops new spending. Recheck the grant backfill on upgrade and consumption after restore.
+
+## M04.2 controls
+
+Run pnpm verify. Test two simultaneous reservations competing for one remaining unit of budget, a zero limit, stale edits, foreign access, threshold rearming, duplicate pack requests, checkout rollback and concurrent monthly cap exhaustion. Verify the worker retries safely, retains uncertain holds and closes resolved reviews. Restore checks include wallet consumption.
+
+For a local demo open Subscription → Open wallet as a privileged owner in a paid simulation workspace. Set a threshold, save limits, review the test pack terms, confirm and refresh. Check one invoice and ten added minutes without a subscription change. Run pnpm reconcile to refresh reviews. No additional secrets are needed.

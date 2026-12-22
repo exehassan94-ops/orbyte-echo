@@ -87,3 +87,9 @@ Use [Razorpay Standard Payment Links](https://razorpay.com/docs/api/payments/pay
 Only the local voice fixture has a tariff. Version 1 uses 60,000 milliseconds per minute and 100 paise per unit for synthetic cost checks. This is not a commercial price. Provision newer versions by migration. The latest version is required for new holds and settlement uses the pinned version. No other operation can use this voice rate. Unknown rates fail closed.
 
 The API owns one internal transaction boundary for now. Only verified billing grants provision included minutes. Purchased and promotional funding in tests is synthetic. No public credit creation, automated release, wallet statement, live dispatch or vendor spending is enabled. Top-ups and reconciliation belong to M04.2 and the statement belongs to M04.3.
+
+## M04.2 simulated cost controls
+
+These are local test assumptions only. One simulated ₹10 pack adds ten non-expiring minutes, capped at ten packs per India calendar month. A current paid month is required to purchase. Purchased units survive subscription expiry and cannot enable service. No actual tax invoice, refunds or payment collection occur. Razorpay test mode cannot use this simulated purchase path. Commercial pack pricing and terms still require approval.
+
+Default voice usage cap is ₹100 per month including held exposure. Zero stops new reservations. Lower limits preserve existing holds and settlements. Purchases are tracked separately. The default two-minute threshold sends a generic workspace inbox warning on entry into the low state. Restoring the balance above the threshold re-arms the warning. Reconciliation is a repeatable worker job invoked on demand. No external notification, new scheduler or production payment integration is enabled.

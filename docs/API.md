@@ -128,3 +128,13 @@ The API workspace service exposes wallet(bearer, workspaceId, action) to trusted
 | adjust | bucketId, units, reason | Append a signed correction against eligible credits. Internal accounting only |
 
 Hold and settlement receipts include integer units and paise. Terminal receipts include released units. A replay returns historical information only. Never use a receipt to authorize dispatch. The eventual worker must recheck current reservation, policy and entitlement before action. An ambiguous timeout requires provider reconciliation before release or repeat dispatch.
+
+## M04.2 owner wallet
+
+All three operations require the privileged owner bearer session and a verified workspace membership under /api/v1/workspaces/{id}. Successful responses contain available and held minutes, calendar-month spentPaise, open reservedPaise, limitPaise, threshold, version, reviewCount, canBuy and simulation invoices. No client can submit a credit amount or post a ledger entry.
+
+- GET /wallet (walletSummary) returns current controls and test invoices. Each invoice includes requestId, invoiceId, createdAt, amountPaise and minutes.
+- PATCH /wallet/limits (saveLimits) takes canonical decimal integer strings limitPaise (0 through 100000000) and threshold (0 through 1000000 minutes). Send the previous version (empty string initially, otherwise UUID). Refresh on 409 before applying changes.
+- POST /wallet/top-ups (topUp) takes one UUID requestId for one simulated ten-minute pack. Reuse it after an uncertain response and confirm against the matching invoice. An existing purchase replays without granting again. Ineligible or capped workspaces receive 409. Disabled simulation or denied access returns 403.
+
+See packages/contracts/openapi.json and the generated workspaces client. No wallet statement or live charge endpoint is exposed.
