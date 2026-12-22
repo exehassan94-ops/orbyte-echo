@@ -177,7 +177,7 @@ const validate = {
       sandbox !== 'unavailable'
     )
       return false;
-    if (closed(rest, 2))
+    if (Object.keys(rest).length === 2)
       return (
         positive(rest.members) && (rest.subscription === null || validReceipt(rest.subscription))
       );

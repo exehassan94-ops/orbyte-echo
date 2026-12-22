@@ -390,6 +390,34 @@ export async function exerciseWorkspaces(db, env) {
     assert.deepEqual((await send(active, 'GET', '')).workspaces, []);
     await send(owner, 'DELETE', members + '/' + owner.id, undefined, 403);
 
+    const pending = await invite(admin, sales, 'sales');
+    await change(owner, admin, 'billing');
+    await accept(sales, pending, 403);
+    await send(admin, 'GET', members);
+
+    const history = async (user, workspace, code = 200) =>
+      (await send(user, 'GET', '/' + workspace.id + '/invoices', undefined, code)).invoices;
+    const cancel = (user, workspace, invoiceId, code = 200) =>
+      send(user, 'POST', '/' + workspace.id + '/cancel', { invoiceId }, code);
+    const paymentEvent = (workspace, invoiceId, kind, amountPaise) => ({
+      workspaceId: workspace.id,
+      invoiceId,
+      kind,
+      amountPaise,
+      eventId: randomUUID(),
+    });
+    async function hook(data, code = 200, alter = '') {
+      const raw = JSON.stringify(data, null, 2);
+      const signature = createHmac('sha256', env.ORBYTE_ECHO_FAKE_WEBHOOK_SECRET)
+        .update(raw)
+        .digest('hex');
+      const res = await globalThis.fetch((await app.getUrl()) + '/api/v1/webhooks/fake', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-echo-signature': signature },
+        body: raw + alter,
+      });
+      assert.equal(res.status, code, data.kind);
+    }
     const trial = await create(owner, 'Test mode');
     const start = '/' + trial.id + '/sandbox';
     await send(owner, 'POST', start, basic, 403);
@@ -462,34 +490,6 @@ export async function exerciseWorkspaces(db, env) {
       assert.equal((await history(owner, trial)).length, 1);
     } finally {
       await gateway.close();
-    }
-    const pending = await invite(admin, sales, 'sales');
-    await change(owner, admin, 'billing');
-    await accept(sales, pending, 403);
-    await send(admin, 'GET', members);
-
-    const history = async (user, workspace, code = 200) =>
-      (await send(user, 'GET', '/' + workspace.id + '/invoices', undefined, code)).invoices;
-    const cancel = (user, workspace, invoiceId, code = 200) =>
-      send(user, 'POST', '/' + workspace.id + '/cancel', { invoiceId }, code);
-    const paymentEvent = (workspace, invoiceId, kind, amountPaise) => ({
-      workspaceId: workspace.id,
-      invoiceId,
-      kind,
-      amountPaise,
-      eventId: randomUUID(),
-    });
-    async function hook(data, code = 200, alter = '') {
-      const raw = JSON.stringify(data, null, 2);
-      const signature = createHmac('sha256', env.ORBYTE_ECHO_FAKE_WEBHOOK_SECRET)
-        .update(raw)
-        .digest('hex');
-      const res = await globalThis.fetch((await app.getUrl()) + '/api/v1/webhooks/fake', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-echo-signature': signature },
-        body: raw + alter,
-      });
-      assert.equal(res.status, code, data.kind);
     }
     await history(admin, a, 403);
     const [current] = await history(owner, a);

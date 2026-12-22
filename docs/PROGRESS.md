@@ -143,4 +143,9 @@ Documentation only. Initial presence check rejected the missing governance files
 ### M03.2 · Signed simulated billing
 
 - [x] Renewal, failure, grace, cancellation, refund, immutable invoice and allowance records. Independent review caught a cancellation gap before the failure event. Added a due-state regression. [Hosted verification](https://github.com/exehassan94-ops/orbyte-echo/actions/runs/51041581716) passed after fixing a test name collision and expanding signature coverage. 109 unit, 4 integration, 28 contract, 21 browser and 12 critical tests passed. Integration coverage reached 99.70% lines and 95.63% branches. GitGuardian passed. Local migration applied, API ready, unsigned callbacks and anonymous invoice reads denied.
-- [ ] M03.3 requires approval. Razorpay and all live payments remain disabled.
+
+### M03.3 · Razorpay sandbox
+
+- [~] Approved. Test-only hosted links, owner verification, pending return and replay protection on [draft PR #10](https://github.com/exehassan94-ops/orbyte-echo/pull/10).
+- [!] Vendor test run blocked by missing Razorpay test credentials. See [sandbox checklist](TESTING.md#m033-sandbox-checklist). No live payments or automatic mandates.
+- [ ] Verify with the vendor before enabling the provider. M04 requires separate approval.

@@ -83,3 +83,11 @@ Run pnpm verify. The isolated PostgreSQL suite compares launch records with publ
 Run pnpm verify. The disposable stack signs synthetic JSON, changes a byte, races renewals, checks both plan allowances, tests failed recovery, repeated refunds, terminal cancellation, owner isolation and wrong amounts. The browser uses synthetic invoices. In the local owner dashboard open Subscription, View invoices, Cancel renewal and Keep plan to review without modifying the term. Confirm cancellation only on a disposable workspace.
 
 For manual fake callbacks only, generate 32 random bytes locally as 64 lowercase hex characters and set ORBYTE_ECHO_FAKE_WEBHOOK_SECRET in the ignored root .env before restarting the API. Leave it unset to disable callbacks. The automated suite creates its own ephemeral key. No vendor credentials are required.
+
+## M03.3 sandbox checklist
+
+Run pnpm verify using fake providers. Automated fixtures cover malformed links, mismatched prices and identities, a lost response, concurrent submissions, repeated verification, disabled mode, cross-workspace access, cancellation, payment failure and a forged return. No credentials are needed for these checks.
+
+For the separate authorized vendor check, use the ignored root .env only. Set ORBYTE_ECHO_RAZORPAY_KEY_ID and ORBYTE_ECHO_RAZORPAY_KEY_SECRET from the Razorpay Test Mode dashboard. Use a test ID with the rzp_test_ prefix. Keep ORBYTE_ECHO_LIVE_PAYMENTS_ENABLED=false and ORBYTE_ECHO_APP_ENV=development. Set ORBYTE_ECHO_WEB_ORIGIN to the local browser origin and ORBYTE_ECHO_RAZORPAY_SANDBOX=true only for the supervised run. Migrate and restart the API. Never log the hosted URL, keys or callback query. Use synthetic workspaces and test payment instruments only.
+
+Confirm the owner can start a Basic and a Premium test on separate workspaces. Check pending access before paying. Use the hosted test link and return to the correct workspace after sign-in. Verify payment, refresh and confirm one invoice and allowance each. Repeat after interrupted navigation. Check cancelled and unpaid links cannot activate. Resolve outstanding test links before switching the flag off and restarting. Vendor access stays disabled by default.

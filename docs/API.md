@@ -103,3 +103,13 @@ Privileged owners use the generated workspace methods with the same session as c
 POST /api/v1/webhooks/fake accepts application/json and x-echo-signature, lowercase hex HMAC-SHA256 of the original UTF-8 body using the configured secret string as the HMAC key. Keep the key off the client. The API accepts up to 2048 bytes and 120 deliveries per minute per instance. Only local fake mode with live payments explicitly disabled is eligible.
 
 Provide exactly eventId, workspaceId, invoiceId (lowercase UUIDs), kind (renewed, failed, cancelled or refunded), and amountPaise (the original full invoice amount). Renewal and failure reference the expiring invoice. A refund references the paid invoice being reversed. Use a new event UUID for each event and keep it unchanged on retries. Success and accepted duplicates return 200. Invalid shape returns 400, bad signature or disabled intake 401, mismatched amounts, conflicting keys and invalid transitions 409. Retry 429 or 503 with the same bytes and key after backoff. Never infer success from transport failure.
+
+## M03.3 Razorpay test links
+
+Under /api/v1/workspaces/{id}, privileged owners can use the following generated operations.
+
+- GET /subscription includes sandbox only in test mode or while a test order is unresolved. Values are ready, pending or unavailable (provider disabled with an outstanding order).
+- POST /sandbox (startSandbox) takes plan, interval and requestId like checkout. The server pins the latest plan version, reserves a separate random reference and requests one payment link for the full INR price. One order can be pending per workspace. Reuse the same UUID after uncertainty.
+- POST /sandbox/verify (verifySandbox) takes no fields. It looks up the outstanding server reference. Both POSTs return pending with an optional hosted url, failed for terminal failure, or verified after atomic issuance. Refresh subscription and invoices for current access. Disabled or unauthorized operations return 403. Changed terms or absent pending orders return 409. A 503 is inconclusive. Recheck the existing order before any new attempt.
+
+The return route /checkout/return is an untrusted browser landing page. It remains pending regardless of query parameters. Sign in to the correct workspace and verify through Subscription. No browser redirect, posted payment ID or client amount can issue access.
