@@ -2,7 +2,7 @@ import type { PoolClient } from 'pg';
 import type { Command } from './workspace-http.js';
 import { canUse } from './quotas.js';
 
-const receipt = `SELECT plan,version,amount_paise AS "amountPaise",'month' AS interval,true AS simulated,ends_at AS "endsAt"
+const receipt = `SELECT plan,version,members AS "memberLimit",amount_paise AS "amountPaise",'month' AS interval,true AS simulated,ends_at AS "endsAt"
  FROM fake_checkouts JOIN plan_versions USING (plan,version)
  WHERE workspace_id=$1`;
 // The caller holds the workspace transaction lock and has verified current membership.

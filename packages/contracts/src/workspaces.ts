@@ -14,6 +14,7 @@ type Dashboard = {
   notifications: { id: number; message: string; read: boolean }[];
 };
 type FakeReceipt = {
+  memberLimit: number;
   plan: 'Basic' | 'Premium';
   version: number;
   amountPaise: number;
@@ -101,7 +102,10 @@ function validDashboard(value: unknown) {
 }
 function validReceipt(value: unknown) {
   return (
-    closed(value, 6) &&
+    closed(value, 7) &&
+    typeof value.memberLimit === 'number' &&
+    Number.isSafeInteger(value.memberLimit) &&
+    value.memberLimit > 0 &&
     value.simulated === true &&
     value.interval === 'month' &&
     typeof value.version === 'number' &&

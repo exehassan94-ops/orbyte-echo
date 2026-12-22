@@ -16,9 +16,7 @@
                 "schema": {
                   "type": "object",
                   "additionalProperties": false,
-                  "required": [
-                    "status"
-                  ],
+                  "required": ["status"],
                   "properties": {
                     "status": {
                       "type": "string",
@@ -43,9 +41,7 @@
                 "schema": {
                   "type": "object",
                   "additionalProperties": false,
-                  "required": [
-                    "status"
-                  ],
+                  "required": ["status"],
                   "properties": {
                     "status": {
                       "type": "string",
@@ -63,9 +59,7 @@
                 "schema": {
                   "type": "object",
                   "additionalProperties": false,
-                  "required": [
-                    "status"
-                  ],
+                  "required": ["status"],
                   "properties": {
                     "status": {
                       "type": "string",
@@ -98,10 +92,7 @@
                     "$ref": "#/components/schemas/password"
                   }
                 },
-                "required": [
-                  "email",
-                  "password"
-                ]
+                "required": ["email", "password"]
               }
             }
           }
@@ -151,10 +142,7 @@
                     "$ref": "#/components/schemas/password"
                   }
                 },
-                "required": [
-                  "token",
-                  "password"
-                ]
+                "required": ["token", "password"]
               }
             }
           }
@@ -207,10 +195,7 @@
                     "$ref": "#/components/schemas/otp"
                   }
                 },
-                "required": [
-                  "email",
-                  "password"
-                ]
+                "required": ["email", "password"]
               }
             }
           }
@@ -351,9 +336,7 @@
                     "$ref": "#/components/schemas/email"
                   }
                 },
-                "required": [
-                  "email"
-                ]
+                "required": ["email"]
               }
             }
           }
@@ -403,10 +386,7 @@
                     "$ref": "#/components/schemas/password"
                   }
                 },
-                "required": [
-                  "token",
-                  "password"
-                ]
+                "required": ["token", "password"]
               }
             }
           }
@@ -497,9 +477,7 @@
                     "$ref": "#/components/schemas/WorkspaceNameInput"
                   }
                 },
-                "required": [
-                  "name"
-                ]
+                "required": ["name"]
               }
             }
           }
@@ -619,10 +597,7 @@
                     "$ref": "#/components/schemas/AssignedRole"
                   }
                 },
-                "required": [
-                  "email",
-                  "role"
-                ]
+                "required": ["email", "role"]
               }
             }
           }
@@ -687,9 +662,7 @@
                     "$ref": "#/components/schemas/email"
                   }
                 },
-                "required": [
-                  "email"
-                ]
+                "required": ["email"]
               }
             }
           }
@@ -747,9 +720,7 @@
                     "$ref": "#/components/schemas/token"
                   }
                 },
-                "required": [
-                  "token"
-                ]
+                "required": ["token"]
               }
             }
           }
@@ -880,9 +851,7 @@
                     "$ref": "#/components/schemas/AssignedRole"
                   }
                 },
-                "required": [
-                  "role"
-                ]
+                "required": ["role"]
               }
             }
           }
@@ -1151,13 +1120,7 @@
                     "$ref": "#/components/schemas/ProfileVersion"
                   }
                 },
-                "required": [
-                  "name",
-                  "industry",
-                  "description",
-                  "language",
-                  "version"
-                ]
+                "required": ["name", "industry", "description", "language", "version"]
               }
             }
           }
@@ -1227,10 +1190,7 @@
                     "$ref": "#/components/schemas/NotificationThrough"
                   }
                 },
-                "required": [
-                  "action",
-                  "through"
-                ]
+                "required": ["action", "through"]
               }
             }
           }
@@ -1292,11 +1252,7 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": [
-                  "plan",
-                  "interval",
-                  "requestId"
-                ],
+                "required": ["plan", "interval", "requestId"],
                 "properties": {
                   "plan": {
                     "$ref": "#/components/schemas/MonthlyPlan"
@@ -1419,9 +1375,7 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": [
-                  "feature"
-                ],
+                "required": ["feature"],
                 "properties": {
                   "feature": {
                     "$ref": "#/components/schemas/PlanFeature"
@@ -1472,9 +1426,7 @@
             "$ref": "#/components/schemas/token"
           }
         },
-        "required": [
-          "accessToken"
-        ]
+        "required": ["accessToken"]
       },
       "Accepted": {
         "type": "object",
@@ -1485,9 +1437,7 @@
             "const": "ok"
           }
         },
-        "required": [
-          "status"
-        ]
+        "required": ["status"]
       },
       "Error": {
         "type": "object",
@@ -1498,9 +1448,7 @@
             "const": "error"
           }
         },
-        "required": [
-          "status"
-        ]
+        "required": ["status"]
       },
       "Uuid": {
         "type": "string",
@@ -1508,24 +1456,11 @@
       },
       "Role": {
         "type": "string",
-        "enum": [
-          "owner",
-          "administrator",
-          "manager",
-          "sales",
-          "analyst",
-          "billing"
-        ]
+        "enum": ["owner", "administrator", "manager", "sales", "analyst", "billing"]
       },
       "AssignedRole": {
         "type": "string",
-        "enum": [
-          "administrator",
-          "manager",
-          "sales",
-          "analyst",
-          "billing"
-        ]
+        "enum": ["administrator", "manager", "sales", "analyst", "billing"]
       },
       "WorkspaceName": {
         "type": "string",
@@ -1547,11 +1482,7 @@
             "$ref": "#/components/schemas/Role"
           }
         },
-        "required": [
-          "id",
-          "name",
-          "role"
-        ]
+        "required": ["id", "name", "role"]
       },
       "Member": {
         "type": "object",
@@ -1564,10 +1495,7 @@
             "$ref": "#/components/schemas/Role"
           }
         },
-        "required": [
-          "userId",
-          "role"
-        ]
+        "required": ["userId", "role"]
       },
       "WorkspaceList": {
         "type": "object",
@@ -1580,9 +1508,7 @@
             }
           }
         },
-        "required": [
-          "workspaces"
-        ]
+        "required": ["workspaces"]
       },
       "MemberList": {
         "type": "object",
@@ -1595,9 +1521,7 @@
             }
           }
         },
-        "required": [
-          "members"
-        ]
+        "required": ["members"]
       },
       "WorkspaceNameInput": {
         "type": "string",
@@ -1621,11 +1545,7 @@
       },
       "Language": {
         "type": "string",
-        "enum": [
-          "English",
-          "Hindi",
-          "Hinglish"
-        ]
+        "enum": ["English", "Hindi", "Hinglish"]
       },
       "ProfileVersion": {
         "oneOf": [
@@ -1639,10 +1559,7 @@
       },
       "NotificationAction": {
         "type": "string",
-        "enum": [
-          "read",
-          "clear"
-        ]
+        "enum": ["read", "clear"]
       },
       "NotificationThrough": {
         "type": "string",
@@ -1669,13 +1586,7 @@
             "$ref": "#/components/schemas/Uuid"
           }
         },
-        "required": [
-          "name",
-          "industry",
-          "description",
-          "language",
-          "version"
-        ]
+        "required": ["name", "industry", "description", "language", "version"]
       },
       "Notification": {
         "type": "object",
@@ -1695,11 +1606,7 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "id",
-          "message",
-          "read"
-        ]
+        "required": ["id", "message", "read"]
       },
       "Dashboard": {
         "type": "object",
@@ -1724,23 +1631,15 @@
             "description": "Descending notification ID, excluding items cleared by this member."
           }
         },
-        "required": [
-          "profile",
-          "notifications"
-        ]
+        "required": ["profile", "notifications"]
       },
       "MonthlyPlan": {
         "type": "string",
-        "enum": [
-          "Basic",
-          "Premium"
-        ]
+        "enum": ["Basic", "Premium"]
       },
       "MonthlyInterval": {
         "type": "string",
-        "enum": [
-          "month"
-        ]
+        "enum": ["month"]
       },
       "PlanFeature": {
         "type": "string",
@@ -1767,7 +1666,8 @@
           "version",
           "amountPaise",
           "simulated",
-          "endsAt"
+          "endsAt",
+          "memberLimit"
         ],
         "properties": {
           "plan": {
@@ -1782,10 +1682,7 @@
           },
           "amountPaise": {
             "type": "integer",
-            "enum": [
-              39900,
-              59900
-            ]
+            "enum": [39900, 59900]
           },
           "simulated": {
             "type": "boolean",
@@ -1794,16 +1691,17 @@
           "endsAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "memberLimit": {
+            "type": "integer",
+            "minimum": 1
           }
         }
       },
       "Subscription": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "members",
-          "subscription"
-        ],
+        "required": ["members", "subscription"],
         "properties": {
           "members": {
             "type": "integer",

@@ -40,6 +40,7 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
       plan: 'Premium',
       version: 1,
       amountPaise: 59900,
+      memberLimit: 3,
       interval: 'month',
       simulated: true,
       endsAt: '2030-03-01T00:00:00.000Z',

@@ -1,4 +1,4 @@
-// Display only. M03 enforces server-side subscription entitlements.
+// Display copy of version 1, checked against the billing migration.
 export const plans = [
   {
     name: 'Basic',

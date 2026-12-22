@@ -9,6 +9,7 @@ const basic = {
   plan: 'Basic',
   version: 1,
   amountPaise: 39900,
+  memberLimit: 1,
   simulated: true,
   endsAt: '2030-03-01T00:00:00.000Z',
   interval: 'month',
@@ -67,4 +68,14 @@ it('drops access on denial and cancels reads on unmount', async () => {
   cleanup();
   view().unmount();
   expect(get.mock.calls[1]![2].aborted).toBe(true);
+});
+
+it('displays the seat limit from a pinned version', async () => {
+  vi.spyOn(workspaces, 'subscription').mockResolvedValue({
+    members: 2,
+    subscription: { ...basic, version: 2, memberLimit: 2 },
+  });
+  view();
+  await screen.findByText('2 of 2 seats used');
+  expect(screen.queryByText(/over quota/i)).toBeNull();
 });

@@ -73,7 +73,7 @@ export default function Checkout({
     };
   }, []);
   const receipt = summary?.subscription;
-  const active = plans.find((p) => p.name === receipt?.plan);
+
   return (
     <section className="checkout" aria-label="Monthly subscription">
       <div className="micro">Simulation only</div>
@@ -86,7 +86,7 @@ export default function Checkout({
       {!busy &&
         !error &&
         summary &&
-        (receipt && active ? (
+        (receipt ? (
           <div className="terms">
             <h2>{receipt.plan} active</h2>
             <p>
@@ -100,9 +100,9 @@ export default function Checkout({
               .
             </p>
             <p>
-              {summary.members} of {active.members} seats used
+              {summary.members} of {receipt.memberLimit} seats used
             </p>
-            {summary.members > active.members && (
+            {summary.members > receipt.memberLimit && (
               <p role="status">
                 Over quota. Existing members keep access. Remove members before adding another.
               </p>

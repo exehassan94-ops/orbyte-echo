@@ -188,6 +188,7 @@ test('checkout and quota contracts reject malformed receipts', async (t) => {
     plan: 'Basic',
     version: 1,
     amountPaise: 39900,
+    memberLimit: 1,
     interval: 'month',
     simulated: true,
     endsAt: '2027-03-01T00:00:00.000Z',
@@ -209,6 +210,7 @@ test('checkout and quota contracts reject malformed receipts', async (t) => {
   for (const invalid of [
     { plan: 'X' },
     { version: 0 },
+    { memberLimit: 0 },
     { amountPaise: 59900 },
     { interval: 'year' },
     { simulated: false },
@@ -218,7 +220,7 @@ test('checkout and quota contracts reject malformed receipts', async (t) => {
     result = { ...receipt, ...invalid };
     await assert.rejects(checkout);
   }
-  result = { ...receipt, plan: 'Premium', amountPaise: 59900 };
+  result = { ...receipt, plan: 'Premium', memberLimit: 3, amountPaise: 59900 };
   assert.deepEqual(await checkout(), result);
   for (const invalid of [
     { members: 0, subscription: null },

@@ -141,6 +141,7 @@ export async function exerciseWorkspaces(db, env) {
     ]);
     assert.deepEqual(receipt, duplicate);
     assert.equal(receipt.amountPaise, 59900);
+    assert.equal(receipt.memberLimit, 3);
     assert.equal(receipt.simulated, true);
     assert.equal(receipt.interval, 'month');
     assert.equal(receipt.version, 1);
