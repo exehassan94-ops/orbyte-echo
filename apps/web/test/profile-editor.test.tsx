@@ -13,7 +13,7 @@ afterEach(() => {
 });
 
 it('saves trimmed fields and allows discarding the next edit', async () => {
-  render(<ProfileEditor {...props} />);
+  const form = render(<ProfileEditor {...props} />);
   expect(screen.getByDisplayValue('Studio')).toBeTruthy();
   edit('Business name', '  Cedar ');
   edit('Industry', ' Retail ');
@@ -28,6 +28,18 @@ it('saves trimmed fields and allows discarding the next edit', async () => {
       description: 'Example products',
     },
     '',
+  );
+  form.rerender(
+    <ProfileEditor
+      {...props}
+      value={{
+        name: 'Cedar',
+        industry: 'Retail',
+        language: 'Hindi',
+        description: 'Example products',
+      }}
+      version="v1"
+    />,
   );
   await screen.findByText('Profile saved.');
   edit('Industry', 'Other');
@@ -72,4 +84,20 @@ it('does not claim success or discard edits when persistence fails', async () =>
   await screen.findByRole('button', { name: 'Save profile' });
   expect(screen.queryByText(/Saved for|Profile saved/)).toBeNull();
   expect(screen.getByDisplayValue('Retail')).toBeTruthy();
+});
+
+it('refreshes clean fields without advancing a dirty draft to a newer version', async () => {
+  const original = { name: 'Studio', industry: 'Retail', language: 'English', description: 'One' };
+  const newer = { ...original, description: 'Two' };
+  const form = render(<ProfileEditor {...props} value={original} version="v1" />);
+  form.rerender(<ProfileEditor {...props} value={newer} version="v2" />);
+  expect(screen.getByDisplayValue('Two')).toBeTruthy();
+  edit('Description', 'Local edit');
+  form.rerender(<ProfileEditor {...props} value={original} version="v3" />);
+  save.mockResolvedValueOnce(false);
+  submit();
+  expect(save).toHaveBeenCalledWith({ ...original, description: 'Local edit' }, 'v2');
+  await screen.findByText('Discard changes');
+  fireEvent.click(screen.getByText('Discard changes'));
+  expect(screen.getByDisplayValue('One')).toBeTruthy();
 });

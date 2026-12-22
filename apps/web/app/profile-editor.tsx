@@ -27,24 +27,24 @@ export default function ProfileEditor({
   busy = false,
   version = '',
 }: Props) {
-  const [baseline, setBaseline] = useState<BusinessProfile>(
-    value
-      ? {
-          name: value.name,
-          industry: value.industry,
-          description: value.description,
-          language: value.language,
-        }
-      : { name, industry: '', language: 'English', description: '' },
-  );
-  const [original, setOriginal] = useState(version);
-  const [draft, setDraft] = useState(baseline);
-  const [saved, setSaved] = useState(false);
+  // A dirty form retains its original version until save or explicit discard.
+  const [edit, setEdit] = useState<{ fields: BusinessProfile; version: string }>();
+  const [saved, setSaved] = useState<BusinessProfile>();
+  const baseline: BusinessProfile = value
+    ? {
+        name: value.name,
+        industry: value.industry,
+        language: value.language,
+        description: value.description,
+      }
+    : { name, industry: '', language: 'English', description: '' };
+  const draft = edit?.fields ?? baseline;
+  const original = edit?.version ?? version;
   const [invalid, setInvalid] = useState<keyof typeof limits>();
   function update(next: BusinessProfile) {
     setInvalid(undefined);
-    setSaved(false);
-    setDraft(next);
+    setSaved(undefined);
+    setEdit({ fields: next, version: original });
   }
   function field(key: keyof BusinessProfile) {
     return {
@@ -69,11 +69,10 @@ export default function ProfileEditor({
       }
     }
     if (!(await save(next, original))) return;
-    setBaseline(next);
-    setDraft(next);
-    setSaved(true);
+    setEdit(undefined);
+    setSaved(next);
   }
-  if (saved && original !== version) setOriginal(version);
+
   return (
     <form
       className="profile-editor"
@@ -128,13 +127,20 @@ export default function ProfileEditor({
             className="secondary"
             disabled={busy}
             onClick={() => {
-              setOriginal(version);
-              update(value ?? baseline);
+              setInvalid(undefined);
+              setSaved(undefined);
+              setEdit(undefined);
             }}
           >
             Discard changes
           </button>
-          <span role="status">{saved && 'Profile saved.'}</span>
+          <span role="status">
+            {saved &&
+              Object.entries(saved).every(
+                ([key, field]) => baseline[key as keyof BusinessProfile] === field,
+              ) &&
+              'Profile saved.'}
+          </span>
         </div>
       )}
     </form>

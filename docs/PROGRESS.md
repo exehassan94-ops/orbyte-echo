@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-M00 approved including the M00.2 shell. M00.1–M00.3 passed locally. M00.4 passed hosted verification. M01 approved. M01.1 verified on draft PR #2. M01.2 verified on [draft PR #3](https://github.com/exehassan94-ops/orbyte-echo/pull/3). M01.3 verified on [draft PR #4](https://github.com/exehassan94-ops/orbyte-echo/pull/4). M01 complete on the review branch. M02.1 verified on [draft PR #5](https://github.com/exehassan94-ops/orbyte-echo/pull/5). M02.2 reviewed on [draft PR #6](https://github.com/exehassan94-ops/orbyte-echo/pull/6). Awaiting M02.3 approval. See the verification record below. [Specification](../README.md) · [Instructions](../AGENTS.md) · [Architecture](ARCHITECTURE.md) · [Testing](TESTING.md) · [Decisions](DECISIONS.md)
+M00 approved including the M00.2 shell. M00.1–M00.3 passed locally. M00.4 passed hosted verification. M01 approved. M01.1 verified on draft PR #2. M01.2 verified on [draft PR #3](https://github.com/exehassan94-ops/orbyte-echo/pull/3). M01.3 verified on [draft PR #4](https://github.com/exehassan94-ops/orbyte-echo/pull/4). M01 complete on the review branch. M02.1 verified on [draft PR #5](https://github.com/exehassan94-ops/orbyte-echo/pull/5). M02.2 reviewed on [draft PR #6](https://github.com/exehassan94-ops/orbyte-echo/pull/6). M02.3 on [draft PR #7](https://github.com/exehassan94-ops/orbyte-echo/pull/7). M03 requires approval. See the verification record below. [Specification](../README.md) · [Instructions](../AGENTS.md) · [Architecture](ARCHITECTURE.md) · [Testing](TESTING.md) · [Decisions](DECISIONS.md)
 
 Status key — [ ] Pending, [~] In progress, [x] Completed and verified, [!] Blocked, [F] Failed testing.
 
@@ -34,7 +34,7 @@ M00 verified through M00.4 on the review branch. Each milestone needs separate a
 
 - [x] M00 · Reproducible foundation
 - [x] M01 · Identity and tenant isolation
-- [~] M02 · Website and customer dashboard
+- [x] M02 · Website and customer dashboard
 - [ ] M03 · Subscriptions and payments
 - [ ] M04 · Wallet and cost controls
 - [ ] M05 · CRM and contact permissions
@@ -129,4 +129,9 @@ Documentation only. Initial presence check rejected the missing governance files
 
 - [x] Onboarding, workspace switching, tab-local business profiles and notifications, team settings and empty dashboard. [First hosted verification](https://github.com/exehassan94-ops/orbyte-echo/actions/runs/50999536008) passed all ten gates including 94 unit, 4 integration, 24 contract, 21 browser and 11 critical checks. Web coverage was 99.05% lines and 93.02% branches. Reviewed 375px and 1440px dashboard captures. Local API ready and nested workspace access without credentials denied.
 - [x] After review, revoked access clears team controls. Ambiguous joins require selection. Verified regression failures for stale and secondary deep links, then all 15 dashboard and access unit tests passed including cancellation of a delayed workspace switch. The first deep-link browser run incorrectly checked a tab-local draft after reloading. The corrected scenario separately verifies retention during a switch, deletion on reload and restoration of the secondary workspace after authentication. Local Chromium verified registration, local token verification, sign-in, mobile onboarding, non-owner rejection and sign-out against the development API. See PR checks for final integrated evidence.
-- [ ] M02.3 persistent API data and reconnect behavior await approval.
+
+### M02.3 — Persistent dashboard
+
+- [x] Versioned business profiles, workspace notification history and member-specific read and clear positions. Reads recover on reconnect or explicit retry. Demo data is marked as local preview. Authentication remains in memory.
+- [x] [Initial hosted verification](https://github.com/exehassan94-ops/orbyte-echo/actions/runs/51004322427) passed the ten gates including 102 unit, 4 integration, 25 contract, 21 browser and 11 critical checks. Web coverage reached 98.85% lines and 92.88% branches. Local migration applied. Review reproduced stale fields after a version change. The editor now refreshes clean fields and preserves the original version of unsaved edits. See PR #7 for the final regression run.
+- [ ] M03.1 subscription enforcement awaits approval. No billing or live outreach enabled.

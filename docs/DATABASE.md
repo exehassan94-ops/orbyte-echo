@@ -49,3 +49,7 @@ Use `echo_worker_login` with `SET LOCAL ROLE echo_worker` in a transaction. Bind
 On migration failure leave writes disabled, preserve the tables and deploy a reviewed forward repair. Do not run the earlier owner insertion code against the new trigger. Recreate both restricted role pairs before restoring grants into an isolated recovery cluster.
 
 Changing privileged status, the MFA secret or verification state automatically deletes outstanding credentials via a transaction trigger. Rerun pnpm env:init before pnpm db:migrate and restart the API after upgrading.
+
+## M02.3 dashboard
+
+Run pnpm db:migrate before restarting the updated API. Migration 202612220001_dashboard adds workspace_profiles, workspace_notifications and notification_state under row-level security. The identity role uses the existing transaction-local workspace and actor. Only privileged owners and administrators can change profiles. Profile updates compare the submitted version and generate a fresh UUID. Activity events contain generic text only. Member read and clear positions advance monotonically and cascade away on removal. The API returns at most 50 uncleared messages per read. This is a display bound, not a retention policy. To roll back application code, leave the additive tables in place. Removing them requires a separate reviewed migration and backup.

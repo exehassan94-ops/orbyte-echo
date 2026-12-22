@@ -19,7 +19,7 @@ export function useWorkspaceData(
   const data = id && snapshot?.workspace === id ? snapshot.data : undefined;
   const notices = data?.notifications ?? [];
   const conflict = 'This profile changed elsewhere. Copy any unsaved edits before reloading.';
-  async function sync(change?: Change, reset = false) {
+  async function sync(change?: Change, profileRequest = false) {
     if (!id || current.current) return false;
     const request = new AbortController();
     current.current = request;
@@ -32,7 +32,7 @@ export function useWorkspaceData(
       const result = await workspaces.dashboard(bearer, id, signal);
       if (request.signal.aborted) return false;
       setSnapshot({ workspace: id, data: result });
-      if (reset) bump((n) => n + 1);
+      if (profileRequest && !change) bump((n) => n + 1);
       return true;
     } catch (error) {
       if (request.signal.aborted) return false;
@@ -43,7 +43,7 @@ export function useWorkspaceData(
         expire(status === 403 ? 'Workspace access changed. Sign in again.' : undefined);
       } else
         setIssue(
-          status === 409
+          status === 409 && profileRequest
             ? conflict
             : change
               ? 'Could not confirm the change. Refresh before trying again.'
@@ -85,7 +85,10 @@ export function useWorkspaceData(
     };
   }, [id, bearer]);
   function save(profile: BusinessProfile, version: string = data?.profile?.version ?? '') {
-    return sync((signal) => workspaces.saveProfile(bearer, id!, { ...profile, version }, signal));
+    return sync(
+      (signal) => workspaces.saveProfile(bearer, id!, { ...profile, version }, signal),
+      true,
+    );
   }
   function mark(action: 'clear' | 'read') {
     const through = String(notices[0]!.id);
