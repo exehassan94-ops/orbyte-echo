@@ -4,6 +4,8 @@ datasource db {
 }
 
 model Workspace {
+  companies        Company[]
+  leads            Lead[]
   controls         WalletControl?
   packs            PackInvoice[]
   reviews          WalletReview[]
@@ -61,6 +63,7 @@ model AuthToken {
 }
 
 model Membership {
+  leads             Lead[]
   workspaceId       String             @map("workspace_id") @db.Uuid
   userId            String             @map("user_id") @db.Uuid
   role              String
@@ -303,4 +306,57 @@ model WalletReview {
 
   @@id([workspaceId, sourceId, reason])
   @@map("wallet_reviews")
+}
+
+model Company {
+  workspaceId String    @map("workspace_id") @db.Uuid
+  id          String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String
+  normalized  String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onUpdate: NoAction, onDelete: NoAction)
+  leads       Lead[]
+
+  @@id([workspaceId, id])
+  @@unique([workspaceId, normalized])
+  @@map("companies")
+}
+
+model Lead {
+  workspaceId String      @map("workspace_id") @db.Uuid
+  id          String      @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String
+  email       String?
+  phone       String?
+  companyId   String?     @map("company_id") @db.Uuid
+  ownerId     String?     @map("owner_id") @db.Uuid
+  stage       String      @default("New")
+  version     String      @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt   DateTime    @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  workspace   Workspace   @relation(fields: [workspaceId], references: [id], onUpdate: NoAction, onDelete: NoAction)
+  company     Company?    @relation(fields: [workspaceId, companyId], references: [workspaceId, id], onUpdate: NoAction, onDelete: NoAction)
+  /// SQL clears only owner_id on membership removal.
+  owner       Membership? @relation(fields: [workspaceId, ownerId], references: [workspaceId, userId], onUpdate: NoAction, onDelete: NoAction)
+  events      LeadEvent[]
+
+  @@id([workspaceId, id])
+  @@unique([workspaceId, email])
+  @@unique([workspaceId, phone])
+  @@index([workspaceId, createdAt, id], map: "lead_order")
+  @@map("leads")
+}
+
+model LeadEvent {
+  workspaceId String   @map("workspace_id") @db.Uuid
+  leadId      String   @map("lead_id") @db.Uuid
+  version     String   @db.Uuid
+  stage       String
+  ownerId     String?  @map("owner_id") @db.Uuid
+  actorId     String?  @map("actor_id") @db.Uuid
+  kind        String
+  createdAt   DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  lead        Lead     @relation(fields: [workspaceId, leadId], references: [workspaceId, id], onUpdate: NoAction, onDelete: NoAction)
+
+  @@id([workspaceId, leadId, version])
+  @@index([workspaceId, leadId, createdAt], map: "lead_history")
+  @@map("lead_events")
 }

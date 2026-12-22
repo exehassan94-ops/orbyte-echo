@@ -1,3 +1,4 @@
+import { crm } from './crm.js';
 import { statement } from './statement.js';
 import { costs } from './costs.js';
 import { wallet, type WalletAction } from './wallet.js';
@@ -184,6 +185,10 @@ async function execute(
   await context(c.id);
   const role = await membership();
   if (!role) return 403;
+  if (['leads', 'importLeads', 'timeline', 'updateLead'].includes(c.op))
+    return actor.privileged && ['owner', 'administrator'].includes(role)
+      ? crm(db, c, actor.id)
+      : 403;
   if (c.op === 'walletEntries')
     return actor.privileged && role === 'owner' ? statement(db, c.id, c.before) : 403;
   if (c.op === 'walletSummary' || c.op === 'topUp' || c.op === 'saveLimits')

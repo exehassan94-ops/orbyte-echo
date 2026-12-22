@@ -97,3 +97,7 @@ Default voice usage cap is ₹100 per month including held exposure. Zero stops 
 ## M04.3 · Usage statement
 
 Compute running balances before cursor filtering in a single PostgreSQL snapshot. This avoids a second ledger. Each page scans workspace history under the existing workspace lock. Benchmark large histories before production and consider immutable balance checkpoints if necessary.
+
+## M05.1 · CRM
+
+Privileged owners and administrators on an active plan manage CRM. Sales and manager memberships may own leads. Ownership alone grants no access. Accept UTF-8 CSV with the fixed header name,email,phone,company and one physical line per contact, maximum 100 records or 32 KiB. Support quoted commas and doubled quotes. Require name and at least one valid identifier. Normalize Indian mobiles to +91, accept international numbers with +, lowercase email and case-fold company keys. A match on either contact identifier skips the entire row. No automatic merges or outreach. Use existing membership IDs because display names are unavailable.

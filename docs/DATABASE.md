@@ -89,3 +89,7 @@ To roll back, stop top-ups and holds first. Older writers cannot enforce limits.
 ## M04.3 · Usage statement
 
 The read-only statement groups ledger splits by original operation under workspace row policies. It removes only available units at refund or expiry and ignores later releases into closed buckets. Replay and review records do not move credit. No migration or backfill required.
+
+## M05.1 · CRM
+
+Migration 202612220007_crm adds companies, leads (contact and current deal) and append-only lead_events with scoped keys and row policies. Email and phone are independently unique within a workspace. Updates rotate versions and journal stage and owner. Removing or restricting a member detaches assignments. Roll back the app first and preserve these tables for recovery.

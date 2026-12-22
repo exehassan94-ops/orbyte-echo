@@ -103,6 +103,21 @@ test('workspace HTTP contract rejects untrusted fields, missing credentials and 
   await send('POST', '/' + id + '/sandbox/verify', { status: 'paid' }, 400);
   await send('POST', '/' + id + '/sandbox/verify', {}, 200);
 
+  const leads = '/' + id + '/leads';
+  await send('GET', leads, undefined, 200);
+  await send('GET', leads + '?before=' + id, undefined, 200);
+  await send('POST', leads + '/imports', { csv: 'test', mode: 'preview' }, 200);
+  for (const body of [
+    { csv: 'test', mode: 'send' },
+    { csv: 'x'.repeat(32769), mode: 'commit' },
+    { csv: 'test', mode: 'commit', consent: 'true' },
+  ])
+    await send('POST', leads + '/imports', body, 400);
+  await send('PATCH', leads + '/' + id, { ownerId: id, stage: 'Won', version: id }, 200);
+  await send('PATCH', leads + '/' + id, { ownerId: 'bad', stage: 'Won', version: id }, 400);
+  await send('PATCH', leads + '/' + id, { ownerId: id, stage: 'Spam', version: id }, 400);
+  await send('GET', leads + '/' + id + '/timeline', undefined, 200);
+  await send('GET', leads + '/bad/timeline', undefined, 400);
   const wallet = '/' + id + '/wallet';
   await send('GET', wallet + '/entries', undefined, 200);
   await send('GET', wallet + '/entries?before=' + id, undefined, 200);

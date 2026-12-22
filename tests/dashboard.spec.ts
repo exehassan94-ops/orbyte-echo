@@ -14,6 +14,8 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
     if (m.type() === 'error') errors.push(m.text());
   });
   const token = 'q'.repeat(43);
+  let imported = false;
+  let stage = 'New';
   let onboarded = false;
   let simulated = false;
   let profile: object | null = null;
@@ -35,6 +37,52 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
         return send(west);
       }
       return send({ workspaces: onboarded ? [west, east] : [] });
+    }
+
+    const contact = { name: 'Sam', email: 'sam@example.test', company: 'Cedar', phone: '' };
+    if (path.endsWith('/leads'))
+      return send({
+        leads: imported
+          ? [
+              {
+                ...contact,
+                id: east.id,
+                version: west.id,
+                ownerId: west.id,
+                contactAllowed: false,
+                stage,
+              },
+            ]
+          : [],
+        owners: [{ userId: west.id, role: 'owner' }],
+        used: imported ? 1 : 0,
+        limit: 10000,
+        hasMore: false,
+      });
+    if (path.endsWith('/leads/imports')) {
+      imported = r.postDataJSON().mode === 'commit';
+      return send({
+        rows: [{ ...contact, row: 2, status: 'ready', error: '' }],
+        imported: imported ? 1 : 0,
+      });
+    }
+    if (path.endsWith('/timeline'))
+      return send({
+        events: [
+          {
+            kind: 'Imported',
+            stage: 'New',
+            actorId: west.id,
+            ownerId: west.id,
+            version: east.id,
+            createdAt: '2030-01-01T00:00:00.000Z',
+            timezone: 'Asia/Kolkata',
+          },
+        ],
+      });
+    if (path.endsWith('/leads/' + east.id)) {
+      stage = r.postDataJSON().stage;
+      return send({ status: 'ok' });
     }
     const receipt = {
       plan: 'Premium',
@@ -202,6 +250,29 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
   await button('Close wallet').click();
   await page.setViewportSize({ width: 1280, height: 850 });
   await page.screenshot({ path: info.outputPath('public-subscription.png') });
+  await button('CRM').click();
+  await page.getByLabel('CSV text').fill('name,email,phone,company\nSam,sam@example.test,,Cedar');
+  await button('Preview CSV').click();
+  await button('Import ready rows').click();
+  await button('Sam').press('Enter');
+  await page.getByLabel('Deal stage').selectOption('Qualified');
+  await button('Save lead').click();
+  await expect(page.getByText('Qualified', { exact: true })).toBeVisible();
+  for (const width of [1280, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await page
+      .locator('.crm')
+      .screenshot({ path: info.outputPath('public-crm-' + width + '.png') });
+    const scan = await new AxeBuilder({ page }).include('.crm').analyze();
+    expect(scan.violations.filter((v) => ['serious', 'critical'].includes(v.impact ?? ''))).toEqual(
+      [],
+    );
+  }
+  await page.setViewportSize({ width: 1280, height: 850 });
+
   await page.keyboard.press('Control+k');
   await page.getByLabel('Search commands').fill('business');
   await button('Go to Business profile').click();

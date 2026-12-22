@@ -377,3 +377,66 @@ test('statement cursor, exact fields and integer balances', async (t) => {
     await assert.rejects(read());
   }
 });
+
+test('CRM contracts reject outreach flags and malformed records', async (t) => {
+  const lead = {
+    name: 'Sam',
+    company: 'Co',
+    email: '',
+    phone: '+919876543210',
+    stage: 'New',
+    version: id,
+    id,
+    ownerId: userId,
+    contactAllowed: false,
+  };
+  const page = { leads: [lead], owners: [], limit: 1000, used: 1, hasMore: false };
+  const row = {
+    row: 2,
+    name: 'A',
+    company: 'Co',
+    phone: '',
+    email: 'a@example.test',
+    error: '',
+    status: 'ready',
+  };
+  const event = {
+    stage: 'New',
+    kind: 'Imported',
+    actorId: id,
+    ownerId: id,
+    version: id,
+    createdAt: '2030-01-01T00:00:00.000Z',
+    timezone: 'Asia/Kolkata',
+  };
+  const data = [
+    page,
+    { ...page, leads: [{ ...lead, contactAllowed: true }] },
+    { rows: [row], imported: 0 },
+    { rows: [{ ...row, status: 'sent' }], imported: 0 },
+    { events: [event] },
+    { events: [{ ...event, kind: 'called' }] },
+    ok,
+  ];
+  t.mock.method(globalThis, 'fetch', async () => Response.json(data.shift()));
+  const list = () => workspaces.leads(bearer, id, null, signal);
+  assert.deepEqual(await list(), page);
+  await assert.rejects(list());
+  const preview = () =>
+    workspaces.importLeads(bearer, id, { csv: 'text', mode: 'preview' }, signal);
+  assert.equal((await preview()).rows.length, 1);
+  await assert.rejects(preview());
+  const events = () => workspaces.timeline(bearer, id, userId, signal);
+  assert.equal((await events()).events.length, 1);
+  await assert.rejects(events());
+  assert.deepEqual(
+    await workspaces.updateLead(
+      bearer,
+      id,
+      userId,
+      { ownerId: id, version: id, stage: 'Qualified' },
+      signal,
+    ),
+    ok,
+  );
+});

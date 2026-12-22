@@ -1,0 +1,102 @@
+.crm {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+.crm :is(.crm-bar, form) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.crm :is(fieldset, article) {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  margin: 1rem 0;
+  padding: clamp(1rem, 3vw, 2rem);
+}
+.crm legend,
+.crm caption {
+  font-size: 1.15rem;
+  font-weight: 600;
+  text-align: left;
+  padding-block: 0.7rem;
+}
+.crm label {
+  display: grid;
+  gap: 0.6rem;
+  margin-block: 0.9rem;
+  min-width: 0;
+}
+.crm :is(input, select, textarea) {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.crm-preview {
+  list-style: none;
+  max-height: 18rem;
+  overflow: auto;
+  padding: 0;
+}
+.crm li,
+.crm td,
+.crm th {
+  padding: 0.85rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.crm table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.crm th:first-child {
+  width: 34%;
+}
+.crm .crm-primary {
+  background: var(--color-lime);
+  color: var(--color-charcoal);
+  padding: 0.75rem 1rem;
+  border-radius: 0.45rem;
+}
+.crm .crm-link {
+  color: var(--color-lime);
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+  text-align: left;
+  min-height: 44px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.crm [role='alert'] {
+  border-inline-start: 2px solid var(--color-lime);
+  padding-inline-start: 1rem;
+}
+@container (max-width:42rem) {
+  .crm thead {
+    position: absolute;
+    clip-path: inset(50%);
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+  }
+  .crm :is(tbody, tr, td) {
+    display: block;
+  }
+  .crm td {
+    border: 0;
+    padding: 0.3rem 0;
+  }
+  .crm td[data-label]::before {
+    content: attr(data-label) ' · ';
+  }
+  .crm tr {
+    border-top: 1px solid var(--line);
+    padding-block: 0.6rem;
+  }
+}
