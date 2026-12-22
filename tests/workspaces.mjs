@@ -344,6 +344,8 @@ export async function exerciseWorkspaces(db, env) {
       assert.equal(allowed.expiresAt, evidence.expiresAt);
       assert.equal(allowed.suppressed, false);
       assert.ok(allowed.consentId);
+      const noNumber = await previewPolicy({ leadId: crmPage.leads.find((l) => !l.phone).id });
+      assert.ok(noNumber.reasons.includes('missing-recipient'));
       assert.equal(allowed.start, '10:00');
       assert.equal(allowed.end, '18:00');
       assert.ok(allowed.reasons.includes('delivery-disabled'));

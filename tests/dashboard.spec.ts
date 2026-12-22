@@ -351,7 +351,9 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
   await button('Resolve manual review').click();
   await expect(button('Request manual review')).toBeVisible();
   await expect(page.getByLabel('Granted at')).toHaveCSS('color-scheme', 'dark');
-  await page.getByLabel('Evidence source').selectOption('signed-form');
+  await page
+    .getByRole('combobox', { name: 'Evidence source', exact: true })
+    .selectOption('signed-form');
   await page.getByLabel('Evidence reference').fill('bad reference');
   await expect(page.getByLabel('Evidence reference')).toHaveJSProperty('willValidate', true);
   await expect(page.locator('.permissions input[name="reference"]:invalid')).toHaveCount(1);
