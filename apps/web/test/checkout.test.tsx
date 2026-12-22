@@ -193,19 +193,21 @@ const wallet = {
 it('opens wallet, confirms one simulated pack and saves controls', async () => {
   vi.spyOn(workspaces, 'subscription').mockResolvedValue({ members: 1, subscription: basic });
   vi.spyOn(workspaces, 'walletSummary').mockResolvedValue(wallet);
-  const buy = vi.spyOn(workspaces, 'topUp').mockResolvedValue({
-    ...wallet,
-    available: 11,
-    invoices: [
-      {
-        invoiceId: crypto.randomUUID(),
-        requestId: crypto.randomUUID(),
-        createdAt: basic.endsAt,
-        minutes: 10,
-        amountPaise: 1000,
-      },
-    ],
-  });
+  const buy = vi
+    .spyOn(workspaces, 'topUp')
+    .mockImplementation(async (_bearer, _space, { requestId }) => ({
+      ...wallet,
+      available: 11,
+      invoices: [
+        {
+          invoiceId: crypto.randomUUID(),
+          requestId,
+          createdAt: basic.endsAt,
+          minutes: 10,
+          amountPaise: 1000,
+        },
+      ],
+    }));
   const save = vi.spyOn(workspaces, 'saveLimits').mockResolvedValue({ ...wallet, limitPaise: 0 });
   view();
   await click('Open wallet');

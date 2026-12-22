@@ -53,6 +53,8 @@ export default function Wallet({
               )
             : await workspaces.walletSummary(bearer, id, signal);
       if (controller.signal.aborted) return;
+      if (mode === 'buy' && !result.invoices.some((i) => i.requestId === order))
+        throw Error('Missing invoice');
       setData(result);
       changeLimit((result.limitPaise / 100).toFixed(2));
       changeThreshold(String(result.threshold));
