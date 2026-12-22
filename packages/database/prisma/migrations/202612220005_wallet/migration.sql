@@ -80,16 +80,22 @@ END $$;
 CREATE TRIGGER immutable BEFORE UPDATE OR DELETE ON public.rate_versions FOR EACH ROW EXECUTE FUNCTION public.reject_billing_edit();
 
 CREATE VIEW public.wallet_balances WITH (security_invoker=true) AS
-SELECT b.workspace_id,b.id,b.expires_at,b.kind,b.created_at,
 
- ((b.expires_at IS NULL OR b.expires_at>statement_timestamp())
- AND (b.invoice_id IS NULL OR EXISTS(SELECT FROM public.current_terms t WHERE t.workspace_id=b.workspace_id AND t.invoice_id=b.invoice_id AND t.state IN ('paid','cancelled')))) AS eligible,
- CASE WHEN (b.expires_at IS NULL OR b.expires_at>statement_timestamp())
- AND (b.invoice_id IS NULL OR EXISTS(SELECT FROM public.current_terms t WHERE t.workspace_id=b.workspace_id AND t.invoice_id=b.invoice_id AND t.state IN ('paid','cancelled')))
- THEN b.units+coalesce(sum(e.adjustment::bigint-e.held-e.consumed),0) ELSE 0 END AS available,
- coalesce(sum(e.held),0) AS held,coalesce(sum(e.consumed),0) AS consumed
+WITH amounts AS (
+ SELECT b.workspace_id,b.id,b.expires_at,b.kind,b.created_at,b.units,
+   (b.expires_at IS NULL OR b.expires_at>statement_timestamp())
+   AND (b.invoice_id IS NULL OR EXISTS(
+     SELECT FROM public.current_terms t WHERE t.workspace_id=b.workspace_id
+     AND t.invoice_id=b.invoice_id AND t.state IN ('paid','cancelled')
+   )) AS eligible,
+   coalesce(sum(e.adjustment),0) AS adjustment,
+   coalesce(sum(e.held),0) AS held, coalesce(sum(e.consumed),0) AS consumed
  FROM public.credit_buckets b LEFT JOIN public.ledger_entries e ON b.workspace_id=e.workspace_id AND b.id=e.bucket_id
- GROUP BY b.workspace_id,b.id;
+ GROUP BY b.workspace_id,b.id
+)
+SELECT workspace_id,id,expires_at,kind,created_at,eligible,held,consumed,
+ CASE WHEN eligible THEN units+adjustment-held-consumed ELSE 0 END AS available
+FROM amounts;
 GRANT SELECT ON public.rate_versions,public.credit_buckets,public.wallet_balances,public.wallet_operations,public.ledger_entries TO echo_identity;
 GRANT INSERT ON public.wallet_operations,public.ledger_entries TO echo_identity;
 COMMIT;

@@ -36,13 +36,21 @@ type Entry = { id: string; held: number; consumed: number; adjustment: number };
 
 // Internal API only. The caller holds the workspace transaction lock and has checked owner credentials.
 export async function wallet(db: PoolClient, w: string, actor: string, a: WalletAction) {
-  if (a.kind === 'balance')
-    return (
-      await db.query(
-        'SELECT coalesce(sum(available),0)::float8 AS available,coalesce(sum(held),0)::float8 AS held,coalesce(sum(consumed),0)::float8 AS consumed FROM wallet_balances WHERE workspace_id=$1',
+  if (a.kind === 'balance') {
+    const totals = (
+      await db.query<{ available: string; held: string; consumed: string }>(
+        'SELECT coalesce(sum(available),0) AS available,coalesce(sum(held),0) AS held,coalesce(sum(consumed),0) AS consumed FROM wallet_balances WHERE workspace_id=$1',
         [w],
       )
-    ).rows[0];
+    ).rows[0]!;
+    const values = {
+      available: Number(totals.available),
+      held: Number(totals.held),
+      consumed: Number(totals.consumed),
+    };
+    if (!Object.values(values).every(Number.isSafeInteger)) throw RangeError('Unsafe balance');
+    return values;
+  }
   const key = a.requestId;
   if (!uuid(key)) return 409;
   const prior = (
@@ -73,8 +81,8 @@ export async function wallet(db: PoolClient, w: string, actor: string, a: Wallet
   if (a.kind === 'adjust') {
     if (
       !uuid(a.bucketId) ||
-      !positive(Math.abs(a.units)) ||
       typeof a.units !== 'number' ||
+      !positive(Math.abs(a.units)) ||
       typeof a.reason !== 'string' ||
       !a.reason.trim() ||
       a.reason.length > 160

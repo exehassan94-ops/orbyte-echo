@@ -51,6 +51,24 @@ export async function exerciseWallet(
   const purchased = await gift('purchased', 10);
   const promo = await gift('promotional', 2, new Date(Date.now() + 3600000));
   const expired = await gift('promotional', 20, new Date(Date.now() - 3600000));
+
+  assert.equal(await run({ ...reserve(), requestId: 'bad' }), 409);
+  assert.equal(await run(reserve(23 * 60)), 409);
+
+  // Restore an unresolved hold from before the promotion expired.
+  const stale = reserve();
+  await db.query(
+    "INSERT INTO wallet_operations(workspace_id,request_id,actor_id,kind,version,payload,result,created_at) VALUES($1,$2,$3,'hold',1,$4,$5,now()-interval '2 days')",
+    [a.id, stale.requestId, owner.id, stale, { units: 1, paise: 100 }],
+  );
+  await db.query('INSERT INTO ledger_entries VALUES($1,$2,$3,0,1,0,0)', [
+    a.id,
+    stale.requestId,
+    expired,
+  ]);
+  assert.deepEqual(await balance(), { available: 22, held: 1, consumed: 0 });
+  await run(release(stale));
+  assert.deepEqual(await balance(), { available: 22, held: 0, consumed: 0 });
   const first = reserve(12 * 60);
   assert.equal((await run(first)).units, 12);
   assert.deepEqual(await balance(), { available: 10, held: 12, consumed: 0 });
@@ -81,6 +99,9 @@ export async function exerciseWallet(
     ],
   );
   assert.equal(await run(adjustment(expired, 1)), 409);
+
+  assert.equal(await run({ ...adjustment(purchased, 1), reason: '  ' }), 409);
+  assert.equal(await run(adjustment(purchased, 0)), 409);
   const correction = adjustment(included, -10);
   assert.equal(await run(adjustment(purchased, -11)), 409);
   assert.equal(await run(adjustment(purchased, 1), admin, b), 409);
@@ -90,6 +111,21 @@ export async function exerciseWallet(
   await run(adjustment(promo, -2));
   assert.deepEqual(await balance(), { available: 10, held: 0, consumed: 0 });
   const hold = reserve(180);
+
+  await db.query(`CREATE FUNCTION public.fail_wallet() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'synthetic write failure'; END $$;
+ CREATE TRIGGER fail_wallet BEFORE INSERT ON ledger_entries FOR EACH ROW EXECUTE FUNCTION public.fail_wallet()`);
+  try {
+    await assert.rejects(run(hold), /synthetic write failure/);
+  } finally {
+    await db.query(
+      'DROP TRIGGER fail_wallet ON ledger_entries; DROP FUNCTION public.fail_wallet()',
+    );
+  }
+  assert.equal(
+    (await db.query('SELECT FROM wallet_operations WHERE request_id=$1', [hold.requestId]))
+      .rowCount,
+    0,
+  );
   const [one, two] = await Promise.all([run(hold), run(hold)]);
   assert.deepEqual(one, two);
   assert.equal(one.units, 3);
@@ -144,6 +180,7 @@ process.exit(answer.units===2?71:72);
   assert.deepEqual(await balance(), { available: 0, held: 10, consumed: 2 });
   const open = attempts.filter((_, i) => outcomes[i] !== 409);
 
+  assert.equal(await run(adjustment(purchased, 2147483640)), 409);
   const uncertain = { kind: 'uncertain', holdId: open[0].requestId, requestId: randomUUID() };
   assert.deepEqual(await run(uncertain), { pending: true });
   assert.deepEqual(await run(uncertain), { pending: true });

@@ -113,3 +113,18 @@ Under /api/v1/workspaces/{id}, privileged owners can use the following generated
 - POST /sandbox/verify (verifySandbox) takes no fields. It looks up the outstanding server reference. Both POSTs return pending with an optional hosted url, failed for terminal failure, or verified after atomic issuance. Refresh subscription and invoices for current access. Disabled or unauthorized operations return 403. Changed terms or absent pending orders return 409. A 503 is inconclusive. Recheck the existing order before any new attempt.
 
 The return route /checkout/return is an untrusted browser landing page. It remains pending regardless of query parameters. Sign in to the correct workspace and verify through Subscription. No browser redirect, posted payment ID or client amount can issue access.
+
+## M04.1 internal wallet
+
+The API workspace service exposes wallet(bearer, workspaceId, action) to trusted server code only. No customer HTTP route, model tool or provider endpoint accepts ledger mutations. Require a valid session and current privileged owner membership. Mutations use a lowercase UUID requestId. Reuse it only for an identical payload. The transaction returns 401 for a missing session, 403 for denied access and 409 for business conflicts. Infrastructure errors must be reconciled by request ID.
+
+| Action | Additional fields | Meaning |
+| --- | --- | --- |
+| balance | None | Available, held and gross consumed minutes across buckets |
+| hold | durationMs, version | Reserve maximum rounded units at the current rate. The request ID becomes the hold ID |
+| uncertain | holdId | Record indeterminate provider acceptance without freeing funds |
+| settle | holdId, durationMs | Consume rounded usage within the original cap and release the remainder |
+| release | holdId | Return an unused reservation after confirmed cancellation |
+| adjust | bucketId, units, reason | Append a signed correction against eligible credits. Internal accounting only |
+
+Hold and settlement receipts include integer units and paise. Terminal receipts include released units. A replay returns historical information only. Never use a receipt to authorize dispatch. The eventual worker must recheck current reservation, policy and entitlement before action. An ambiguous timeout requires provider reconciliation before release or repeat dispatch.
