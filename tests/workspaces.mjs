@@ -375,6 +375,101 @@ export async function exerciseWorkspaces(db, env) {
     await change(owner, admin, 'billing');
     await accept(sales, pending, 403);
     await send(admin, 'GET', members);
+
+    const history = async (user, workspace, code = 200) =>
+      (await send(user, 'GET', '/' + workspace.id + '/invoices', undefined, code)).invoices;
+    const cancel = (user, workspace, invoiceId, code = 200) =>
+      send(user, 'POST', '/' + workspace.id + '/cancel', { invoiceId }, code);
+    const event = (workspace, invoiceId, kind, amountPaise) => ({
+      workspaceId: workspace.id,
+      invoiceId,
+      kind,
+      amountPaise,
+      eventId: randomUUID(),
+    });
+    async function hook(data, code = 200, alter = '') {
+      const raw = JSON.stringify(data, null, 2);
+      const signature = createHmac('sha256', env.ORBYTE_ECHO_FAKE_WEBHOOK_SECRET)
+        .update(raw)
+        .digest('hex');
+      const res = await globalThis.fetch((await app.getUrl()) + '/api/v1/webhooks/fake', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-echo-signature': signature },
+        body: raw + alter,
+      });
+      assert.equal(res.status, code, data.kind);
+    }
+    await history(admin, a, 403);
+    const [current] = await history(owner, a);
+    assert.equal(current.minutes, 25);
+    await cancel(admin, a, current.invoiceId, 403);
+    await cancel(owner, a, randomUUID(), 409);
+    await cancel(owner, a, current.invoiceId);
+    await cancel(owner, a, current.invoiceId);
+    await gate(owner, a, 'api');
+    assert.equal((await history(owner, a))[0].state, 'cancelled');
+    for (const [plan, price, minutes] of [
+      ['Premium', 59900, 25],
+      ['Basic', 39900, 10],
+    ]) {
+      const w = await create(owner, 'Renew ' + plan);
+      await db.query(
+        "INSERT INTO fake_checkouts(workspace_id,request_id,plan,version,started_at) VALUES($1,$2,$3,1,((now() at time zone 'UTC')-interval '1 hour' - interval '1 month') at time zone 'UTC')",
+        [w.id, randomUUID(), plan],
+      );
+      const [prior] = await history(owner, w);
+      const success = event(w, prior.invoiceId, 'renewed', price);
+      await hook(success, 401, ' ');
+      await hook({ ...success, kind: 'other' }, 400);
+      await hook({ ...success, workspaceId: b.id }, 409);
+      await hook({ ...success, amountPaise: 1 }, 409);
+      await hook(event(w, prior.invoiceId, 'failed', price));
+
+      assert.equal((await history(owner, w)).length, 1);
+      assert.equal((await history(owner, w))[0].state, 'grace');
+      await gate(owner, w, 'crm');
+      await Promise.all([
+        hook(success),
+        hook(success),
+        hook({ ...success, eventId: randomUUID() }),
+      ]);
+      await hook({ ...success, kind: 'refunded' }, 409);
+      const list = await history(owner, w);
+      assert.equal(list.length, 2);
+      assert.equal(list[0].startsAt, prior.endsAt);
+      assert.equal(list[0].minutes, minutes);
+      assert.equal(list[0].state, 'paid');
+      const refund = event(w, list[0].invoiceId, 'refunded', price);
+      await hook(refund);
+      await hook(refund);
+      await hook({ ...refund, eventId: randomUUID() });
+      await gate(owner, w, 'crm', 403);
+      assert.equal((await subscription(owner, w)).subscription, null);
+      assert.equal((await history(owner, w))[0].state, 'refunded');
+      assert.equal(
+        (
+          await db.query('SELECT count(*)::int AS n FROM monthly_grants WHERE workspace_id=$1', [
+            w.id,
+          ])
+        ).rows[0].n,
+        2,
+      );
+    }
+
+    const stopped = await create(owner, 'Stopped');
+    await db.query(
+      "INSERT INTO fake_checkouts(workspace_id,request_id,plan,version,started_at) VALUES($1,$2,'Basic',1,((now() at time zone 'UTC')-interval '1 hour' - interval '1 month') at time zone 'UTC')",
+      [stopped.id, randomUUID()],
+    );
+    const [due] = await history(owner, stopped);
+    await hook(event(stopped, due.invoiceId, 'cancelled', 39900));
+    await hook(event(stopped, due.invoiceId, 'renewed', 39900), 409);
+    await gate(owner, stopped, 'crm', 403);
+    assert.equal((await history(owner, stopped)).length, 1);
+    const old = (await history(admin, b))[1];
+    await hook(event(b, old.invoiceId, 'renewed', 59900), 409);
+    await hook(event(a, current.invoiceId, 'renewed', 59900), 409);
+    assert.equal((await history(owner, a)).length, 1);
     await db.query('UPDATE auth_users SET mfa_secret=$1 WHERE id=$2', [randomBytes(20), admin.id]);
     await db.query('UPDATE auth_users SET privileged=true,mfa_secret=$1 WHERE id=$2', [
       randomBytes(20),

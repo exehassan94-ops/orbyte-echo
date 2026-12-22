@@ -3,7 +3,7 @@ import type { Command } from './workspace-http.js';
 import { canUse } from './quotas.js';
 
 const receipt = `SELECT plan,version,members AS "memberLimit",amount_paise AS "amountPaise",'month' AS interval,true AS simulated,ends_at AS "endsAt"
- FROM fake_checkouts JOIN plan_versions USING (plan,version)
+ FROM public.billing_terms
  WHERE workspace_id=$1`;
 // The caller holds the workspace transaction lock and has verified current membership.
 export async function billing(db: PoolClient, command: Command, owner: boolean) {
@@ -13,11 +13,20 @@ export async function billing(db: PoolClient, command: Command, owner: boolean) 
     return canUse(current.rows[0], feature) ? { status: 'ok' } : 403;
   }
   if (!owner) return 403;
-  if (op === 'subscription') {
+
+  if (op === 'cancelSubscription') {
+    const result = await db.query('SELECT public.cancel_renewal($1) AS ok', [requestId]);
+    return result.rows[0].ok ? { status: 'ok' } : 409;
+  }
+  if (op === 'invoices') {
     const result = await db.query(
-      receipt + ' AND started_at<=statement_timestamp() AND ends_at>statement_timestamp()',
+      'SELECT invoice_id AS "invoiceId",plan,version,amount_paise AS "amountPaise",minutes,state,started_at AS "startsAt",ends_at AS "endsAt" FROM public.billing_terms WHERE workspace_id=$1 ORDER BY started_at DESC',
       [id],
     );
+    return { invoices: result.rows };
+  }
+  if (op === 'subscription') {
+    const result = await db.query(receipt.replace('billing_terms', 'current_terms'), [id]);
     const members = await db.query(
       'SELECT count(*)::int AS total FROM memberships WHERE workspace_id=$1',
       [id],
@@ -30,7 +39,7 @@ export async function billing(db: PoolClient, command: Command, owner: boolean) 
   const inserted = await db.query(
     `INSERT INTO fake_checkouts(workspace_id,request_id,plan,version)
  SELECT $1,$2,plan,version FROM plan_versions
- WHERE plan=$3 AND NOT EXISTS(SELECT 1 FROM fake_checkouts WHERE workspace_id=$1 AND ends_at>statement_timestamp())
+ WHERE plan=$3 AND NOT EXISTS(SELECT 1 FROM public.current_terms WHERE workspace_id=$1)
  ORDER BY version DESC LIMIT 1`,
     [id, requestId, plan],
   );

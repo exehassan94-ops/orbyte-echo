@@ -22,7 +22,15 @@ type FakeReceipt = {
   simulated: true;
   endsAt: string;
 };
+
+type Invoice = Pick<FakeReceipt, 'plan' | 'amountPaise' | 'version' | 'endsAt'> & {
+  invoiceId: string;
+  startsAt: string;
+  minutes: number;
+  state: 'paid' | 'expired' | 'renewed' | 'cancelled' | 'refunded' | 'grace';
+};
 type Results = {
+  Invoices: { invoices: Invoice[] };
   FakeReceipt: FakeReceipt;
   Subscription: { members: number; subscription: FakeReceipt | null };
   Dashboard: Dashboard;
@@ -118,7 +126,32 @@ function validReceipt(value: unknown) {
       (value.plan === 'Premium' && value.amountPaise === 59900))
   );
 }
+
+function validInvoice(v: unknown) {
+  return (
+    closed(v, 8) &&
+    isUuid(v.invoiceId) &&
+    typeof v.state === 'string' &&
+    ['paid', 'expired', 'renewed', 'cancelled', 'refunded', 'grace'].includes(v.state) &&
+    typeof v.startsAt === 'string' &&
+    Number.isFinite(Date.parse(v.startsAt)) &&
+    new Date(v.startsAt).toISOString() === v.startsAt &&
+    typeof v.endsAt === 'string' &&
+    v.startsAt < v.endsAt &&
+    validReceipt({
+      plan: v.plan,
+      amountPaise: v.amountPaise,
+      version: v.version,
+      memberLimit: v.minutes,
+      endsAt: v.endsAt,
+      simulated: true,
+      interval: 'month',
+    })
+  );
+}
 const validate = {
+  Invoices: (value: unknown) =>
+    closed(value, 1) && Array.isArray(value.invoices) && value.invoices.every(validInvoice),
   FakeReceipt: validReceipt,
   Subscription: (value: unknown) =>
     closed(value, 2) &&

@@ -79,3 +79,35 @@ it('displays the seat limit from a pinned version', async () => {
   await screen.findByText('2 of 2 seats used');
   expect(screen.queryByText(/over quota/i)).toBeNull();
 });
+
+it('lists simulated invoices and confirms cancellation against the selected invoice', async () => {
+  vi.spyOn(workspaces, 'subscription').mockResolvedValue({ members: 1, subscription: basic });
+  const row = {
+    invoiceId: crypto.randomUUID(),
+    plan: 'Basic',
+    version: 1,
+    minutes: 10,
+    amountPaise: 39900,
+    startsAt: '2030-02-01T00:00:00.000Z',
+    endsAt: basic.endsAt,
+    state: 'paid',
+  } as const;
+  vi.spyOn(workspaces, 'invoices')
+    .mockResolvedValueOnce({ invoices: [row] })
+    .mockResolvedValue({ invoices: [{ ...row, state: 'cancelled' }] });
+  const cancel = vi.spyOn(workspaces, 'cancelSubscription').mockResolvedValue({ status: 'ok' });
+  view();
+  await click('View invoices');
+  await click('Cancel renewal');
+  await click('Keep plan');
+  expect(cancel).not.toHaveBeenCalled();
+  await click('Cancel renewal');
+  await click('Confirm cancellation');
+  await screen.findByText(/cancelled/i);
+  expect(cancel).toHaveBeenCalledWith(
+    'synthetic',
+    'a',
+    { invoiceId: row.invoiceId },
+    expect.anything(),
+  );
+});

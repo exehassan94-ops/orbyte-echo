@@ -116,3 +116,14 @@ test('workspace HTTP contract rejects untrusted fields, missing credentials and 
   for (const role of ['owner', 'none', 3]) await send('PATCH', member, { role }, 400);
   await send('PATCH', member, { role: 'administrator' }, 200);
 });
+
+test('fake webhook fails closed without a key', async (t) => {
+  const app = await listen(0);
+  t.after(() => app.close());
+  const response = await globalThis.fetch((await app.getUrl()) + '/api/v1/webhooks/fake', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: '{}',
+  });
+  assert.equal(response.status, 401);
+});
