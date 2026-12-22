@@ -12,7 +12,7 @@ vi.mock('@orbyte-echo/contracts', () => ({
     reset: vi.fn(),
     logout: vi.fn(),
   },
-  workspaces: { list: vi.fn() },
+  workspaces: { list: vi.fn(), dashboard: async () => ({ profile: null, notifications: [] }) },
 }));
 afterEach(() => {
   cleanup();

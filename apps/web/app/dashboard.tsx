@@ -3,7 +3,8 @@ import { useEffectEvent, useEffect, useRef, useState } from 'react';
 import { workspaces } from '@orbyte-echo/contracts';
 import Team from './team';
 import Setup from './setup';
-import ProfileEditor, { type BusinessProfile } from './profile-editor';
+import ProfileEditor from './profile-editor';
+import { useWorkspaceData } from './use-workspace-data';
 import './dashboard.css';
 
 type Space = Awaited<ReturnType<typeof workspaces.create>>;
@@ -18,8 +19,6 @@ const sections = [
   ['notifications', 'Notifications', 'M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20q2 3 4 0'],
 ] as const;
 type Section = (typeof sections)[number][0];
-type Local = { profile?: BusinessProfile; messages: string[]; unread: number };
-const empty: Local = { messages: [], unread: 0 };
 const unavailable = 'This workspace is no longer available. Choose another workspace.';
 function linkedWorkspace() {
   return location.hash.split('/')[1] ?? '';
@@ -69,7 +68,7 @@ export default function Dashboard({
   const [query, search] = useState('');
   const [pending, setPending] = useState(false);
   const [failure, fail] = useState(initial.length && !active ? unavailable : '');
-  const [local, store] = useState<Record<string, Local>>({});
+  const state = useWorkspaceData(active?.id, bearer, expire);
   const controller = useRef<AbortController | null>(null);
   const target = useRef(linkedWorkspace());
   const destination = useRef<Section>('overview');
@@ -146,11 +145,6 @@ export default function Dashboard({
       const added = list.filter((s) => !spaces.some((old) => old.id === s.id));
       const next = id ? list.find((s) => s.id === id) : added.length === 1 ? added[0] : undefined;
       setSpaces(list);
-      store((previous) =>
-        Object.fromEntries(
-          Object.entries(previous).filter(([key]) => list.some((s) => s.id === key)),
-        ),
-      );
       setActive(next);
       if (!list.length) setSetup(true);
       else if (!next && !id) fail('Select a workspace to continue.');
@@ -179,17 +173,6 @@ export default function Dashboard({
     setSpaces((prev) => [...prev, space]);
     setActive(space);
     go('overview');
-  }
-  const state = active ? (local[active.id] ?? empty) : empty;
-  function update(change: (data: Local) => Local) {
-    if (active) store((prev) => ({ ...prev, [active.id]: change(prev[active.id] ?? empty) }));
-  }
-  function notify(text: string) {
-    update((data) => ({
-      ...data,
-      messages: [text, ...data.messages].slice(0, 50),
-      unread: Math.min(data.unread + 1, 50),
-    }));
   }
   const choices = sections.filter(([, label]) =>
     label.toLowerCase().includes(query.trim().toLowerCase()),
@@ -311,11 +294,30 @@ export default function Dashboard({
           active && (
             <>
               <div className="micro">
-                {active.name} / {active.role}
+                {active.name} / {active.role} · Local preview
               </div>
               <h1 ref={heading} tabIndex={-1}>
                 {title}
               </h1>
+
+              {state.offline ? (
+                <p role="status">Offline. Reconnecting when your network returns.</p>
+              ) : state.issue ? (
+                <div role="alert" className="sync-error">
+                  {state.issue}{' '}
+                  <button
+                    className="secondary"
+                    disabled={state.busy}
+                    onClick={state.conflicted ? state.reload : state.refresh}
+                  >
+                    {state.conflicted ? 'Reload profile' : 'Retry'}
+                  </button>
+                </div>
+              ) : !state.data ? (
+                <p className="checking" role="status">
+                  Loading workspace…
+                </p>
+              ) : null}
               {section === 'overview' && (
                 <>
                   <section className="quiet">
@@ -330,7 +332,7 @@ export default function Dashboard({
                     <h2>Workspace setup</h2>
                     <button onClick={() => go('profile')}>
                       <span>01</span>Business profile{' '}
-                      <small>{state.profile ? 'Saved this session' : 'View details'}</small>↗
+                      <small>{state.data?.profile ? 'Profile saved' : 'View details'}</small>↗
                     </button>
                     <button onClick={() => go('team')}>
                       <span>02</span>Team settings <small>View members</small>↗
@@ -338,45 +340,54 @@ export default function Dashboard({
                   </section>
                 </>
               )}
-              {section === 'profile' && (
+              {section === 'profile' && state.data && (
                 <ProfileEditor
                   name={active.name}
                   editable={['owner', 'administrator'].includes(active.role)}
-                  value={state.profile}
-                  save={(profile) => {
-                    update((data) => ({ ...data, profile }));
-                    notify('Business profile updated');
-                  }}
+                  key={state.revision}
+                  value={state.data.profile ?? undefined}
+                  version={state.data.profile?.version ?? ''}
+                  busy={state.busy || state.offline || state.conflicted}
+                  save={state.save}
                 />
               )}
-              {section === 'team' && (
-                <Team bearer={bearer} space={active} expire={expire} notify={notify} />
+              {section === 'team' && !state.offline && (
+                <Team bearer={bearer} space={active} expire={expire} notify={state.refresh} />
               )}
-              {section === 'notifications' && (
+              {section === 'notifications' && state.data && (
                 <section className="inbox">
-                  <p>Workspace updates from this session</p>
-                  {state.messages.length ? (
+                  <p>Latest workspace updates</p>
+                  <button
+                    className="secondary"
+                    disabled={state.busy || state.offline}
+                    onClick={state.refresh}
+                  >
+                    Refresh notifications
+                  </button>
+                  {state.notices.length ? (
                     <>
                       <div>
                         {state.unread > 0 && (
                           <button
                             className="secondary"
-                            onClick={() => update((d) => ({ ...d, unread: 0 }))}
+                            disabled={state.busy || state.offline}
+                            onClick={() => state.mark('read')}
                           >
                             Mark all read
                           </button>
                         )}{' '}
                         <button
                           className="secondary"
-                          onClick={() => update((d) => ({ ...d, messages: [], unread: 0 }))}
+                          disabled={state.busy || state.offline}
+                          onClick={() => state.mark('clear')}
                         >
                           Clear notifications
                         </button>
                       </div>
                       <ol>
-                        {state.messages.map((text, i) => (
-                          <li key={i}>
-                            {i < state.unread && <b className="micro">New</b>}
+                        {state.notices.map(({ message: text, id, read }) => (
+                          <li key={id}>
+                            {!read && <b className="micro">New</b>}
                             <span>{text}</span>
                           </li>
                         ))}

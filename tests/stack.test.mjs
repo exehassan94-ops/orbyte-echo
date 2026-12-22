@@ -195,6 +195,8 @@ test('isolated migration, recovery, private storage, Redis fault and replay', as
     upgrade(migration('202612210002_identity_login'));
     upgrade(migration('202612210003_workspaces'));
     upgrade(migration('202612210004_isolation'));
+    upgrade(migration('202612220001_dashboard'));
+    assert.equal(upgrade('SELECT count(*) FROM workspace_profiles'), '0');
     assert.equal(upgrade('SELECT count(*) FROM workspaces'), '1');
     assert.equal(upgrade('SELECT count(*) FROM auth_users'), '0');
     pg('pg_dump', '-U', 'echo_admin', '-Fc', '-f', '/tmp/fixture.dump', 'orbyte_echo_test');
@@ -207,6 +209,18 @@ test('isolated migration, recovery, private storage, Redis fault and replay', as
       '-d',
       'echo_restore',
       '/tmp/fixture.dump',
+    );
+    assert.equal(
+      pg(
+        'psql',
+        '-U',
+        'echo_admin',
+        '-d',
+        'echo_restore',
+        '-Atc',
+        'SELECT name FROM workspace_profiles',
+      ),
+      'Revised',
     );
     assert.equal(
       pg(

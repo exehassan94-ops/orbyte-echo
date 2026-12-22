@@ -45,6 +45,12 @@ export function workspaces(
         role: '',
         email: '',
         token: '',
+        industry: '',
+        language: '',
+        description: '',
+        version: '',
+        action: '',
+        through: '',
       },
       true,
     )) !== 'number';
@@ -150,6 +156,40 @@ async function execute(
     if (c.op === 'export') return privateExport(env, c.id, result.rows);
     return { members: result.rows };
   }
+  const notify = async (message: string) => {
+    await db.query('INSERT INTO workspace_notifications(workspace_id,message) VALUES($1,$2)', [
+      c.id,
+      message,
+    ]);
+  };
+  if (c.op === 'dashboard') {
+    const profile = await db.query(
+      'SELECT name,industry,language,description,version FROM workspace_profiles WHERE workspace_id=$1',
+      [c.id],
+    );
+    const notifications = await db.query(
+      `SELECT n.id,n.message,n.id<=coalesce(s.read_through,0) AS "read"
+       FROM workspace_notifications n
+       LEFT JOIN notification_state s ON n.workspace_id=s.workspace_id AND s.user_id=$2
+       WHERE n.workspace_id=$1 AND n.id>coalesce(s.cleared_through,0)
+       ORDER BY n.id DESC LIMIT 50`,
+      [c.id, actor.id],
+    );
+    return { profile: profile.rows[0] ?? null, notifications: notifications.rows };
+  }
+  if (c.op === 'updateNotifications') {
+    // Never advance a cursor to a future or foreign workspace notification.
+    const result = await db.query(
+      `INSERT INTO notification_state(workspace_id,user_id,read_through,cleared_through)
+       SELECT workspace_id,$2,id,CASE WHEN $3='clear' THEN id ELSE 0 END
+       FROM workspace_notifications WHERE workspace_id=$1 AND id=$4
+       ON CONFLICT(workspace_id,user_id) DO UPDATE SET
+       read_through=greatest(notification_state.read_through,excluded.read_through),
+       cleared_through=greatest(notification_state.cleared_through,excluded.cleared_through)`,
+      [c.id, actor.id, c.action, c.through],
+    );
+    return result.rowCount ? ok : 409;
+  }
   const owner = role === 'owner';
   if (
     !actor.privileged ||
@@ -157,6 +197,21 @@ async function execute(
     (!owner && c.role === 'administrator')
   )
     return 403;
+  if (c.op === 'saveProfile') {
+    const values = [c.id, c.name, c.industry, c.language, c.description, randomUUID()];
+    const changed = c.version
+      ? await db.query(
+          'UPDATE workspace_profiles SET name=$2,industry=$3,language=$4,description=$5,version=$6 WHERE workspace_id=$1 AND version=$7',
+          [...values, c.version],
+        )
+      : await db.query(
+          'INSERT INTO workspace_profiles(workspace_id,name,industry,language,description,version) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(workspace_id) DO NOTHING',
+          values,
+        );
+    if (!changed.rowCount) return 409;
+    await notify('Business profile updated');
+    return ok;
+  }
   if (c.op === 'invite' || c.op === 'revoke') {
     if (c.op === 'invite') {
       if (
@@ -170,7 +225,7 @@ async function execute(
       )
         return 409;
     }
-    await db.query(
+    const removed = await db.query(
       "DELETE FROM invitations WHERE workspace_id=$1 AND email=$2 AND ($3 OR role<>'administrator')",
       [c.id, c.email, owner],
     );
@@ -185,12 +240,16 @@ async function execute(
       ).rowCount
     )
       return 403;
-    if (c.op === 'revoke') return ok;
+    if (c.op === 'revoke') {
+      if (removed.rowCount) await notify('Invitation revoked');
+      return ok;
+    }
     const token = randomBytes(32).toString('base64url');
     await db.query(
       "INSERT INTO invitations(workspace_id,email,role,digest,invited_by,expires_at) VALUES($1,$2,$3,$4,$5,clock_timestamp()+interval '24 hours')",
       [c.id, c.email, c.role, digest(token), actor.id],
     );
+    await notify('Invitation created');
     await deliver({ email: c.email, kind: 'invite', token });
     return ok;
   }
@@ -222,5 +281,6 @@ async function execute(
       c.userId,
       c.role,
     ]);
+  await notify(c.op === 'remove' ? 'Member removed' : 'Member role updated');
   return ok;
 }

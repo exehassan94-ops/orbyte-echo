@@ -121,3 +121,64 @@ test('member search and export send authenticated GET requests scoped to one wor
     /Invalid workspace response/,
   );
 });
+
+test('dashboard reads and versioned updates use scoped requests', async (t) => {
+  const profile = {
+    name,
+    industry: 'Design',
+    description: 'Sites\nApps',
+    language: 'Hindi',
+    version: userId,
+  };
+  const item = { id: 4, message: 'Business profile updated', read: false };
+  const data = { profile, notifications: [item] };
+  const seen: unknown[] = [];
+  let response: unknown = data;
+  t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+    assert.equal(init.signal, signal);
+    assert.equal(new Headers(init.headers).get('Authorization'), 'Bearer ' + bearer);
+    seen.push([init.method, url, init.body]);
+    return Response.json(response);
+  });
+  assert.deepEqual(await workspaces.dashboard(bearer, id, signal), data);
+  response = ok;
+  const mark = { action: 'read', through: '4' } as const;
+  await workspaces.saveProfile(bearer, id, profile, signal);
+  await workspaces.updateNotifications(bearer, id, mark, signal);
+  const root = '/api/v1/workspaces/' + id;
+  assert.deepEqual(seen, [
+    ['GET', root + '/dashboard', undefined],
+    ['PATCH', root + '/profile', JSON.stringify(profile)],
+    ['POST', root + '/notifications', JSON.stringify(mark)],
+  ]);
+  response = { profile: null, notifications: [] };
+  assert.deepEqual(await workspaces.dashboard(bearer, id, signal), response);
+  for (response of [
+    null,
+    { ...data, extra: 1 },
+    { ...data, notifications: 1 },
+    { ...data, notifications: Array(51).fill(item) },
+    { ...data, notifications: [item, item] },
+    { ...data, notifications: [item, { ...item, id: 5 }] },
+    ...[
+      { name: ' ' },
+      { industry: ' padded' },
+      { description: '\ttext\u0000' },
+      { description: 'a'.repeat(501) },
+      { version: '' },
+      { language: 'Spanish' },
+      { hidden: true },
+    ].map((change) => ({ ...data, profile: { ...profile, ...change } })),
+    ...[
+      { id: 0 },
+      { id: 1.2 },
+      { id: 2147483648 },
+      { read: 1 },
+      { message: '' },
+      { message: 'm'.repeat(161) },
+      { extra: 1 },
+    ].map((change) => ({ ...data, notifications: [{ ...item, ...change }] })),
+  ]) {
+    await assert.rejects(workspaces.dashboard(bearer, id, signal), /Invalid workspace response/);
+  }
+});

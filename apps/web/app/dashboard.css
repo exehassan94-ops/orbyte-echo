@@ -299,3 +299,13 @@ body:has(.desk) :is(.mast, .tail) {
 .desk[data-setup='true'] .desk-view {
   grid-column: 1/-1;
 }
+
+.sync-error {
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  border-left: 2px solid var(--color-lime);
+  line-height: 1.6;
+}
+.inbox button {
+  margin: 0 0.5rem 0.75rem 0;
+}

@@ -997,6 +997,205 @@
         },
         "description": "Only an owner or administrator with privileged MFA can export members."
       }
+    },
+    "/api/v1/workspaces/{id}/dashboard": {
+      "get": {
+        "operationId": "dashboard",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dashboard"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{id}/profile": {
+      "patch": {
+        "operationId": "saveProfile",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Accepted"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "$ref": "#/components/schemas/BusinessName"
+                  },
+                  "industry": {
+                    "$ref": "#/components/schemas/Industry"
+                  },
+                  "description": {
+                    "$ref": "#/components/schemas/Description"
+                  },
+                  "language": {
+                    "$ref": "#/components/schemas/Language"
+                  },
+                  "version": {
+                    "$ref": "#/components/schemas/ProfileVersion"
+                  }
+                },
+                "required": ["name", "industry", "description", "language", "version"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{id}/notifications": {
+      "post": {
+        "operationId": "updateNotifications",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Accepted"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "$ref": "#/components/schemas/NotificationAction"
+                  },
+                  "through": {
+                    "$ref": "#/components/schemas/NotificationThrough"
+                  }
+                },
+                "required": ["action", "through"]
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1138,6 +1337,111 @@
         "type": "string",
         "description": "Leading and trailing whitespace is removed before length validation.",
         "pattern": "^(?![\\s\\S]*[\\u0000-\\u001f\\u007f-\\u009f\\ud800-\\udfff])\\s*\\S(?:[\\s\\S]{0,98}\\S)?\\s*$"
+      },
+      "BusinessName": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "Industry": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "Description": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+      },
+      "Language": {
+        "type": "string",
+        "enum": ["English", "Hindi", "Hinglish"]
+      },
+      "ProfileVersion": {
+        "oneOf": [
+          {
+            "const": ""
+          },
+          {
+            "$ref": "#/components/schemas/Uuid"
+          }
+        ]
+      },
+      "NotificationAction": {
+        "type": "string",
+        "enum": ["read", "clear"]
+      },
+      "NotificationThrough": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,9}$",
+        "description": "Positive decimal workspace notification ID through 2147483647."
+      },
+      "BusinessProfile": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/BusinessName"
+          },
+          "industry": {
+            "$ref": "#/components/schemas/Industry"
+          },
+          "description": {
+            "$ref": "#/components/schemas/Description"
+          },
+          "language": {
+            "$ref": "#/components/schemas/Language"
+          },
+          "version": {
+            "$ref": "#/components/schemas/Uuid"
+          }
+        },
+        "required": ["name", "industry", "description", "language", "version"]
+      },
+      "Notification": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "read": {
+            "type": "boolean"
+          }
+        },
+        "required": ["id", "message", "read"]
+      },
+      "Dashboard": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "profile": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BusinessProfile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notifications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notification"
+            },
+            "maxItems": 50,
+            "description": "Descending notification ID, excluding items cleared by this member."
+          }
+        },
+        "required": ["profile", "notifications"]
       }
     },
     "responses": {

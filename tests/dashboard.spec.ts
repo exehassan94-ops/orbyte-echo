@@ -15,6 +15,11 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
   });
   const token = 'q'.repeat(43);
   let onboarded = false;
+  let profile: object | null = null;
+  let read = false;
+  let writes = 0;
+  let reads = 0;
+  let failNext = false;
   await page.route('**/api/v1/**', async (route) => {
     const r = route.request();
     const path = new URL(r.url()).pathname;
@@ -29,6 +34,32 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
         return send(west);
       }
       return send({ workspaces: onboarded ? [west, east] : [] });
+    }
+    if (path.endsWith('/dashboard')) {
+      reads++;
+      if (failNext) {
+        failNext = false;
+        return send({ malformed: true });
+      }
+      const saved = path.includes(west.id) ? profile : null;
+      return send({
+        profile: saved,
+        notifications: saved ? [{ id: 1, message: 'Business profile updated', read }] : [],
+      });
+    }
+    if (path.endsWith('/profile')) {
+      expect(path).toContain(west.id);
+      expect(r.method()).toBe('PATCH');
+      expect(r.postDataJSON().version).toBe('');
+      profile = { ...r.postDataJSON(), version: west.id };
+      writes++;
+      return send({ status: 'ok' });
+    }
+    if (path.endsWith('/notifications')) {
+      expect(path).toContain(west.id);
+      expect(r.postDataJSON()).toEqual({ through: '1', action: 'read' });
+      read = true;
+      return send({ status: 'ok' });
     }
     if (path.endsWith('/accept')) return send({ status: 'ok' });
     if (path.endsWith('/members')) {
@@ -73,9 +104,21 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
   await page.getByLabel('Industry').fill('Hospitality');
   await page.getByLabel('Description').fill('Private west description');
   await button('Save profile').click();
-  await expect(page.getByText('Saved for this session.')).toBeVisible();
+  await expect(page.getByText('Profile saved.')).toBeVisible();
   await button('Notifications').click();
   await button('Mark all read').click();
+  await expect(button('Mark all read')).toHaveCount(0);
+  const count = reads;
+  await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+  await expect(page.getByText(/Offline. Reconnecting/)).toBeVisible();
+  failNext = true;
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect(page.getByRole('alert').filter({ hasText: 'Could not refresh' })).toBeVisible();
+  await button('Retry').click();
+  await expect(button('Retry')).toHaveCount(0);
+  expect(reads).toBeGreaterThan(count);
+  expect(writes).toBe(1);
+  expect(read).toBe(true);
   await button('Add workspace').click();
   await page.getByLabel('Invitation token').fill('t'.repeat(43));
   await button('Join workspace').click();
@@ -94,7 +137,7 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
   await expect(page.getByLabel('Description')).toHaveValue('Private west description');
   await page.reload();
   await signIn();
-  await expect(page.getByLabel('Description')).toHaveValue('');
+  await expect(page.getByLabel('Description')).toHaveValue('Private west description');
   await page.getByLabel('Workspace', { exact: true }).selectOption(east.id);
   await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
   await button('Team settings').click();

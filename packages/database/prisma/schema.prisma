@@ -11,6 +11,8 @@ model Workspace {
   timezone    String       @default("Asia/Kolkata")
   memberships Membership[]
 
+  profile WorkspaceProfile?
+  notifications WorkspaceNotification[]
   @@map("workspaces")
 }
 
@@ -57,6 +59,7 @@ model Membership {
   workspace   Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   user        AuthUser     @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   invitations Invitation[]
+  notificationState NotificationState?
 
   @@id([workspaceId, userId])
   @@index([userId])
@@ -76,4 +79,34 @@ model Invitation {
   @@index([workspaceId, invitedBy])
   @@index([expiresAt])
   @@map("invitations")
+}
+
+model WorkspaceProfile {
+  workspaceId String @id @map("workspace_id") @db.Uuid
+  name String
+  industry String
+  language String
+  description String
+  version String @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  @@map("workspace_profiles")
+}
+
+model WorkspaceNotification {
+  id Int @id @default(autoincrement())
+  workspaceId String @map("workspace_id") @db.Uuid
+  message String
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  @@index([workspaceId,id])
+  @@map("workspace_notifications")
+}
+
+model NotificationState {
+  workspaceId String @map("workspace_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  readThrough Int @default(0) @map("read_through")
+  clearedThrough Int @default(0) @map("cleared_through")
+  membership Membership @relation(fields: [workspaceId,userId],references:[workspaceId,userId],onDelete:Cascade,onUpdate:Cascade)
+  @@id([workspaceId,userId])
+  @@map("notification_state")
 }

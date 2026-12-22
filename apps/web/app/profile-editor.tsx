@@ -12,15 +12,32 @@ export type BusinessProfile = {
 type Props = {
   name: string;
   value: BusinessProfile | undefined;
-  save: (profile: BusinessProfile) => void;
+  save: (profile: BusinessProfile, version: string) => Promise<boolean>;
+  busy?: boolean;
+  version?: string;
   editable: boolean;
 };
 const limits = { name: 100, industry: 100, description: 500 };
 
-export default function ProfileEditor({ name, value, save, editable }: Props) {
-  const [baseline, setBaseline] = useState(
-    value ?? { name, industry: '', language: 'English', description: '' },
+export default function ProfileEditor({
+  name,
+  value,
+  save,
+  editable,
+  busy = false,
+  version = '',
+}: Props) {
+  const [baseline, setBaseline] = useState<BusinessProfile>(
+    value
+      ? {
+          name: value.name,
+          industry: value.industry,
+          description: value.description,
+          language: value.language,
+        }
+      : { name, industry: '', language: 'English', description: '' },
   );
+  const [original, setOriginal] = useState(version);
   const [draft, setDraft] = useState(baseline);
   const [saved, setSaved] = useState(false);
   const [invalid, setInvalid] = useState<keyof typeof limits>();
@@ -39,9 +56,9 @@ export default function ProfileEditor({ name, value, save, editable }: Props) {
       'aria-describedby': invalid === key ? 'profile-error' : undefined,
     };
   }
-  function submit(e: FormEvent<HTMLFormElement>) {
+  async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!editable) return;
+    if (!editable || busy) return;
     const next = { ...draft };
     for (const key of Object.keys(limits) as (keyof typeof limits)[]) {
       next[key] = next[key].trim();
@@ -51,11 +68,12 @@ export default function ProfileEditor({ name, value, save, editable }: Props) {
         return;
       }
     }
-    save(next);
+    if (!(await save(next, original))) return;
     setBaseline(next);
     setDraft(next);
     setSaved(true);
   }
+  if (saved && original !== version) setOriginal(version);
   return (
     <form
       className="profile-editor"
@@ -65,9 +83,9 @@ export default function ProfileEditor({ name, value, save, editable }: Props) {
       noValidate
       autoComplete="off"
     >
-      <p>Changes stay in this tab until you refresh or sign out. Use fictional details only.</p>
+      <p>Saved details are shared with this workspace. Use fictional details only.</p>
       {!editable && <p>Only owners and administrators can edit this profile.</p>}
-      <fieldset disabled={!editable}>
+      <fieldset disabled={!editable || busy}>
         <label>
           Business name
           <input {...field('name')} required maxLength={limits.name} />
@@ -102,13 +120,21 @@ export default function ProfileEditor({ name, value, save, editable }: Props) {
       )}
       {editable && (
         <div>
-          <button type="submit" className="action">
+          <button type="submit" disabled={busy} className="action">
             Save profile
           </button>
-          <button type="button" className="secondary" onClick={() => update(baseline)}>
+          <button
+            type="button"
+            className="secondary"
+            disabled={busy}
+            onClick={() => {
+              setOriginal(version);
+              update(value ?? baseline);
+            }}
+          >
             Discard changes
           </button>
-          <span role="status">{saved && 'Saved for this session.'}</span>
+          <span role="status">{saved && 'Profile saved.'}</span>
         </div>
       )}
     </form>
