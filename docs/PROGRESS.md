@@ -134,9 +134,9 @@ Documentation only. Initial presence check rejected the missing governance files
 
 - [x] Versioned business profiles, workspace notification history and member-specific read and clear positions. Reads recover on reconnect or explicit retry. Demo data is marked as local preview. Authentication remains in memory.
 - [x] [Initial hosted verification](https://github.com/exehassan94-ops/orbyte-echo/actions/runs/51004322427) passed the ten gates including 102 unit, 4 integration, 25 contract, 21 browser and 11 critical checks. Web coverage reached 98.85% lines and 92.88% branches. Local migration applied. Review reproduced stale fields after a version change. The editor now refreshes clean fields and preserves the original version of unsaved edits. See PR #7 for the final regression run.
-- [ ] M03.1 subscription enforcement awaits approval. No billing or live outreach enabled.
 
-## M03.1 · Versioned plans and simulated checkout
+### M03.1 · Versioned plans and simulated checkout
 
-- [~] Owner checkout, replay protection, feature checks and seat enforcement. Focused tests passed. Hosted verification pending after receipt changes.
+- [x] Immutable monthly plans, simulated owner checkout, replay protection, feature checks and seat enforcement. The receipt uses the purchased plan version for seat capacity. Other resource quotas remain policy checks until their respective features exist.
+- [x] [Hosted verification](https://github.com/exehassan94-ops/orbyte-echo/actions/runs/51035979740) passed all ten gates after suite registration and formatting corrections. 107 unit, 4 integration, 26 contract, 21 browser and 12 critical tests passed. Web coverage reached 98.92% lines and 92.10% branches. GitGuardian passed. Local migration applied, API ready (200), anonymous subscription request denied (401).
 - [ ] M03.2 awaits approval. No live payments.
