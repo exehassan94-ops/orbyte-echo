@@ -29,6 +29,23 @@ test('workspace HTTP contract rejects untrusted fields, missing credentials and 
     assert.deepEqual(await res.json(), { status: status === 200 ? 'ok' : 'error' });
   }
   const root = '/' + id;
+  const checkout = { plan: 'Basic', interval: 'month', requestId: randomUUID() };
+  for (const invalid of [
+    { plan: 'Other' },
+    { plan: 'Premium ' },
+    { interval: 'year' },
+    { amount: 1 },
+    { requestId: 'bad' },
+    { interval: 1 },
+    { plan: null },
+  ])
+    await send('POST', root + '/checkout', { ...checkout, ...invalid }, 400);
+  assert.equal(seen.length, 0);
+  await send('POST', root + '/checkout', checkout, 200);
+  assert.equal(seen.at(-1).op, 'checkout');
+  await send('GET', root + '/subscription', undefined, 200);
+  await send('POST', root + '/entitlements', { feature: 'unknown' }, 400);
+  await send('POST', root + '/entitlements', { feature: 'workflows' }, 200);
   await send('GET', root + '/dashboard', undefined, 200);
   assert.equal(seen.at(-1).op, 'dashboard');
   await send('GET', root + '/dashboard?other=1', undefined, 400);

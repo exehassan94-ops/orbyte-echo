@@ -1,3 +1,5 @@
+import { billing } from './billing.js';
+import { canAdd } from './quotas.js';
 import { privateExport } from './export.js';
 import console from 'node:console';
 import { Pool, type PoolClient } from 'pg';
@@ -38,6 +40,9 @@ export function workspaces(
     typeof (await transaction(
       {
         op: 'members',
+        plan: '',
+        requestId: '',
+        feature: '',
         id,
         bearer,
         userId: '',
@@ -109,10 +114,11 @@ async function execute(
   }
   async function full(id: string) {
     const result = await db.query(
-      'SELECT member_limit <= (SELECT count(*) FROM memberships WHERE workspace_id=$1) AS full FROM workspaces WHERE id=$1',
+      'SELECT public.member_capacity($1) AS members, count(*)::int AS used FROM memberships WHERE workspace_id=$1',
       [id],
     );
-    return result.rows[0].full as boolean;
+    const { members, used } = result.rows[0];
+    return !canAdd({ members }, 'members', used);
   }
   if (c.op === 'accept') {
     const hash = digest(c.token);
@@ -146,6 +152,8 @@ async function execute(
   await context(c.id);
   const role = await membership();
   if (!role) return 403;
+  if (c.op === 'subscription' || c.op === 'checkout' || c.op === 'entitlement')
+    return billing(db, c, actor.privileged && role === 'owner');
   if (c.op === 'export' && (!actor.privileged || !['owner', 'administrator'].includes(role)))
     return 403;
   if (c.op === 'members' || c.op === 'search' || c.op === 'export') {

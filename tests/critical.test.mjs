@@ -73,3 +73,35 @@ test('worker rejects cross-workspace payloads and preserves replay keys', () => 
     /^ok \d+ - uses the same SQL effect key on repeated delivery and closes resources$/m,
   );
 });
+
+test('monthly plan gates deny unsupported features, expired access and over-quota additions', async () => {
+  const { canAdd, canUse } = await import('../apps/api/dist/quotas.js');
+  const { plans } = await import('../apps/web/app/plans.ts');
+  for (const plan of plans) {
+    for (const resource of ['members', 'assistants', 'leads', 'campaigns']) {
+      const limit = plan[resource];
+      for (const [used, allow] of [
+        [0, true],
+        [limit - 1, true],
+        [limit, false],
+        [limit + 1, false],
+        [-1, false],
+        [NaN, false],
+        [0.1, false],
+      ])
+        assert.equal(canAdd(plan, resource, used), allow);
+      assert.equal(canAdd(plan, resource, limit - 1, 2), false);
+      for (const amount of [0, -1, Infinity, 1.1])
+        assert.equal(canAdd(plan, resource, 0, amount), false);
+    }
+    for (const feature of ['advancedReporting', 'workflows', 'whatsapp', 'api', 'webhooks']) {
+      assert.equal(canUse(plan, feature), plan.name === 'Premium');
+      assert.equal(canUse(null, feature), false);
+    }
+    for (const feature of ['crm', 'discovery', 'hinglish', 'calendar', 'email', 'csv'])
+      assert.equal(canUse(plan, feature), true);
+    assert.equal(canUse(plan, 'unknown'), false);
+    assert.equal(canAdd(plan, 'unknown', 0), false);
+  }
+  assert.equal(canAdd(null, 'members', 0), false);
+});

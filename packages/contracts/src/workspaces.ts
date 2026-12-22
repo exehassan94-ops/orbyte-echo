@@ -13,7 +13,17 @@ type Dashboard = {
   };
   notifications: { id: number; message: string; read: boolean }[];
 };
+type FakeReceipt = {
+  plan: 'Basic' | 'Premium';
+  version: number;
+  amountPaise: number;
+  interval: 'month';
+  simulated: true;
+  endsAt: string;
+};
 type Results = {
+  FakeReceipt: FakeReceipt;
+  Subscription: { members: number; subscription: FakeReceipt | null };
   Dashboard: Dashboard;
   Workspace: Workspace;
   WorkspaceList: { workspaces: Workspace[] };
@@ -89,7 +99,29 @@ function validDashboard(value: unknown) {
   }
   return true;
 }
+function validReceipt(value: unknown) {
+  return (
+    closed(value, 6) &&
+    value.simulated === true &&
+    value.interval === 'month' &&
+    typeof value.version === 'number' &&
+    Number.isSafeInteger(value.version) &&
+    value.version > 0 &&
+    typeof value.endsAt === 'string' &&
+    Number.isFinite(Date.parse(value.endsAt)) &&
+    new Date(value.endsAt).toISOString() === value.endsAt &&
+    ((value.plan === 'Basic' && value.amountPaise === 39900) ||
+      (value.plan === 'Premium' && value.amountPaise === 59900))
+  );
+}
 const validate = {
+  FakeReceipt: validReceipt,
+  Subscription: (value: unknown) =>
+    closed(value, 2) &&
+    typeof value.members === 'number' &&
+    Number.isSafeInteger(value.members) &&
+    value.members > 0 &&
+    (value.subscription === null || validReceipt(value.subscription)),
   Dashboard: validDashboard,
   Workspace: validWorkspace,
   WorkspaceList: (data: unknown) =>

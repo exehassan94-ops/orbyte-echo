@@ -76,4 +76,13 @@ export const workspaces = {
   updateNotifications(bearer: string, id: string, body: { action: "read" | "clear"; through: string }, signal: AbortSignal) {
     return requestWorkspace("POST", "/api/v1/workspaces/" + uuid(id) + "/notifications", bearer, signal, "Accepted", body);
   },
+  checkout(bearer: string, id: string, body: { plan: "Basic" | "Premium"; interval: "month"; requestId: string }, signal: AbortSignal) {
+    return requestWorkspace("POST", "/api/v1/workspaces/" + uuid(id) + "/checkout", bearer, signal, "FakeReceipt", body);
+  },
+  subscription(bearer: string, id: string, signal: AbortSignal) {
+    return requestWorkspace("GET", "/api/v1/workspaces/" + uuid(id) + "/subscription", bearer, signal, "Subscription");
+  },
+  entitlement(bearer: string, id: string, body: { feature: "crm" | "discovery" | "hinglish" | "calendar" | "email" | "csv" | "advancedReporting" | "workflows" | "whatsapp" | "api" | "webhooks" }, signal: AbortSignal) {
+    return requestWorkspace("POST", "/api/v1/workspaces/" + uuid(id) + "/entitlements", bearer, signal, "Accepted", body);
+  },
 };
