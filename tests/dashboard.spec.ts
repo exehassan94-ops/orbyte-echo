@@ -1,0 +1,101 @@
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+const west = { id: '10000000-1111-4111-8111-111111111111', role: 'owner', name: 'Cedar Studio' };
+const east = { id: '20000000-1111-4111-8111-111111111111', role: 'sales', name: 'Maple Studio' };
+test('workspace proxy enforces authentication', async ({ request }) => {
+  const response = await request.get('/api/v1/workspaces/' + west.id + '/members');
+  expect(response.status()).toBe(401);
+});
+test('workspace onboarding, keyboard commands, isolation and sign out', async ({ page }, info) => {
+  test.setTimeout(100000);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  const token = 'q'.repeat(43);
+  let onboarded = false;
+  await page.route('**/api/v1/**', async (route) => {
+    const r = route.request();
+    const path = new URL(r.url()).pathname;
+    const send = (json: object) => route.fulfill({ json });
+    if (path.endsWith('/sessions')) return send({ accessToken: token });
+    expect(r.headers().authorization).toBe('Bearer ' + token);
+    if (path.endsWith('/logout')) return send({ status: 'ok' });
+    if (path.endsWith('/workspaces')) {
+      if (r.method() === 'POST') {
+        expect(r.postDataJSON()).toEqual({ name: west.name });
+        onboarded = true;
+        return send(west);
+      }
+      return send({ workspaces: onboarded ? [west, east] : [] });
+    }
+    if (path.endsWith('/accept')) return send({ status: 'ok' });
+    if (path.endsWith('/members')) {
+      const member = path.includes(west.id) ? west : east;
+      return send({ members: [{ userId: member.id, role: member.role }] });
+    }
+    throw Error('Unexpected dashboard request');
+  });
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const signIn = async () => {
+    await page.getByLabel('Email', { exact: true }).fill('owner@example.test');
+    await page.getByLabel('Password', { exact: true }).fill('synthetic preview sample');
+    await button('Sign in').click();
+  };
+  await page.goto('/login');
+  await signIn();
+  await page.getByLabel('Workspace name').fill(west.name);
+  await button('Create workspace').click();
+  await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+  for (const width of [320, 375, 768, 1024, 1366, 1440, 1920, 2560]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.evaluate(() => document.fonts.ready);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    if (width === 375 || width === 1440) {
+      await page.screenshot({ path: info.outputPath('public-dashboard-' + width + '.png') });
+      const violations = (await new AxeBuilder({ page }).analyze()).violations.filter((v) =>
+        ['serious', 'critical'].includes(v.impact ?? ''),
+      );
+      expect(violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([]);
+    }
+    if (width === 375) {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await button('Menu').click();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('navigation', { name: 'Dashboard' })).toBeHidden();
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 850 });
+  await page.keyboard.press('Control+k');
+  await page.getByLabel('Search commands').fill('business');
+  await button('Go to Business profile').click();
+  await page.getByLabel('Industry').fill('Hospitality');
+  await page.getByLabel('Description').fill('Private west description');
+  await button('Save profile').click();
+  await expect(page.getByText('Saved for this session.')).toBeVisible();
+  await button('Notifications').click();
+  await button('Mark all read').click();
+  await button('Add workspace').click();
+  await page.getByLabel('Invitation token').fill('t'.repeat(43));
+  await button('Join workspace').click();
+  await expect(page.getByLabel('Workspace', { exact: true })).toHaveValue(east.id);
+  await button('Business profile').click();
+  await expect(page.getByLabel('Description')).toHaveValue('');
+  await expect(page.getByLabel('Industry')).toBeDisabled();
+  await button('Notifications').click();
+  await expect(page.getByText('No notifications yet')).toBeVisible();
+  await button('Team settings').click();
+  await expect(page.getByText(east.id)).toBeVisible();
+  await page.getByLabel('Workspace', { exact: true }).selectOption(west.id);
+  await expect(page.getByText(east.id)).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+  await button('Business profile').click();
+  await expect(page.getByLabel('Description')).toHaveValue('Private west description');
+  await page.reload();
+  await signIn();
+  await expect(page.getByLabel('Description')).toHaveValue('');
+  await button('Sign out').click();
+  await expect(page.getByText('Signed out.')).toBeVisible();
+  expect(errors).toEqual([]);
+});

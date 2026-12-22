@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-M00 approved including the M00.2 shell. M00.1–M00.3 passed locally. M00.4 passed hosted verification. M01 approved. M01.1 verified on draft PR #2. M01.2 verified on [draft PR #3](https://github.com/exehassan94-ops/orbyte-echo/pull/3). M01.3 verified on [draft PR #4](https://github.com/exehassan94-ops/orbyte-echo/pull/4). M01 complete on the review branch. M02.1 verified on [draft PR #5](https://github.com/exehassan94-ops/orbyte-echo/pull/5). Awaiting M02.2 approval. See the verification record below. [Specification](../README.md) · [Instructions](../AGENTS.md) · [Architecture](ARCHITECTURE.md) · [Testing](TESTING.md) · [Decisions](DECISIONS.md)
+M00 approved including the M00.2 shell. M00.1–M00.3 passed locally. M00.4 passed hosted verification. M01 approved. M01.1 verified on draft PR #2. M01.2 verified on [draft PR #3](https://github.com/exehassan94-ops/orbyte-echo/pull/3). M01.3 verified on [draft PR #4](https://github.com/exehassan94-ops/orbyte-echo/pull/4). M01 complete on the review branch. M02.1 verified on [draft PR #5](https://github.com/exehassan94-ops/orbyte-echo/pull/5). M02.2 approved and in progress. See the verification record below. [Specification](../README.md) · [Instructions](../AGENTS.md) · [Architecture](ARCHITECTURE.md) · [Testing](TESTING.md) · [Decisions](DECISIONS.md)
 
 Status key — [ ] Pending, [~] In progress, [x] Completed and verified, [!] Blocked, [F] Failed testing.
 
@@ -124,4 +124,7 @@ Documentation only. Initial presence check rejected the missing governance files
 - [x] [Hosted pnpm verify](https://github.com/exehassan94-ops/orbyte-echo/actions/runs/50820031575) passed at 61332c9. All ten gates passed including lint, types, builds, 71 unit, 4 integration, 24 contract, 18 browser and 11 critical checks. Web coverage reached 99.46% lines and 94.70% branches. Reviewed all eight widths from 320 to 2560 px plus desktop and mobile chapters, demo and FAQ. GitGuardian passed. No live calls, real email delivery or billing.
 - [x] Documentation readability. Direct navigation previously showed zero side margins at 320px. Route-specific CSS now centers a capped reading column with separate heading and paragraph spacing. Chromium layout checks with the new stylesheet passed at 320, 375, 768 and 1440px. The PR gate repeats these measurements on the compiled page.
 - [x] Homepage hydration regression. Reproduced inconsistent signal SVG geometry by varying sine by one machine epsilon. Fixed coordinate serialization at two decimals. All five public unit tests passed and Chromium hydrated the live homepage with the same perturbation, no console errors and a working motion control.
-- [ ] M02.2 onboarding, workspace switching, business profile, team settings, notifications and empty dashboard await approval.
+### M02.2 — Customer workspace
+
+- [~] Onboarding, workspace switching, tab-local business profiles and notifications, team settings and empty dashboard. Integrated verification pending.
+- [ ] M02.3 persistent API data and reconnect behavior await approval.

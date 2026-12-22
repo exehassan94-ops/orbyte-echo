@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { auth, workspaces } from '@orbyte-echo/contracts';
 import './access.css';
+import Dashboard from './dashboard';
 
 const titles = {
   register: 'Create account',
@@ -22,6 +23,7 @@ export default function Access({ initial }: { initial: 'register' | 'login' }) {
   const [error, setError] = useState('');
   const [spaces, setSpaces] = useState<Spaces | null>(null);
   const session = useRef('');
+  const [bearer, setBearer] = useState('');
   const request = useRef<AbortController | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -56,7 +58,9 @@ export default function Access({ initial }: { initial: 'register' | 'login' }) {
   }
   async function list(signal: AbortSignal) {
     try {
-      setSpaces((await workspaces.list(session.current, signal)).workspaces);
+      const result = await workspaces.list(session.current, signal);
+      setBearer(session.current);
+      setSpaces(result.workspaces);
     } catch (reason) {
       if (
         typeof reason !== 'object' ||
@@ -65,9 +69,7 @@ export default function Access({ initial }: { initial: 'register' | 'login' }) {
         reason.status !== 401
       )
         throw reason;
-      session.current = '';
-      setSpaces(null);
-      show('login', 'Session expired. Sign in again.');
+      expire();
     }
   }
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -108,7 +110,14 @@ export default function Access({ initial }: { initial: 'register' | 'login' }) {
       }
     });
   }
+  function expire(reason = 'Session expired. Sign in again.') {
+    session.current = '';
+    setBearer('');
+    setSpaces(null);
+    show('login', reason);
+  }
   function logout() {
+    setBearer('');
     void run(async (signal) => {
       const token = session.current;
       session.current = '';
@@ -123,6 +132,8 @@ export default function Access({ initial }: { initial: 'register' | 'login' }) {
     });
   }
   const login = step === 'login';
+  if (step === 'account' && spaces !== null && bearer && !busy)
+    return <Dashboard initial={spaces} bearer={bearer} expire={expire} logout={logout} />;
   const recovery = step === 'reset';
   const link = recovery || step === 'verify';
   return (
@@ -136,25 +147,12 @@ export default function Access({ initial }: { initial: 'register' | 'login' }) {
         {error && <p role="alert">{error}</p>}
         {step === 'account' ? (
           <>
-            {spaces === null ? (
-              busy ? (
-                <p role="status">Loading workspaces…</p>
-              ) : (
-                <button className="action" type="button" onClick={() => void run(list)}>
-                  Retry
-                </button>
-              )
-            ) : spaces.length ? (
-              <ul>
-                {spaces.map((space) => (
-                  <li key={space.id}>
-                    <b>{space.name}</b>
-                    <span>{space.role}</span>
-                  </li>
-                ))}
-              </ul>
+            {busy ? (
+              <p role="status">Loading workspaces…</p>
             ) : (
-              <p>No workspaces yet.</p>
+              <button className="action" type="button" onClick={() => void run(list)}>
+                Retry
+              </button>
             )}
             <button disabled={busy} type="button" className="action" onClick={logout}>
               Sign out

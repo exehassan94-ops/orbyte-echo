@@ -19,8 +19,8 @@ export default {
         destination: 'http://127.0.0.1:' + port + '/api/v1/auth/:operation',
       },
       {
-        source: '/api/v1/workspaces',
-        destination: 'http://127.0.0.1:' + port + '/api/v1/workspaces',
+        source: '/api/v1/workspaces/:path*',
+        destination: 'http://127.0.0.1:' + port + '/api/v1/workspaces/:path*',
       },
       ...['live', 'ready'].map((probe) => ({
         source: '/health/' + probe,

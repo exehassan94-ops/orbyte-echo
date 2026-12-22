@@ -1,0 +1,403 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import { workspaces } from '@orbyte-echo/contracts';
+import Team from './team';
+import Setup from './setup';
+import ProfileEditor, { type BusinessProfile } from './profile-editor';
+import './dashboard.css';
+
+type Space = Awaited<ReturnType<typeof workspaces.create>>;
+const sections = [
+  ['overview', 'Overview', 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'],
+  ['profile', 'Business profile', 'M4 21V4h11v17M15 10h5v11M2 21h20M8 9h3M8 13h3M8 17h3'],
+  [
+    'team',
+    'Team settings',
+    'M12 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M2 21v-2a6 5 0 0 1 12 0v2M16 5a4 4 0 0 1 0 7M17 15q5 1 5 6',
+  ],
+  ['notifications', 'Notifications', 'M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20q2 3 4 0'],
+] as const;
+type Section = (typeof sections)[number][0];
+type Local = { profile?: BusinessProfile; messages: string[]; unread: number };
+const empty: Local = { messages: [], unread: 0 };
+function currentSection() {
+  return sections.find(([key]) => location.hash === '#' + key)?.[0] ?? 'overview';
+}
+function Orbit() {
+  return (
+    <svg viewBox="0 0 300 190" aria-hidden="true" className="orbit">
+      {Array.from({ length: 16 }, (_, i) => (
+        <ellipse
+          key={i}
+          cx="150"
+          cy="95"
+          rx="119"
+          ry="44"
+          transform={'rotate(' + (i * 4 - 30) + ' 150 95)'}
+          fill="none"
+          stroke="currentColor"
+          opacity={0.23 + i * 0.045}
+        />
+      ))}
+      <circle cx="150" cy="95" r="7" fill="currentColor" />
+    </svg>
+  );
+}
+export default function Dashboard({
+  initial,
+  bearer,
+  logout,
+  expire,
+}: {
+  initial: Space[];
+  bearer: string;
+  logout: () => void;
+  expire: (reason?: string) => void;
+}) {
+  const [spaces, setSpaces] = useState(initial);
+  const [active, setActive] = useState(initial[0]);
+  const [setup, setSetup] = useState(!initial.length);
+  const [section, setSection] = useState(currentSection);
+  const [collapsed, collapse] = useState(false);
+  const [mobile, menu] = useState(false);
+  const [query, search] = useState('');
+  const [pending, setPending] = useState(false);
+  const [failure, fail] = useState('');
+  const [local, store] = useState<Record<string, Local>>({});
+  const controller = useRef<AbortController | null>(null);
+  const target = useRef('');
+  const palette = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  function commands() {
+    if (!palette.current?.isConnected || palette.current.open) return;
+    search('');
+    palette.current.showModal();
+  }
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        commands();
+      }
+      if (e.key === 'Escape') menu(false);
+    }
+    function hash() {
+      setSection(currentSection());
+      menu(false);
+    }
+    document.addEventListener('keydown', key);
+    window.addEventListener('hashchange', hash);
+    return () => {
+      controller.current?.abort();
+      document.removeEventListener('keydown', key);
+      window.removeEventListener('hashchange', hash);
+    };
+  }, []);
+  const title = sections.find(([key]) => key === section)![1];
+  useEffect(() => {
+    const previous = document.title;
+    document.title = (setup ? 'Workspace setup' : title) + ' | Orbyte Echo';
+    heading.current?.focus();
+    return () => {
+      document.title = previous;
+    };
+  }, [title, setup, pending, active]);
+  function go(key: Section) {
+    if (palette.current?.open) palette.current.close();
+    menu(false);
+    setSetup(false);
+    setSection(key);
+    history.replaceState(history.state, '', '#' + key);
+  }
+  async function refresh(id: string) {
+    controller.current?.abort();
+    const request = new AbortController();
+    controller.current = request;
+    target.current = id;
+    setPending(true);
+    fail('');
+    setActive(undefined);
+    collapse(false);
+    go('overview');
+    try {
+      const { workspaces: list } = await workspaces.list(
+        bearer,
+        AbortSignal.any([request.signal, AbortSignal.timeout(15000)]),
+      );
+      if (request.signal.aborted) return;
+      const added = list.filter((s) => !spaces.some((old) => old.id === s.id));
+      const next = id ? list.find((s) => s.id === id) : added.length === 1 ? added[0] : undefined;
+      setSpaces(list);
+      store((previous) =>
+        Object.fromEntries(
+          Object.entries(previous).filter(([key]) => list.some((s) => s.id === key)),
+        ),
+      );
+      setActive(next);
+      if (!list.length) setSetup(true);
+      else if (!next && !id) fail('Select a workspace to continue.');
+      else if (!next) fail('This workspace is no longer available. Choose another workspace.');
+    } catch (error) {
+      if (request.signal.aborted) return;
+      if (
+        typeof error === 'object' &&
+        error !== null &&
+        'status' in error &&
+        error.status === 401
+      ) {
+        expire();
+        return;
+      }
+      fail('Could not verify workspace access. Check your connection.');
+    } finally {
+      if (!request.signal.aborted) setPending(false);
+    }
+  }
+  function complete(space: Space | null) {
+    if (!space) {
+      void refresh('');
+      return;
+    }
+    setSpaces((prev) => [...prev, space]);
+    setActive(space);
+    go('overview');
+  }
+  const state = active ? (local[active.id] ?? empty) : empty;
+  function update(change: (data: Local) => Local) {
+    if (active) store((prev) => ({ ...prev, [active.id]: change(prev[active.id] ?? empty) }));
+  }
+  function notify(text: string) {
+    update((data) => ({
+      ...data,
+      messages: [text, ...data.messages].slice(0, 50),
+      unread: Math.min(data.unread + 1, 50),
+    }));
+  }
+  const choices = sections.filter(([, label]) =>
+    label.toLowerCase().includes(query.trim().toLowerCase()),
+  );
+  const open = !!active && !setup;
+  return (
+    <main className="desk" data-setup={setup} id="content" data-mini={collapsed} data-menu={mobile}>
+      <header className="desk-bar">
+        <strong>
+          <span aria-hidden="true">◉</span> ORBYTE ECHO
+        </strong>
+        {!setup && (
+          <button className="menu-key" aria-expanded={mobile} onClick={() => menu(!mobile)}>
+            Menu
+          </button>
+        )}
+        {open && (
+          <button className="cmd" onClick={commands}>
+            Commands <kbd>Ctrl K</kbd>
+          </button>
+        )}
+        <button onClick={logout}>Sign out</button>
+      </header>
+      {!setup && (
+        <aside aria-label="Workspace controls">
+          <button
+            className="fold"
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            onClick={() => collapse(!collapsed)}
+          >
+            {collapsed ? '»' : '«'}
+          </button>
+          {spaces.length > 0 && (
+            <label className="workspace-picker">
+              <span>Workspace</span>
+              <select
+                aria-label="Workspace"
+                disabled={pending || setup}
+                value={active?.id ?? ''}
+                onChange={(e) => void refresh(e.target.value)}
+              >
+                {!active && (
+                  <option disabled value="">
+                    Choose workspace
+                  </option>
+                )}
+                {spaces.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {open && (
+            <>
+              <button
+                className="add-space"
+                title="Add workspace"
+                onClick={() => {
+                  setSetup(true);
+                  menu(false);
+                }}
+              >
+                <span aria-hidden="true">＋</span> Add workspace
+              </button>
+              <nav aria-label="Dashboard">
+                {sections.map(([key, label, path]) => (
+                  <button
+                    key={key}
+                    aria-label={label}
+                    title={label}
+                    aria-current={section === key ? 'page' : undefined}
+                    onClick={() => go(key)}
+                  >
+                    <svg
+                      aria-hidden="true"
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                    >
+                      <path d={path} />
+                    </svg>
+                    <span>{label}</span>
+                    {key === 'notifications' && state.unread > 0 && <b>{state.unread}</b>}
+                  </button>
+                ))}
+              </nav>
+            </>
+          )}
+        </aside>
+      )}
+      <div className="desk-view" key={active?.id}>
+        {pending ? (
+          <p role="status" className="checking">
+            Checking workspace access…
+          </p>
+        ) : failure ? (
+          <div role="alert">
+            {failure}{' '}
+            <button className="secondary" onClick={() => void refresh(target.current)}>
+              Retry
+            </button>
+          </div>
+        ) : setup ? (
+          <Setup
+            bearer={bearer}
+            complete={complete}
+            expire={expire}
+            cancel={active ? () => setSetup(false) : undefined}
+          />
+        ) : (
+          active && (
+            <>
+              <div className="micro">
+                {active.name} / {active.role}
+              </div>
+              <h1 ref={heading} tabIndex={-1}>
+                {title}
+              </h1>
+              {section === 'overview' && (
+                <>
+                  <section className="quiet">
+                    <div>
+                      <div className="micro">Sales activity</div>
+                      <h2>No calls yet</h2>
+                      <p>Calls and meeting outcomes will appear here when activity begins.</p>
+                    </div>
+                    <Orbit />
+                  </section>
+                  <section className="checklist">
+                    <h2>Workspace setup</h2>
+                    <button onClick={() => go('profile')}>
+                      <span>01</span>Business profile{' '}
+                      <small>{state.profile ? 'Saved this session' : 'View details'}</small>↗
+                    </button>
+                    <button onClick={() => go('team')}>
+                      <span>02</span>Team settings <small>View members</small>↗
+                    </button>
+                  </section>
+                </>
+              )}
+              {section === 'profile' && (
+                <ProfileEditor
+                  name={active.name}
+                  editable={['owner', 'administrator'].includes(active.role)}
+                  value={state.profile}
+                  save={(profile) => {
+                    update((data) => ({ ...data, profile }));
+                    notify('Business profile updated');
+                  }}
+                />
+              )}
+              {section === 'team' && (
+                <Team bearer={bearer} space={active} expire={expire} notify={notify} />
+              )}
+              {section === 'notifications' && (
+                <section className="inbox">
+                  <p>Workspace updates from this session</p>
+                  {state.messages.length ? (
+                    <>
+                      <div>
+                        {state.unread > 0 && (
+                          <button
+                            className="secondary"
+                            onClick={() => update((d) => ({ ...d, unread: 0 }))}
+                          >
+                            Mark all read
+                          </button>
+                        )}{' '}
+                        <button
+                          className="secondary"
+                          onClick={() => update((d) => ({ ...d, messages: [], unread: 0 }))}
+                        >
+                          Clear notifications
+                        </button>
+                      </div>
+                      <ol>
+                        {state.messages.map((text, i) => (
+                          <li key={i}>
+                            {i < state.unread && <b className="micro">New</b>}
+                            <span>{text}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    </>
+                  ) : (
+                    <h2>No notifications yet</h2>
+                  )}
+                </section>
+              )}
+            </>
+          )
+        )}
+      </div>
+      {open && (
+        <dialog
+          ref={palette}
+          aria-label="Workspace commands"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) palette.current?.close();
+          }}
+        >
+          <div>
+            <button className="secondary" onClick={() => palette.current?.close()}>
+              Close
+            </button>
+            <input
+              aria-label="Search commands"
+              placeholder="Search commands"
+              autoFocus
+              value={query}
+              onChange={(e) => search(e.target.value)}
+            />
+            {choices.map(([key, label]) => (
+              <button key={key} onClick={() => go(key)}>
+                Go to {label}
+              </button>
+            ))}
+            {!choices.length && <p>No matching commands</p>}
+          </div>
+        </dialog>
+      )}
+    </main>
+  );
+}
