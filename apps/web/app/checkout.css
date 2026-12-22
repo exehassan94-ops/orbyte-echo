@@ -1,0 +1,31 @@
+.checkout {
+  max-width: 52rem;
+}
+.checkout .plan-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+}
+.checkout .terms {
+  padding: clamp(1rem, 3vw, 2rem);
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  margin: 1rem 0;
+  min-width: 0;
+}
+.checkout .terms h2 {
+  margin: 0 0 0.7em;
+  font-size: 1.6rem;
+}
+.checkout strong {
+  font-size: 1.25rem;
+}
+.checkout .terms button {
+  margin: 0.35rem 0.25rem 0.35rem 0;
+  white-space: normal;
+  max-width: 100%;
+}
+.checkout [role='alert'] {
+  border-left: 2px solid var(--color-lime);
+  padding-left: 1rem;
+}

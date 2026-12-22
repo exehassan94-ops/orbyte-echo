@@ -15,6 +15,7 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
   });
   const token = 'q'.repeat(43);
   let onboarded = false;
+  let simulated = false;
   let profile: object | null = null;
   let read = false;
   let writes = 0;
@@ -34,6 +35,28 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
         return send(west);
       }
       return send({ workspaces: onboarded ? [west, east] : [] });
+    }
+    const receipt = {
+      plan: 'Premium',
+      version: 1,
+      amountPaise: 59900,
+      interval: 'month',
+      simulated: true,
+      endsAt: '2030-03-01T00:00:00.000Z',
+    };
+    if (path.endsWith('/subscription')) {
+      expect(path).toContain(west.id);
+      return send({ members: 1, subscription: simulated ? receipt : null });
+    }
+    if (path.endsWith('/checkout')) {
+      expect(simulated).toBe(false);
+      expect(r.postDataJSON()).toEqual({
+        plan: 'Premium',
+        interval: 'month',
+        requestId: expect.any(String),
+      });
+      simulated = true;
+      return send(receipt);
     }
     if (path.endsWith('/dashboard')) {
       reads++;
@@ -98,6 +121,11 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
     }
   }
   await page.setViewportSize({ width: 1280, height: 850 });
+  await button('Subscription').click();
+  await button('Choose Premium').click();
+  await button('Confirm simulation').click();
+  await expect(page.getByText('Premium active')).toBeVisible();
+  await page.screenshot({ path: info.outputPath('public-subscription.png') });
   await page.keyboard.press('Control+k');
   await page.getByLabel('Search commands').fill('business');
   await button('Go to Business profile').click();
@@ -126,6 +154,8 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
   await button('Business profile').click();
   await expect(page.getByLabel('Description')).toHaveValue('');
   await expect(page.getByLabel('Industry')).toBeDisabled();
+  await button('Subscription').click();
+  await expect(page.getByText('Only the workspace owner can manage a subscription.')).toBeVisible();
   await button('Notifications').click();
   await expect(page.getByText('No notifications yet')).toBeVisible();
   await button('Team settings').click();

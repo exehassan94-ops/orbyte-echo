@@ -114,7 +114,7 @@ async function execute(
   }
   async function full(id: string) {
     const result = await db.query(
-      'SELECT public.member_capacity($1) AS members, count(*)::int AS used FROM memberships WHERE workspace_id=$1',
+      'SELECT coalesce((SELECT members FROM public.active_limits()),1) AS members, count(*)::int AS used FROM memberships WHERE workspace_id=$1',
       [id],
     );
     const { members, used } = result.rows[0];

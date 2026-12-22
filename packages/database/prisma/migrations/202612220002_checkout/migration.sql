@@ -41,14 +41,40 @@ FOR EACH ROW EXECUTE FUNCTION public.reject_billing_edit();
 ALTER TABLE public.fake_checkouts ENABLE ROW LEVEL SECURITY;
 CREATE POLICY checkout_owner_read ON public.fake_checkouts FOR SELECT TO echo_identity
     USING (workspace_id::text=current_setting('echo.workspace_id',true)
-      AND (SELECT public.actor_role()) IS NOT NULL);
+      AND (SELECT public.actor_role())='owner' AND (SELECT public.can_manage('sales')));
 CREATE POLICY checkout_owner_create ON public.fake_checkouts FOR INSERT TO echo_identity
     WITH CHECK (workspace_id::text=current_setting('echo.workspace_id',true)
       AND (SELECT public.actor_role())='owner' AND (SELECT public.can_manage('sales')));
 GRANT SELECT ON public.plan_versions, public.fake_checkouts TO echo_identity;
 GRANT INSERT(workspace_id,request_id,plan,version) ON public.fake_checkouts TO echo_identity;
 
--- Both invite issuance and acceptance resolve the current capacity under the workspace lock.
+CREATE FUNCTION public.active_limits() RETURNS TABLE(members integer, advanced boolean)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $
+  SELECT p.members,p.advanced
+  FROM public.fake_checkouts c JOIN public.plan_versions p USING(plan,version)
+  WHERE c.workspace_id = nullif(current_setting('echo.workspace_id',true),'')::uuid
+    AND public.actor_role() IS NOT NULL
+    AND c.started_at<=statement_timestamp() AND c.ends_at>statement_timestamp()
+$;
+REVOKE ALL ON FUNCTION public.active_limits() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.active_limits() TO echo_identity;
+
+-- Serialize even direct inserts. GENERATED ends_at is not available on NEW until AFTER INSERT.
+CREATE FUNCTION public.check_fake_period() RETURNS trigger
+LANGUAGE plpgsql SET search_path=pg_catalog AS $
+BEGIN
+    PERFORM pg_advisory_xact_lock(hashtextextended(NEW.workspace_id::text,0));
+    IF EXISTS (SELECT FROM public.fake_checkouts c WHERE c.workspace_id=NEW.workspace_id
+      AND c.started_at < ((NEW.started_at AT TIME ZONE 'UTC') + interval '1 month') AT TIME ZONE 'UTC'
+      AND c.ends_at > NEW.started_at) THEN
+        RAISE EXCEPTION 'Overlapping monthly checkout' USING ERRCODE='23P01';
+    END IF;
+    RETURN NEW;
+END $;
+CREATE TRIGGER guard_checkout_period BEFORE INSERT ON public.fake_checkouts
+FOR EACH ROW EXECUTE FUNCTION public.check_fake_period();
+
+-- Invitation acceptance runs inside the existing security definer function.
 CREATE FUNCTION public.member_capacity(target uuid) RETURNS integer
 LANGUAGE sql STABLE SECURITY INVOKER SET search_path=pg_catalog AS $$
   SELECT coalesce((SELECT p.members FROM public.fake_checkouts c
@@ -57,7 +83,7 @@ LANGUAGE sql STABLE SECURITY INVOKER SET search_path=pg_catalog AS $$
     ORDER BY c.ends_at DESC LIMIT 1),1)
 $$;
 REVOKE ALL ON FUNCTION public.member_capacity(uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.member_capacity(uuid) TO echo_identity;
+
 CREATE OR REPLACE FUNCTION public.accept_invitation(token_digest text) RETURNS integer
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
 DECLARE

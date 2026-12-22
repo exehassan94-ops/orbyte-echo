@@ -182,6 +182,26 @@ export async function exerciseWorkspaces(db, env) {
     );
     assert.equal((await send(admin, 'GET', '/' + b.id + '/members')).members.length, 2);
     await assert.rejects(db.query('DELETE FROM fake_checkouts'), /immutable/);
+    await db.query('BEGIN; SET LOCAL ROLE echo_identity');
+    await db.query(
+      "SELECT set_config('echo.user_id',$1,true),set_config('echo.workspace_id',$2,true)",
+      [retained.id, b.id],
+    );
+    assert.equal((await db.query('SELECT * FROM fake_checkouts')).rowCount, 0);
+    assert.deepEqual((await db.query('SELECT * FROM public.active_limits()')).rows, [
+      { members: 1, advanced: false },
+    ]);
+    await db.query("SELECT set_config('echo.workspace_id',$1,true)", [a.id]);
+    assert.equal((await db.query('SELECT * FROM public.active_limits()')).rowCount, 0);
+    await db.query("SELECT set_config('echo.user_id',$1,true)", [owner.id]);
+    await assert.rejects(
+      db.query(
+        "INSERT INTO fake_checkouts(workspace_id,request_id,plan,version) VALUES($1,$2,'Premium',1)",
+        [a.id, randomUUID()],
+      ),
+      { code: '23P01' },
+    );
+    await db.query('ROLLBACK');
     await invite(owner, owner, 'manager', 409);
     await invite(owner, { email: 'offline@example.org' }, 'manager', 503);
     assert.equal((await db.query('SELECT * FROM invitations')).rowCount, 0);

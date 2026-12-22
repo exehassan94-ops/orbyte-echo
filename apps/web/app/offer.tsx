@@ -37,7 +37,7 @@ const questions = [
   ],
   [
     'Can I cancel my subscription?',
-    'There is no active subscription to cancel in this preview. Cancellation, refund and service closure terms will be published before checkout opens.',
+    'Simulations end after one month with no charge. Cancellation, refund and service closure terms will be published before checkout opens.',
   ],
   [
     'Where do leads come from?',
@@ -66,7 +66,7 @@ export default function Offer({ standalone = false }: { standalone?: boolean }) 
           </div>
           <p>
             Compare proposed limits for one workspace. Both plans renew monthly. Checkout is closed
-            during the preview.
+            for real payments. Workspace owners can simulate a month under Subscription.
           </p>
         </div>
         <table aria-label="Proposed monthly plan comparison">
