@@ -164,3 +164,54 @@ test('permission is exact, time bounded and overridden by withdrawal and opt-out
   ])
     assert.equal(check(110, patch), false);
 });
+
+test('voice windows use workspace time and cannot revive expiring evidence', async () => {
+  const { exclusions } = await import('../apps/api/dist/policy.js');
+  const { permissionActive } = await import('../apps/api/dist/consent.js');
+  const target = {
+    leadId: 'L',
+    recipient: 'synthetic',
+    channel: 'voice',
+    scope: 'demo',
+    purpose: 'sales',
+  };
+  const evidence = {
+    ...target,
+    withdrawn: false,
+    grantedAt: new Date('2030-01-01T00:00:00Z'),
+    expiresAt: new Date('2030-01-01T12:30:00Z'),
+  };
+  function check(at, patch = {}) {
+    const now = new Date('2030-01-01T' + at + 'Z');
+    return exclusions({
+      now,
+      active: permissionActive(target, evidence, false, now),
+      evidence,
+      recipient: target.recipient,
+      channel: 'voice',
+      timezone: 'Asia/Kolkata',
+      start: '10:00',
+      end: '18:00',
+      suppressed: false,
+      review: false,
+      ...patch,
+    });
+  }
+  assert.deepEqual(check('04:29:59'), ['outside-window', 'delivery-disabled']);
+  assert.deepEqual(check('04:30:00'), ['delivery-disabled']);
+  assert.deepEqual(check('12:29:59'), ['delivery-disabled']);
+  assert.deepEqual(check('12:30:00'), ['expired', 'outside-window', 'delivery-disabled']);
+  assert.deepEqual(check('03:00:00', { channel: 'email' }), ['delivery-disabled']);
+  assert.deepEqual(check('05:00:00', { review: true, suppressed: true, active: false }), [
+    'suppressed',
+    'manual-review',
+    'delivery-disabled',
+  ]);
+  assert.equal(check('05:00:00', { active: false, evidence: undefined })[0], 'missing-evidence');
+  assert.equal(check('05:00:00', { active: false, recipient: null })[0], 'missing-recipient');
+  assert.equal(check('05:00:00', { active: false })[0], 'evidence-mismatch');
+  assert.equal(
+    check('05:00:00', { active: false, evidence: { ...evidence, withdrawn: true } })[0],
+    'withdrawn',
+  );
+});

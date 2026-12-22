@@ -133,4 +133,10 @@ export const workspaces = {
   suppress(bearer: string, id: string, body: { leadId: string }, signal: AbortSignal) {
     return requestWorkspace("POST", "/api/v1/workspaces/" + uuid(id) + "/suppressions", bearer, signal, "Accepted", body);
   },
+  reviewLead(bearer: string, id: string, body: { leadId: string; review: "verify-source" | "verify-recipient" | "resolved"; version: string }, signal: AbortSignal) {
+    return requestWorkspace("POST", "/api/v1/workspaces/" + uuid(id) + "/eligibility/reviews", bearer, signal, "Accepted", body);
+  },
+  policyHistory(bearer: string, id: string, leadId: string, before: string | null, signal: AbortSignal) {
+    return requestWorkspace("GET", "/api/v1/workspaces/" + uuid(id) + "/leads/" + uuid(leadId) + "/policy-history" + (before === null ? "" : "?before=" + uuid(before)), bearer, signal, "PolicyHistory");
+  },
 };

@@ -114,6 +114,10 @@ test('workspace HTTP contract rejects untrusted fields, missing credentials and 
     expiresAt: '2030-02-01T00:00:00.000Z',
   };
   await postPolicy('eligibility/preview', context);
+  await postPolicy('eligibility/reviews', { leadId: id, review: 'verify-source', version: '' });
+  await postPolicy('eligibility/reviews', { leadId: id, review: 'allow', version: '' }, 400);
+  await postPolicy('eligibility/reviews', { leadId: id, review: 'resolved', version: 'bad' }, 400);
+  await send('GET', '/' + id + '/leads/' + id + '/policy-history', undefined, 200);
   await postPolicy('consents', evidence);
   for (const patch of [
     { channel: 'sms' },

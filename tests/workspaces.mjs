@@ -344,6 +344,49 @@ export async function exerciseWorkspaces(db, env) {
       assert.equal(allowed.expiresAt, evidence.expiresAt);
       assert.equal(allowed.suppressed, false);
       assert.ok(allowed.consentId);
+      assert.equal(allowed.start, '10:00');
+      assert.equal(allowed.end, '18:00');
+      assert.ok(allowed.reasons.includes('delivery-disabled'));
+      const review = { ...target, review: 'verify-source', version: '' };
+      const auditPath = '/leads/' + target.leadId + '/policy-history';
+      const audit = (actor = owner, space = a, status = 200, suffix = '') =>
+        send(actor, 'GET', '/' + space.id + auditPath + suffix, undefined, status);
+      await audit(active, a, 403);
+      await audit(admin, b, 409);
+      await policy('eligibility/reviews', review, 403, active);
+      await policy('eligibility/reviews', review, 409, admin, b);
+      await policy('eligibility/reviews', { ...review, review: 'resolved' }, 409);
+      const raceReviews = await Promise.all([
+        policy('eligibility/reviews', review, 0),
+        policy('eligibility/reviews', review, 0),
+      ]);
+      assert.deepEqual(raceReviews.sort(), [200, 409]);
+      const held = await previewPolicy();
+      assert.equal(held.review, 'verify-source');
+      assert.equal(held.permissionActive, true);
+      assert.ok(held.reasons.includes('manual-review'));
+      assert.ok((await previewPolicy({ channel: 'email' })).reasons.includes('manual-review'));
+      await policy('eligibility/reviews', {
+        ...review,
+        review: 'resolved',
+        version: held.reviewVersion,
+      });
+      await policy('eligibility/reviews', review, 409);
+      const resolved = await previewPolicy();
+      assert.equal(resolved.review, '');
+      assert.equal(resolved.contactAllowed, false);
+      assert.ok(!resolved.reasons.includes('manual-review'));
+      const historyPage = await audit();
+      assert.ok(
+        historyPage.events.some((e) => e.kind === 'granted' && e.reference === evidence.reference),
+      );
+      assert.ok(historyPage.events.some((e) => e.kind === 'resolved' && e.actorId === owner.id));
+      assert.ok(
+        historyPage.events.some((e) => e.kind === 'preview' && e.reasons.includes('manual-review')),
+      );
+      assert.equal(JSON.stringify(historyPage).includes('+919876543210'), false);
+      const olderAudit = await audit(owner, a, 200, '?before=' + historyPage.events[0].cursor);
+      assert.deepEqual(olderAudit.events[0], historyPage.events[1]);
       for (const patch of [{ channel: 'email' }, { scope: 'quote' }, { purpose: 'follow-up' }])
         assert.equal((await previewPolicy(patch)).permissionActive, false);
       await grant({ reference: 'conflicting-ref' }, 409);
@@ -371,6 +414,12 @@ export async function exerciseWorkspaces(db, env) {
       assert.equal((await upload('commit')).imported, 0);
       const blocked = await previewPolicy({ channel: 'email' });
       assert.equal(blocked.suppressed, true);
+      assert.ok(blocked.reasons.includes('suppressed'));
+      const logs = (await audit()).events;
+      assert.ok(logs.some((e) => e.kind === 'withdrawn'));
+      assert.ok(logs.some((e) => e.kind === 'suppressed'));
+      assert.ok(logs.some((e) => e.reasons.includes('withdrawn')));
+
       assert.equal(blocked.permissionActive, false);
       await grant({ scope: 'quote', reference: 'example-003' }, 409);
       const stored = (
@@ -434,6 +483,7 @@ export async function exerciseWorkspaces(db, env) {
           'consents',
           'withdrawals',
           'suppressions',
+          'policy_decisions',
         ])
           assert.equal(
             (await db.query('SELECT FROM ' + table + ' WHERE workspace_id=$1', [a.id])).rowCount,

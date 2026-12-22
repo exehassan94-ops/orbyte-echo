@@ -150,3 +150,7 @@ Under `/api/v1/workspaces/{id}/leads`, GET lists 25 newest contacts with eligibl
 ## M05.2 · Contact permissions
 
 Privileged owners and administrators POST under `/api/v1/workspaces/{id}`. Use `/eligibility/preview` with leadId, channel, purpose and scope. The permissionActive field only describes matching evidence. contactAllowed is always false. POST `/consents` adds source, reference, grantedAt and expiresAt to that request. Use UTC ISO timestamps including milliseconds. The server derives the actual recipient. POST `/consents/withdrawals` with leadId and consentId, or `/suppressions` with leadId for all channels. These writes are idempotent and available even if CRM access expires. Unknown targets and conflicts return 409.
+
+## M05.3 · Contact policy
+
+The eligibility preview now returns reasons, daily start and end (HH:mm in timezone), review and reviewVersion. POST `/api/v1/workspaces/{id}/eligibility/reviews` with leadId, review (verify-source, verify-recipient or resolved) and version from that preview. Empty version is valid only before the first review. Stale or invalid transitions return 409. GET `/api/v1/workspaces/{id}/leads/{leadId}/policy-history` returns 25 newest events. Use the last cursor as before for older pages. Requires the same privileged active CRM access as previews.

@@ -1,3 +1,4 @@
+import { PolicyPanel } from './policy-panel';
 import { useState } from 'react';
 import { workspaces } from '@orbyte-echo/contracts';
 type Match = Parameters<typeof workspaces.eligibility>[2];
@@ -95,6 +96,19 @@ export function Permissions({ id, bearer, lead, busy, run }: Props) {
                 preview.timezone
               : 'No active permission on file.'}
         </p>
+      )}
+
+      {preview && (
+        <PolicyPanel
+          key={preview.reviewVersion}
+          id={id}
+          bearer={bearer}
+          leadId={lead.id}
+          preview={preview}
+          voice={match.channel === 'voice'}
+          run={run}
+          refresh={async (signal) => show(await workspaces.eligibility(bearer, id, match, signal))}
+        />
       )}
       {preview?.permissionActive && (
         <button className="secondary" onClick={() => check('withdraw')}>

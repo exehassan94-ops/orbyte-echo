@@ -147,8 +147,74 @@ function timeline(v: unknown) {
     )
   );
 }
+
+const reasons = [
+  'suppressed',
+  'missing-recipient',
+  'missing-evidence',
+  'withdrawn',
+  'expired',
+  'evidence-mismatch',
+  'manual-review',
+  'outside-window',
+  'delivery-disabled',
+] as const;
+const kinds = [
+  'preview',
+  'granted',
+  'withdrawn',
+  'suppressed',
+  'verify-source',
+  'verify-recipient',
+  'resolved',
+] as const;
+type Reasons = (typeof reasons)[number][];
+type PolicyEvent = {
+  cursor: string;
+  kind: (typeof kinds)[number];
+  at: string;
+  actorId: string;
+  channel: string;
+  purpose: string;
+  scope: string;
+  reasons: Reasons;
+  source: string | null;
+  reference: string | null;
+  grantedAt: string | null;
+  expiresAt: string | null;
+  timezone: string;
+  start: string;
+  end: string;
+};
+function validReasons(v: unknown) {
+  return Array.isArray(v) && v.every((r) => reasons.includes(r));
+}
+function policyEvent(e: unknown) {
+  return (
+    closed(e, 15) &&
+    isUuid(e.cursor) &&
+    kinds.some((k) => k === e.kind) &&
+    iso(e.at) &&
+    isUuid(e.actorId) &&
+    validReasons(e.reasons) &&
+    [e.channel, e.purpose, e.scope, e.timezone, e.start, e.end].every(
+      (v) => typeof v === 'string',
+    ) &&
+    [e.source, e.reference].every((v) => v === null || typeof v === 'string') &&
+    [e.grantedAt, e.expiresAt].every((v) => v === null || iso(v))
+  );
+}
+function validTime(t: unknown) {
+  return typeof t === 'string' && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(t);
+}
 type Results = {
+  PolicyHistory: { events: PolicyEvent[]; hasMore: boolean };
   Eligibility: {
+    start: string;
+    end: string;
+    reasons: Reasons;
+    review: string;
+    reviewVersion: string;
     permissionActive: boolean;
     contactAllowed: false;
     suppressed: boolean;
@@ -333,8 +399,21 @@ function validWallet(v: unknown) {
   );
 }
 const validate = {
+  PolicyHistory: (v: unknown) =>
+    closed(v, 2) &&
+    typeof v.hasMore === 'boolean' &&
+    Array.isArray(v.events) &&
+    v.events.length <= 25 &&
+    v.events.every(policyEvent),
   Eligibility: (v: unknown) =>
-    closed(v, 6) &&
+    closed(v, 11) &&
+    validTime(v.start) &&
+    validTime(v.end) &&
+    validReasons(v.reasons) &&
+    Array.isArray(v.reasons) &&
+    v.reasons.includes('delivery-disabled') &&
+    (v.review === '' || v.review === 'verify-source' || v.review === 'verify-recipient') &&
+    ((v.reviewVersion === '' && v.review === '') || isUuid(v.reviewVersion)) &&
     v.contactAllowed === false &&
     typeof v.suppressed === 'boolean' &&
     typeof v.timezone === 'string' &&

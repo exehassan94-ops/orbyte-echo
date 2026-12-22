@@ -13,6 +13,8 @@ import {
   HttpException,
 } from '@nestjs/common';
 type Operation =
+  | 'policyHistory'
+  | 'reviewLead'
   | 'eligibility'
   | 'grantConsent'
   | 'withdrawConsent'
@@ -46,6 +48,7 @@ type Operation =
   | 'remove'
   | 'changeRole';
 export type Command = {
+  review?: string;
   channel?: string;
   purpose?: string;
   scope?: string;
@@ -98,6 +101,8 @@ type Request = {
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const matchFields = ['leadId', 'channel', 'purpose', 'scope'];
 const fields = {
+  policyHistory: [],
+  reviewLead: ['leadId', 'review', 'version'],
   eligibility: matchFields,
   grantConsent: [...matchFields, 'source', 'reference', 'grantedAt', 'expiresAt'],
   withdrawConsent: ['leadId', 'consentId'],
@@ -144,7 +149,7 @@ function parse(op: Operation, req: Request): Command {
   if (op !== 'search' && Object.keys(req.query).length) {
     const value = req.query.before;
     if (
-      (op !== 'walletEntries' && op !== 'leads') ||
+      (op !== 'walletEntries' && op !== 'policyHistory' && op !== 'leads') ||
       Object.keys(req.query).length !== 1 ||
       typeof value !== 'string' ||
       !uuid.test(value)
@@ -200,6 +205,8 @@ function parse(op: Operation, req: Request): Command {
     if ((field === 'leadId' || field === 'consentId') && !uuid.test(value)) reject(400);
     if (field === 'channel' && !['voice', 'email'].includes(value)) reject(400);
     if (field === 'purpose' && !['sales', 'follow-up'].includes(value)) reject(400);
+    if (field === 'review' && !['verify-source', 'verify-recipient', 'resolved'].includes(value))
+      reject(400);
     if (field === 'scope' && !['demo', 'quote'].includes(value)) reject(400);
     if (field === 'source' && !['signed-form', 'verified-opt-in'].includes(value)) reject(400);
     if (field === 'reference' && !/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,95}$/.test(value)) reject(400);
@@ -236,6 +243,7 @@ function parse(op: Operation, req: Request): Command {
     reference: data.reference ?? '',
     grantedAt: data.grantedAt ?? '',
     expiresAt: data.expiresAt ?? '',
+    review: data.review ?? '',
     consentId: data.consentId ?? '',
     csv: data.csv ?? '',
     mode: data.mode ?? '',
@@ -286,6 +294,17 @@ export class WorkspaceController {
     return typeof result === 'number' ? reject(result) : result;
   }
 
+  @Get(':id/leads/:leadId/policy-history')
+  @Header('Cache-Control', 'no-store')
+  policyHistory(@Req() req: Request) {
+    return this.dispatch('policyHistory', req);
+  }
+  @Post(':id/eligibility/reviews')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  reviewLead(@Req() req: Request) {
+    return this.dispatch('reviewLead', req);
+  }
   @Post(':id/eligibility/preview')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')

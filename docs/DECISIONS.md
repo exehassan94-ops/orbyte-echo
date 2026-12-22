@@ -105,3 +105,7 @@ Privileged owners and administrators on an active plan manage CRM. Sales and man
 ## M05.2 · Contact permissions
 
 M05.2 supports voice and email for sales or follow-up about a demo or quote. Evidence references are unique per workspace. Owners or administrators attest to a signed form or verified opt-in. We do not independently verify external documents. Reject public listings, future grants, overlapping grants and reused references. Only the latest exact match applies from the grant instant up to but excluding expiry. A new grant after withdrawal requires newer evidence. An all-channel opt-out permanently overrides grants for this workspace lead. Changes share the workspace transaction lock. Delivery stays disabled. No live communication, queue or automated permission collection exists.
+
+## M05.3 · Contact policy
+
+Daily 10:00 inclusive to 18:00 exclusive in workspace time is a configurable database default for simulation only. It is neither a legal determination nor a recipient preference. Email has no voice window. Unknown or mismatched evidence, expiry, withdrawal, opt-out and pending manual review block contact. Review holds cover the whole lead. Privileged owners or administrators can resolve a hold without modifying consent. Every preview retains the delivery-disabled exclusion. No outbound integration is active.

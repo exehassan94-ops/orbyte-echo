@@ -1,3 +1,4 @@
+import { history, reviewLead, currentReview, recordDecision, exclusions } from './policy.js';
 import type { PoolClient } from 'pg';
 import type { Command } from './workspace-http.js';
 
@@ -68,13 +69,18 @@ export async function permissions(db: PoolClient, c: Command, actor: string) {
   const params = [id, leadId, channel, purpose, scope];
   const { rows } = await db.query(
     `SELECT l.id AS "leadId",CASE WHEN $3='voice' THEN l.phone ELSE l.email END AS recipient,
- w.timezone,statement_timestamp() AS instant,
+ w.timezone,to_char(w.call_start,'HH24:MI') AS start,to_char(w.call_end,'HH24:MI') AS "end",statement_timestamp() AS instant,
  EXISTS(SELECT FROM suppressions s WHERE s.workspace_id=l.workspace_id AND s.lead_id=l.id) AS suppressed
  FROM leads l JOIN workspaces w ON w.id=l.workspace_id WHERE l.workspace_id=$1 AND l.id=$2`,
     params.slice(0, 3),
   );
   if (!rows.length) return 409;
   const { recipient, timezone, instant, suppressed } = rows[0];
+
+  const { start, end } = rows[0];
+  const window = { start, end, timezone };
+  if (c.op === 'policyHistory') return history(db, c, timezone);
+  if (c.op === 'reviewLead') return reviewLead(db, c, actor, window);
   const evidence = (
     await db.query<Evidence>(
       `SELECT c.id,c.lead_id AS "leadId",c.recipient,c.channel,c.purpose,c.scope,c.source,c.reference,
@@ -91,8 +97,24 @@ export async function permissions(db: PoolClient, c: Command, actor: string) {
     suppressed,
     instant,
   );
-  if (c.op === 'eligibility')
+  if (c.op === 'eligibility') {
+    const state = await currentReview(db, c);
+    const reasons = exclusions({
+      ...window,
+      now: instant,
+      active,
+      recipient,
+      channel: channel!,
+      evidence,
+      suppressed,
+      review: !!state.review,
+    });
+    await recordDecision(db, c, actor, window, reasons, evidence?.id);
     return {
+      ...state,
+      start,
+      end,
+      reasons,
       permissionActive: active,
       contactAllowed: false,
       suppressed,
@@ -100,6 +122,7 @@ export async function permissions(db: PoolClient, c: Command, actor: string) {
       expiresAt: active ? evidence!.expiresAt : null,
       timezone,
     };
+  }
   const granted = new Date(c.grantedAt!),
     expires = new Date(c.expiresAt!);
   if (!recipient || suppressed || granted > instant || expires <= instant) return 409;
