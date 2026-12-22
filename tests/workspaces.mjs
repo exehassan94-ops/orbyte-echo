@@ -123,8 +123,8 @@ export async function exerciseWorkspaces(db, env) {
       plans,
     );
     // Roll back a failed simulated payment, then retry with exactly the same key.
-    await db.query(`CREATE FUNCTION public.fail_test_payment() RETURNS trigger LANGUAGE plpgsql AS $
-      BEGIN RAISE EXCEPTION 'simulated decline'; END $;
+    await db.query(`CREATE FUNCTION public.fail_test_payment() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN RAISE EXCEPTION 'simulated decline'; END $$;
       CREATE TRIGGER fail_test_payment AFTER INSERT ON fake_checkouts FOR EACH ROW EXECUTE FUNCTION public.fail_test_payment()`);
     try {
       await checkout(owner, a, premium, 503);

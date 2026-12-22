@@ -9,7 +9,7 @@ const receipt = `SELECT plan,version,amount_paise AS "amountPaise",'month' AS in
 export async function billing(db: PoolClient, command: Command, owner: boolean) {
   const { id, plan, requestId, feature, op } = command;
   if (op === 'entitlement') {
-    const current = await db.query(`SELECT advanced FROM public.active_limits()`, [id]);
+    const current = await db.query(`SELECT advanced FROM public.active_limits()`);
     return canUse(current.rows[0], feature) ? { status: 'ok' } : 403;
   }
   if (!owner) return 403;
