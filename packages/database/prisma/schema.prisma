@@ -4,6 +4,9 @@ datasource db {
 }
 
 model Workspace {
+ controls WalletControl?
+ packs PackInvoice[]
+ reviews WalletReview[]
   creditBuckets    CreditBucket[]
   walletOperations WalletOperation[]
   sandboxOrders    SandboxOrder[]
@@ -263,4 +266,36 @@ model LedgerEntry {
   @@id([workspaceId, requestId, bucketId])
   @@index([workspaceId, bucketId], map: "ledger_bucket")
   @@map("ledger_entries")
+}
+
+model WalletControl {
+ workspaceId String @id @map("workspace_id") @db.Uuid
+ limitPaise Int @default(10000) @map("limit_paise")
+ threshold Int @default(2)
+ version String? @db.Uuid
+ alerted Boolean @default(false)
+ workspace Workspace @relation(fields:[workspaceId],references:[id],onDelete:NoAction,onUpdate:NoAction)
+ @@map("wallet_controls")
+}
+model PackInvoice {
+ workspaceId String @map("workspace_id") @db.Uuid
+ requestId String @map("request_id") @db.Uuid
+ invoiceId String @default(dbgenerated("gen_random_uuid()")) @map("invoice_id") @db.Uuid
+ actorId String @map("actor_id") @db.Uuid
+ amountPaise Int @default(1000) @map("amount_paise")
+ minutes Int @default(10)
+ createdAt DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+ workspace Workspace @relation(fields:[workspaceId],references:[id],onDelete:NoAction,onUpdate:NoAction)
+ @@id([workspaceId,requestId])
+ @@unique([workspaceId,invoiceId])
+ @@map("pack_invoices")
+}
+model WalletReview {
+ workspaceId String @map("workspace_id") @db.Uuid
+ sourceId String @map("source_id") @db.Uuid
+ reason String
+ openedAt DateTime @default(dbgenerated("clock_timestamp()")) @map("opened_at") @db.Timestamptz(6)
+ workspace Workspace @relation(fields:[workspaceId],references:[id],onDelete:NoAction,onUpdate:NoAction)
+ @@id([workspaceId,sourceId,reason])
+ @@map("wallet_reviews")
 }

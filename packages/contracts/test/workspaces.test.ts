@@ -296,3 +296,52 @@ test('sandbox limits external checkout destinations and rejects forged statuses'
   result = { members: 1, subscription: null, sandbox: 'invalid' };
   await assert.rejects(workspaces.subscription(bearer, id, signal));
 });
+
+test('wallet endpoints validate controls and immutable top-up invoices', async (t) => {
+  const receipt = {
+    invoiceId: id,
+    requestId: userId,
+    amountPaise: 1000,
+    minutes: 10,
+    createdAt: '2030-02-01T00:00:00.000Z',
+  };
+  const valid = {
+    available: 20,
+    held: 0,
+    spentPaise: 0,
+    reservedPaise: 0,
+    limitPaise: 10000,
+    threshold: 2,
+    version: '',
+    canBuy: true,
+    reviewCount: 0,
+    invoices: [receipt],
+  };
+  let result = valid;
+  t.mock.method(globalThis, 'fetch', async () => Response.json(result));
+  const read = () => workspaces.walletSummary(bearer, id, signal);
+  assert.deepEqual(await read(), valid);
+  assert.deepEqual(await workspaces.topUp(bearer, id, { requestId: userId }, signal), valid);
+  assert.deepEqual(
+    await workspaces.saveLimits(
+      bearer,
+      id,
+      { limitPaise: '0', threshold: '1', version: '' },
+      signal,
+    ),
+    valid,
+  );
+  for (const invalid of [
+    { available: -1 },
+    { held: 0.5 },
+    { canBuy: 1 },
+    { version: 'x' },
+    { invoices: null },
+    { invoices: [{ ...receipt, minutes: 99 }] },
+    { invoices: [{ ...receipt, amountPaise: 1 }] },
+    { extra: true },
+  ]) {
+    result = { ...valid, ...invalid };
+    await assert.rejects(read);
+  }
+});

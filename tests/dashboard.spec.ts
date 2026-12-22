@@ -61,6 +61,20 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
           },
         ],
       });
+
+    if (path.endsWith('/wallet'))
+      return send({
+        available: 2,
+        held: 0,
+        reservedPaise: 0,
+        spentPaise: 0,
+        limitPaise: 10000,
+        threshold: 2,
+        reviewCount: 0,
+        canBuy: true,
+        version: '',
+        invoices: [],
+      });
     if (path.endsWith('/subscription')) {
       expect(path).toContain(west.id);
       return send({ members: 1, subscription: simulated ? receipt : null });
@@ -146,7 +160,23 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
   await button('View invoices').click();
   await expect(page.getByText('Premium · paid')).toBeVisible();
   await button('Cancel renewal').click();
+
   await button('Keep plan').click();
+  await button('Open wallet').click();
+  await expect(page.getByText('2 minutes available')).toBeVisible();
+  await page.setViewportSize({ width: 375, height: 810 });
+  await button('Add 10 minutes').click();
+  await expect(button('Confirm test top-up')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await button('Go back').click();
+  await page.getByLabel(/Monthly limit/).focus();
+  await page.screenshot({ path: info.outputPath('public-wallet.png') });
+  const walletScan = await new AxeBuilder({ page }).include('.wallet').analyze();
+  expect(
+    walletScan.violations.filter((v) => ['critical', 'serious'].includes(v.impact ?? '')),
+  ).toEqual([]);
+  await button('Close wallet').click();
+  await page.setViewportSize({ width: 1280, height: 850 });
   await page.screenshot({ path: info.outputPath('public-subscription.png') });
   await page.keyboard.press('Control+k');
   await page.getByLabel('Search commands').fill('business');

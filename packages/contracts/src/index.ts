@@ -97,4 +97,13 @@ export const workspaces = {
   verifySandbox(bearer: string, id: string, signal: AbortSignal) {
     return requestWorkspace("POST", "/api/v1/workspaces/" + uuid(id) + "/sandbox/verify", bearer, signal, "Sandbox");
   },
+  walletSummary(bearer: string, id: string, signal: AbortSignal) {
+    return requestWorkspace("GET", "/api/v1/workspaces/" + uuid(id) + "/wallet", bearer, signal, "WalletSummary");
+  },
+  topUp(bearer: string, id: string, body: { requestId: string }, signal: AbortSignal) {
+    return requestWorkspace("POST", "/api/v1/workspaces/" + uuid(id) + "/wallet/top-ups", bearer, signal, "WalletSummary", body);
+  },
+  saveLimits(bearer: string, id: string, body: { limitPaise: string; threshold: string; version: string }, signal: AbortSignal) {
+    return requestWorkspace("PATCH", "/api/v1/workspaces/" + uuid(id) + "/wallet/limits", bearer, signal, "WalletSummary", body);
+  },
 };

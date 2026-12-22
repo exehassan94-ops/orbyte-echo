@@ -1,4 +1,4 @@
-import { exerciseWallet } from './wallet.mjs';
+import { exerciseWallet, exerciseControls } from './wallet.mjs';
 import { createRequire } from 'node:module';
 import { once } from 'node:events';
 import { URL } from 'node:url';
@@ -598,6 +598,18 @@ export async function exerciseWorkspaces(db, env) {
     await hook(paymentEvent(a, current.invoiceId, 'renewed', 59900), 409);
     assert.equal((await history(owner, a)).length, 1);
     await exerciseWallet(db, env, service, owner, admin, create, checkout, hook, paymentEvent);
+    await exerciseControls(
+      db,
+      env,
+      service,
+      owner,
+      admin,
+      create,
+      checkout,
+      send,
+      hook,
+      paymentEvent,
+    );
     await db.query('UPDATE auth_users SET mfa_secret=$1 WHERE id=$2', [randomBytes(20), admin.id]);
     await db.query('UPDATE auth_users SET privileged=true,mfa_secret=$1 WHERE id=$2', [
       randomBytes(20),

@@ -1,3 +1,4 @@
+import { withinLimit } from './costs.js';
 import type { PoolClient } from 'pg';
 type Key = { requestId: string };
 export type WalletAction =
@@ -76,6 +77,7 @@ export async function wallet(db: PoolClient, w: string, actor: string, a: Wallet
         'INSERT INTO ledger_entries(workspace_id,request_id,bucket_id,ordinal,held,consumed,adjustment) VALUES($1,$2,$3,$4,$5,$6,$7)',
         [w, key, e.id, index, e.held, e.consumed, e.adjustment],
       );
+    if (entries.length) await db.query('SELECT public.owner_wallet_alert()');
     return result;
   }
   if (a.kind === 'adjust') {
@@ -108,6 +110,7 @@ export async function wallet(db: PoolClient, w: string, actor: string, a: Wallet
       .rows[0];
     if (rate?.version !== a.version) return 409;
     const cost = price(a.durationMs, rate.unit_ms, rate.paise);
+    if (!(await withinLimit(db, w, cost.paise))) return 409;
     const funds = await db.query<Fund>(
       `SELECT id,available::int FROM wallet_balances WHERE workspace_id=$1 AND available>0
  ORDER BY expires_at NULLS LAST,created_at,id`,
