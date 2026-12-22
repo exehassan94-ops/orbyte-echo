@@ -188,7 +188,25 @@ export async function exerciseWorkspaces(db, env) {
       "SELECT set_config('echo.user_id',$1,true),set_config('echo.workspace_id',$2,true)",
       [retained.id, b.id],
     );
+
     assert.equal((await db.query('SELECT * FROM fake_checkouts')).rowCount, 0);
+    for (const table of [
+      'invoices',
+      'monthly_grants',
+      'billing_events',
+      'billing_terms',
+      'current_terms',
+    ]) {
+      assert.equal((await db.query('SELECT * FROM ' + table)).rowCount, 0);
+    }
+    assert.equal(
+      (
+        await db.query(
+          "SELECT has_function_privilege('public.apply_billing_event(uuid,uuid,uuid,text,integer)','execute') AS ok",
+        )
+      ).rows[0].ok,
+      false,
+    );
     assert.deepEqual((await db.query('SELECT * FROM public.active_limits()')).rows, [
       { members: 1, advanced: false },
     ]);
@@ -420,7 +438,12 @@ export async function exerciseWorkspaces(db, env) {
       const [prior] = await history(owner, w);
       assert.equal(prior.state, 'due');
       const success = paymentEvent(w, prior.invoiceId, 'renewed', price);
+
       await hook(success, 401, ' ');
+      await hook({ ...success, invoiceId: 'invalid' }, 400);
+      await hook({ ...success, unexpected: true }, 400);
+      await hook({ ...success, amountPaise: 0 }, 400);
+      await hook({ ...success, eventId: 'x'.repeat(2050) }, 400);
       await hook({ ...success, kind: 'other' }, 400);
       await hook({ ...success, workspaceId: b.id }, 409);
       await hook({ ...success, amountPaise: 1 }, 409);
@@ -433,6 +456,25 @@ export async function exerciseWorkspaces(db, env) {
         96 * 3600000,
       );
       await gate(owner, w, 'crm');
+
+      if (plan === 'Basic') {
+        await db.query(`CREATE FUNCTION public.fail_grant() RETURNS trigger LANGUAGE plpgsql AS $$
+ BEGIN RAISE EXCEPTION 'synthetic failure'; END $$;
+ CREATE TRIGGER fail_grant BEFORE INSERT ON monthly_grants FOR EACH ROW EXECUTE FUNCTION public.fail_grant()`);
+        try {
+          await hook(success, 503);
+        } finally {
+          await db.query(
+            'DROP TRIGGER fail_grant ON monthly_grants; DROP FUNCTION public.fail_grant()',
+          );
+        }
+        assert.equal((await history(owner, w)).length, 1);
+        assert.equal(
+          (await db.query('SELECT FROM billing_events WHERE event_id=$1', [success.eventId]))
+            .rowCount,
+          0,
+        );
+      }
       await Promise.all([
         hook(success),
         hook(success),
@@ -450,7 +492,12 @@ export async function exerciseWorkspaces(db, env) {
       await hook({ ...refund, eventId: randomUUID() });
       await gate(owner, w, 'crm', 403);
       assert.equal((await subscription(owner, w)).subscription, null);
+
       assert.equal((await history(owner, w))[0].state, 'refunded');
+      await hook(paymentEvent(w, list[0].invoiceId, 'renewed', price), 409);
+      await assert.rejects(db.query('DELETE FROM monthly_grants'), /immutable/);
+      await assert.rejects(db.query('DELETE FROM invoices'), /immutable/);
+      await assert.rejects(db.query('DELETE FROM billing_events'), /immutable/);
       assert.equal(
         (
           await db.query('SELECT count(*)::int AS n FROM monthly_grants WHERE workspace_id=$1', [

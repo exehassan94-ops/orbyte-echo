@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { randomUUID } from 'node:crypto';
+import { fakeWebhook } from '../dist/webhook.js';
+import { Buffer } from 'node:buffer';
+import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { listen } from '../dist/main.js';
 test('workspace HTTP contract rejects untrusted fields, missing credentials and invalid roles', async (t) => {
   const seen = [];
@@ -85,6 +87,11 @@ test('workspace HTTP contract rejects untrusted fields, missing credentials and 
     await send('POST', root + '/notifications', { action, through: '2147483647' }, 200);
   assert.equal(seen.at(-1).op, 'updateNotifications');
   await send('GET', '', undefined, 401, 'bad');
+
+  await send('GET', '/' + id + '/invoices', undefined, 200);
+  await send('POST', '/' + id + '/cancel', { invoiceId: 'wrong' }, 400);
+  await send('POST', '/' + id + '/cancel', { invoiceId: id }, 200);
+  assert.equal(seen.at(-1).requestId, id);
   await send('GET', '', undefined, 200);
   const route = '/' + id + '/members/';
   for (const query of ['', '?role=unknown', '?role=sales&role=owner', '?role=sales&workspace=bad'])
@@ -126,4 +133,73 @@ test('fake webhook fails closed without a key', async (t) => {
     body: '{}',
   });
   assert.equal(response.status, 401);
+});
+
+test('signed callbacks bind the exact wire bytes and never dispatch invalid or live requests', async (t) => {
+  const key = randomBytes(32).toString('hex');
+  const env = {
+    ORBYTE_ECHO_FAKE_WEBHOOK_SECRET: key,
+    ORBYTE_ECHO_PROVIDER_MODE: 'fake',
+    ORBYTE_ECHO_APP_ENV: 'test',
+    ORBYTE_ECHO_LIVE_PAYMENTS_ENABLED: 'false',
+  };
+  const payload = {
+    workspaceId: randomUUID(),
+    invoiceId: randomUUID(),
+    eventId: randomUUID(),
+    kind: 'renewed',
+    amountPaise: 39900,
+  };
+  const raw = JSON.stringify(payload, null, 2);
+  const sign = (body) => createHmac('sha256', key).update(body).digest('hex');
+  const calls = [];
+  const pool = {
+    query: async (_, params) => {
+      calls.push(params);
+      if (calls.length > 2) throw Error('private');
+      return { rows: [{ ok: calls.length === 1 }] };
+    },
+  };
+  for (const invalid of [
+    { ORBYTE_ECHO_FAKE_WEBHOOK_SECRET: '' },
+    { ORBYTE_ECHO_FAKE_WEBHOOK_SECRET: 'short' },
+    { ORBYTE_ECHO_PROVIDER_MODE: 'other' },
+    { ORBYTE_ECHO_APP_ENV: 'production' },
+    { ORBYTE_ECHO_LIVE_PAYMENTS_ENABLED: 'true' },
+  ])
+    assert.equal(await fakeWebhook(pool, { ...env, ...invalid })(Buffer.from(raw), sign(raw)), 401);
+  const handler = async () => 401;
+  handler.webhook = fakeWebhook(pool, env);
+  const app = await listen(0, undefined, undefined, handler);
+  t.after(() => app.close());
+  const url = (await app.getUrl()) + '/api/v1/webhooks/fake';
+  const post = async (body, expected, signature = sign(body)) => {
+    const res = await globalThis.fetch(url, {
+      method: 'POST',
+      body,
+      headers: { 'content-type': 'application/json', 'x-echo-signature': signature },
+    });
+    assert.equal(res.status, expected);
+    assert.deepEqual(await res.json(), { status: expected === 200 ? 'ok' : 'error' });
+  };
+  await post(raw, 401, 'bad');
+  await post(raw + ' ', 401, sign(raw));
+  await post('{}', 400);
+  await post(JSON.stringify({ pad: 'x'.repeat(2049) }), 400);
+  for (const bad of [
+    { invoiceId: 'x' },
+    { kind: 1 },
+    { kind: 'unknown' },
+    { amountPaise: 'x' },
+    { amountPaise: -1 },
+    { amountPaise: 0.1 },
+    { amountPaise: 2147483648 },
+  ]) {
+    await post(JSON.stringify({ ...payload, ...bad }), 400);
+  }
+  assert.equal(calls.length, 0);
+  await post(raw, 200);
+  assert.deepEqual(calls, [Object.values(payload)]);
+  await post(raw, 409);
+  await post(raw, 503);
 });

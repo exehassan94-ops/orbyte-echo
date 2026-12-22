@@ -198,7 +198,13 @@ test('isolated migration, recovery, private storage, Redis fault and replay', as
     upgrade(migration('202612210004_isolation'));
     upgrade(migration('202612220001_dashboard'));
     upgrade(migration('202612220002_checkout'));
+
+    upgrade(
+      "INSERT INTO fake_checkouts(workspace_id,request_id,plan,version) SELECT id,gen_random_uuid(),'Basic',1 FROM workspaces",
+    );
     upgrade(migration('202612220003_lifecycle'));
+    assert.equal(upgrade('SELECT count(*) FROM invoices'), '1');
+    assert.equal(upgrade('SELECT minutes FROM monthly_grants'), '10');
     assert.equal(upgrade('SELECT count(*) FROM plan_versions'), '2');
     assert.equal(upgrade('SELECT count(*) FROM workspace_profiles'), '0');
     assert.equal(upgrade('SELECT count(*) FROM workspaces'), '1');

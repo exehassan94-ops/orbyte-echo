@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-M00 approved including the M00.2 shell. M00.1–M00.3 passed locally. M00.4 passed hosted verification. M01 approved. M01.1 verified on draft PR #2. M01.2 verified on [draft PR #3](https://github.com/exehassan94-ops/orbyte-echo/pull/3). M01.3 verified on [draft PR #4](https://github.com/exehassan94-ops/orbyte-echo/pull/4). M01 complete on the review branch. M02.1 verified on [draft PR #5](https://github.com/exehassan94-ops/orbyte-echo/pull/5). M02.2 reviewed on [draft PR #6](https://github.com/exehassan94-ops/orbyte-echo/pull/6). M02.3 on [draft PR #7](https://github.com/exehassan94-ops/orbyte-echo/pull/7). M03.1 approved on [draft PR #8](https://github.com/exehassan94-ops/orbyte-echo/pull/8). See the verification record below. [Specification](../README.md) · [Instructions](../AGENTS.md) · [Architecture](ARCHITECTURE.md) · [Testing](TESTING.md) · [Decisions](DECISIONS.md)
+M00 approved including the M00.2 shell. M00.1–M00.3 passed locally. M00.4 passed hosted verification. M01 approved. M01.1 verified on draft PR #2. M01.2 verified on [draft PR #3](https://github.com/exehassan94-ops/orbyte-echo/pull/3). M01.3 verified on [draft PR #4](https://github.com/exehassan94-ops/orbyte-echo/pull/4). M01 complete on the review branch. M02.1 verified on [draft PR #5](https://github.com/exehassan94-ops/orbyte-echo/pull/5). M02.2 reviewed on [draft PR #6](https://github.com/exehassan94-ops/orbyte-echo/pull/6). M02.3 on [draft PR #7](https://github.com/exehassan94-ops/orbyte-echo/pull/7). M03.1 verified on [draft PR #8](https://github.com/exehassan94-ops/orbyte-echo/pull/8). M03.2 approved on [draft PR #9](https://github.com/exehassan94-ops/orbyte-echo/pull/9). See the verification record below. [Specification](../README.md) · [Instructions](../AGENTS.md) · [Architecture](ARCHITECTURE.md) · [Testing](TESTING.md) · [Decisions](DECISIONS.md)
 
 Status key — [ ] Pending, [~] In progress, [x] Completed and verified, [!] Blocked, [F] Failed testing.
 
@@ -139,4 +139,8 @@ Documentation only. Initial presence check rejected the missing governance files
 
 - [x] Immutable monthly plans, simulated owner checkout, replay protection, feature checks and seat enforcement. The receipt uses the purchased plan version for seat capacity. Other resource quotas remain policy checks until their respective features exist.
 - [x] [Hosted verification](https://github.com/exehassan94-ops/orbyte-echo/actions/runs/51035979740) passed all ten gates after suite registration and formatting corrections. 107 unit, 4 integration, 26 contract, 21 browser and 12 critical tests passed. Web coverage reached 98.92% lines and 92.10% branches. GitGuardian passed. Local migration applied, API ready (200), anonymous subscription request denied (401).
-- [ ] M03.2 awaits approval. No live payments.
+
+### M03.2 · Signed simulated billing
+
+- [~] Renewal, failure, grace, cancellation, refund, immutable invoice and allowance records. Independent review caught a cancellation gap before the failure event. Added a due-state regression. See PR #9 for integrated verification.
+- [ ] M03.3 requires approval. Razorpay and all live payments remain disabled.
