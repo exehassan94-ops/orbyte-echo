@@ -268,3 +268,31 @@ test('checkout and quota contracts reject malformed receipts', async (t) => {
   result = { members: 1, subscription: null };
   assert.deepEqual(await workspaces.subscription(bearer, id, signal), result);
 });
+
+test('sandbox limits external checkout destinations and rejects forged statuses', async (t) => {
+  let result: unknown = { status: 'pending', url: 'https://rzp.io/i/Synthetic' };
+  t.mock.method(globalThis, 'fetch', async () => Response.json(result));
+  assert.deepEqual(
+    await workspaces.startSandbox(
+      bearer,
+      id,
+      { requestId: id, plan: 'Basic', interval: 'month' },
+      signal,
+    ),
+    result,
+  );
+  const verify = () => workspaces.verifySandbox(bearer, id, signal);
+  for (const status of ['pending', 'failed', 'verified']) {
+    result = { status };
+    assert.deepEqual(await verify(), result);
+  }
+  for (result of [
+    { status: 'success' },
+    { status: 'pending', url: 'https://rzp.io.evil.invalid/x' },
+    { status: 'verified', url: 'https://rzp.io/i/x' },
+    null,
+  ])
+    await assert.rejects(verify);
+  result = { members: 1, subscription: null, sandbox: 'invalid' };
+  await assert.rejects(workspaces.subscription(bearer, id, signal));
+});

@@ -6,7 +6,7 @@ const columns = ` plan,version,members AS "memberLimit",amount_paise AS "amountP
 const receipt = `SELECT ${columns} FROM public.billing_terms
  WHERE workspace_id=$1`;
 // The caller holds the workspace transaction lock and has verified current membership.
-export async function billing(db: PoolClient, command: Command, owner: boolean) {
+export async function billing(db: PoolClient, command: Command, owner: boolean, enabled: boolean) {
   const { id, plan, requestId, feature, op } = command;
   if (op === 'entitlement') {
     const current = await db.query(`SELECT advanced FROM public.active_limits()`);
@@ -25,6 +25,10 @@ export async function billing(db: PoolClient, command: Command, owner: boolean) 
     );
     return { invoices: result.rows };
   }
+
+  const pending = (
+    await db.query("SELECT 1 FROM sandbox_orders WHERE workspace_id=$1 AND status='pending'", [id])
+  ).rowCount;
   if (op === 'subscription') {
     const result = await db.query(
       `SELECT ${columns}, CASE WHEN state='grace' THEN ends_at+interval '96 hours' END AS "graceEndsAt" FROM public.current_terms WHERE workspace_id=$1`,
@@ -37,11 +41,17 @@ export async function billing(db: PoolClient, command: Command, owner: boolean) 
 
     const { graceEndsAt, ...term } = result.rows[0] ?? {};
     return {
+      ...(pending
+        ? { sandbox: enabled ? 'pending' : 'unavailable' }
+        : enabled
+          ? { sandbox: 'ready' }
+          : {}),
       subscription: result.rowCount ? term : null,
       members: members.rows[0].total,
       ...(graceEndsAt ? { graceEndsAt } : {}),
     };
   }
+  if (enabled || pending) return 409;
   const previous = (await db.query(receipt + ' AND request_id=$2', [id, requestId])).rows[0];
   if (previous) return previous.plan === plan ? previous : 409;
   // The insert is the fake payment. No network operation or separate grant can outlive a rollback.

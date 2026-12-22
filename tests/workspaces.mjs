@@ -389,6 +389,80 @@ export async function exerciseWorkspaces(db, env) {
     await send(active, 'GET', members, undefined, 403);
     assert.deepEqual((await send(active, 'GET', '')).workspaces, []);
     await send(owner, 'DELETE', members + '/' + owner.id, undefined, 403);
+
+    const trial = await create(owner, 'Test mode');
+    const start = '/' + trial.id + '/sandbox';
+    await send(owner, 'POST', start, basic, 403);
+    const created = [];
+    let response = { status: 'pending', url: 'https://rzp.io/i/Synthetic' };
+    const sandbox = workspaces(env, undefined, 4, {
+      async create(order) {
+        created.push(order);
+        if (created.length === 1) throw Error('ambiguous');
+        return response;
+      },
+      async lookup(order) {
+        assert.equal(order.reference, created.at(-1).reference);
+        return response;
+      },
+    });
+    const gateway = await listen(0, undefined, undefined, sandbox);
+    try {
+      const invoke = async (path, body, expected = 200, actor = owner) => {
+        const res = await globalThis.fetch((await gateway.getUrl()) + '/api/v1/workspaces' + path, {
+          method: body ? 'POST' : 'GET',
+          headers: {
+            authorization: 'Bearer ' + actor.bearer,
+            ...(body ? { 'content-type': 'application/json' } : {}),
+          },
+          body: JSON.stringify(body),
+        });
+        assert.equal(res.status, expected, path);
+        return res.json();
+      };
+      const check = (expected) => invoke(start + '/verify', {}, expected);
+      await invoke(start, basic, 403, admin);
+      await invoke('/' + a.id + '/sandbox', basic, 409);
+      await invoke('/' + trial.id + '/checkout', basic, 409);
+      await check(409);
+      await invoke(start, basic, 503);
+      assert.equal(created.length, 1);
+      assert.equal(created[0].amount, 39900);
+      await invoke(start, premium, 409);
+      await invoke(start, { ...premium, requestId: randomUUID() }, 409);
+      assert.deepEqual(await invoke(start, basic), response);
+      assert.deepEqual(await check(), response);
+      assert.equal(created.length, 1);
+      assert.equal((await subscription(owner, trial)).sandbox, 'unavailable');
+      await checkout(owner, trial, basic, 409);
+      assert.equal((await history(owner, trial)).length, 0);
+      response = { status: 'failed' };
+      assert.deepEqual(await check(), response);
+      assert.deepEqual(await invoke(start, basic), response);
+      await gate(owner, trial, 'crm', 403);
+      response = { status: 'pending' };
+      const next = { ...premium, requestId: randomUUID() };
+      await Promise.all([invoke(start, next), invoke(start, next)]);
+      assert.equal(created.length, 2);
+
+      assert.equal(created[1].amount, 59900);
+      response = { status: 'pending', linkId: 'plink_Synthetic' };
+      await check();
+      response = { status: 'verified', linkId: 'plink_Other' };
+      await check(409);
+      assert.equal((await invoke('/' + trial.id + '/subscription')).sandbox, 'pending');
+      response = { status: 'verified', linkId: 'plink_Synthetic' };
+      assert.deepEqual(await check(), { status: 'verified' });
+      assert.deepEqual(await invoke(start, next), { status: 'verified' });
+
+      await gate(owner, trial, 'api');
+      const [issued] = await history(owner, trial);
+      await hook(paymentEvent(trial, issued.invoiceId, 'refunded', 59900), 503);
+      await gate(owner, trial, 'api');
+      assert.equal((await history(owner, trial)).length, 1);
+    } finally {
+      await gateway.close();
+    }
     const pending = await invite(admin, sales, 'sales');
     await change(owner, admin, 'billing');
     await accept(sales, pending, 403);

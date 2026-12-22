@@ -32,7 +32,13 @@ type Invoice = Pick<FakeReceipt, 'plan' | 'amountPaise' | 'version' | 'endsAt'> 
 type Results = {
   Invoices: { invoices: Invoice[] };
   FakeReceipt: FakeReceipt;
-  Subscription: { members: number; graceEndsAt?: string; subscription: FakeReceipt | null };
+  Sandbox: { status: 'pending' | 'verified' | 'failed'; url?: string };
+  Subscription: {
+    sandbox?: 'ready' | 'pending' | 'unavailable';
+    members: number;
+    graceEndsAt?: string;
+    subscription: FakeReceipt | null;
+  };
   Dashboard: Dashboard;
   Workspace: Workspace;
   WorkspaceList: { workspaces: Workspace[] };
@@ -154,15 +160,33 @@ const validate = {
     closed(value, 1) && Array.isArray(value.invoices) && value.invoices.every(validInvoice),
   FakeReceipt: validReceipt,
 
+  Sandbox: (v: unknown) =>
+    closed(v, 1)
+      ? v.status === 'pending' || v.status === 'failed' || v.status === 'verified'
+      : closed(v, 2) &&
+        v.status === 'pending' &&
+        typeof v.url === 'string' &&
+        /^https:\/\/rzp\.io\/(?:rzp\/|i\/)?[a-zA-Z0-9_-]+$/.test(v.url),
   Subscription: (v: unknown) => {
-    if (closed(v, 2))
-      return positive(v.members) && (v.subscription === null || validReceipt(v.subscription));
+    if (!v || typeof v !== 'object') return false;
+    const { sandbox, ...rest } = v as Record<string, unknown>;
+    if (
+      sandbox !== undefined &&
+      sandbox !== 'ready' &&
+      sandbox !== 'pending' &&
+      sandbox !== 'unavailable'
+    )
+      return false;
+    if (closed(rest, 2))
+      return (
+        positive(rest.members) && (rest.subscription === null || validReceipt(rest.subscription))
+      );
     return (
-      closed(v, 3) &&
-      positive(v.members) &&
-      validReceipt(v.subscription) &&
-      iso(v.graceEndsAt) &&
-      v.graceEndsAt > v.subscription.endsAt
+      closed(rest, 3) &&
+      positive(rest.members) &&
+      validReceipt(rest.subscription) &&
+      iso(rest.graceEndsAt) &&
+      rest.graceEndsAt > rest.subscription.endsAt
     );
   },
   Dashboard: validDashboard,

@@ -91,4 +91,10 @@ export const workspaces = {
   cancelSubscription(bearer: string, id: string, body: { invoiceId: string }, signal: AbortSignal) {
     return requestWorkspace("POST", "/api/v1/workspaces/" + uuid(id) + "/cancel", bearer, signal, "Accepted", body);
   },
+  startSandbox(bearer: string, id: string, body: { plan: "Basic" | "Premium"; interval: "month"; requestId: string }, signal: AbortSignal) {
+    return requestWorkspace("POST", "/api/v1/workspaces/" + uuid(id) + "/sandbox", bearer, signal, "Sandbox", body);
+  },
+  verifySandbox(bearer: string, id: string, signal: AbortSignal) {
+    return requestWorkspace("POST", "/api/v1/workspaces/" + uuid(id) + "/sandbox/verify", bearer, signal, "Sandbox");
+  },
 };
