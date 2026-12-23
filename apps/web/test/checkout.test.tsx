@@ -79,3 +79,13 @@ it('displays the seat limit from a pinned version', async () => {
   await screen.findByText('2 of 2 seats used');
   expect(screen.queryByText(/over quota/i)).toBeNull();
 });
+
+it('shows the paid-through instant in the workspace timezone across midnight', async () => {
+  vi.spyOn(workspaces, 'subscription').mockResolvedValue({ members: 1, subscription: basic });
+  render(<Checkout id="a" bearer="synthetic" expire={expire} timezone="America/New_York" />);
+  await screen.findByText('Basic active');
+  const time = document.querySelector('time')!;
+  expect(time.dateTime).toBe(basic.endsAt);
+  expect(time.textContent).toContain('28 Feb 2030');
+  expect(time.textContent).toContain('America/New_York');
+});

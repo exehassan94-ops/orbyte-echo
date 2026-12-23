@@ -1612,6 +1612,7 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "timezone": { "type": "string", "minLength": 1 },
           "profile": {
             "oneOf": [
               {

@@ -1,4 +1,5 @@
 'use client';
+import { billingTime } from './billing-time';
 import { useState, useRef, useEffect } from 'react';
 import { workspaces } from '@orbyte-echo/contracts';
 import { plans } from './plans';
@@ -8,10 +9,12 @@ type Summary = Awaited<ReturnType<typeof workspaces.subscription>>;
 export default function Checkout({
   id,
   bearer,
+  timezone = 'Asia/Kolkata',
   expire,
 }: {
   id: string;
   bearer: string;
+  timezone?: string | undefined;
   expire: (reason?: string) => void;
 }) {
   const [summary, setSummary] = useState<Summary>();
@@ -95,7 +98,7 @@ export default function Checkout({
             <p>
               Simulated month ends{' '}
               <time dateTime={receipt.endsAt}>
-                {new Date(receipt.endsAt).toLocaleString('en-IN', { timeZone: 'UTC' })} UTC
+                {billingTime(receipt.endsAt, timezone)} {timezone}
               </time>
               .
             </p>

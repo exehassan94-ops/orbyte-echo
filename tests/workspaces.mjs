@@ -259,7 +259,11 @@ export async function exerciseWorkspaces(db, env) {
         { action, through: String(through) },
         status,
       );
-    assert.deepEqual(await dashboard(admin, b.id), { profile: null, notifications: [] });
+    assert.deepEqual(await dashboard(admin, b.id), {
+      timezone: 'Asia/Kolkata',
+      profile: null,
+      notifications: [],
+    });
     await dashboard(owner, b.id, 403);
     await save(active, profile, 403);
     await save(owner, profile);
@@ -295,7 +299,11 @@ export async function exerciseWorkspaces(db, env) {
     await mark(owner, 'read', revised.notifications[0].id);
     await mark(owner, 'read', cursor);
     assert.equal((await dashboard(owner)).notifications[0].read, true);
-    assert.deepEqual(await dashboard(admin, b.id), { profile: null, notifications: [] });
+    assert.deepEqual(await dashboard(admin, b.id), {
+      timezone: 'Asia/Kolkata',
+      profile: null,
+      notifications: [],
+    });
 
     // Exercise the application role directly, independently of endpoint checks.
     await db.query('BEGIN; SET LOCAL ROLE echo_identity');
