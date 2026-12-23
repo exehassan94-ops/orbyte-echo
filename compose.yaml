@@ -18,18 +18,24 @@ services:
   redis:
     image: redis:7.4.7-alpine
     environment:
-      REDISCLI_AUTH: ${ORBYTE_ECHO_REDIS_PASSWORD:?Run pnpm env:init first}
+      ORBYTE_ECHO_REDIS_PASSWORD: ${ORBYTE_ECHO_REDIS_PASSWORD:?}
     command:
-      [
-        'sh',
-        '-ec',
-        'exec redis-server --requirepass "$$REDISCLI_AUTH" --maxmemory-policy noeviction --appendonly yes',
-      ]
+      - sh
+      - -ec
+      - |
+        case "$$ORBYTE_ECHO_REDIS_PASSWORD" in
+          *[!a-f0-9]*) exit 1 ;;
+        esac
+        test "$${#ORBYTE_ECHO_REDIS_PASSWORD}" -eq 48
+        exec redis-server - --maxmemory-policy noeviction --appendonly yes <<EOF
+        requirepass $$ORBYTE_ECHO_REDIS_PASSWORD
+        EOF
     ports: ['127.0.0.1:6379:6379']
     volumes:
       - redis-data:/data
     healthcheck:
-      test: ['CMD-SHELL', 'redis-cli ping | grep -q PONG']
+      test:
+        ['CMD-SHELL', 'REDISCLI_AUTH="$$ORBYTE_ECHO_REDIS_PASSWORD" redis-cli ping | grep -q PONG']
       interval: 3s
       timeout: 3s
       retries: 30
