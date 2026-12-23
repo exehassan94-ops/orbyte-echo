@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { workspaces } from '@orbyte-echo/contracts';
+import Pitch from './pitch';
 import { billingTime } from './billing-time';
 type Report = Awaited<ReturnType<typeof workspaces.website>>;
 type Props = {
+  sourceCount: number;
   id: string;
   bearer: string;
   requestId: string;
@@ -24,8 +26,17 @@ function finding(report: Report) {
         : 'Unknown — no supported booking information.';
   }
 }
-export default function Website({ id, bearer, requestId, position, timezone, expire }: Props) {
+export default function Website({
+  sourceCount,
+  id,
+  bearer,
+  requestId,
+  position,
+  timezone,
+  expire,
+}: Props) {
   const [report, setReport] = useState<Report>();
+  const [saving, setSaving] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -93,11 +104,32 @@ export default function Website({ id, bearer, requestId, position, timezone, exp
                   </small>
                 </blockquote>
               ))}
+              <Pitch
+                report={report}
+                sourceCount={sourceCount}
+                id={id}
+                bearer={bearer}
+                requestId={requestId}
+                position={position}
+                busy={saving}
+                setBusy={setSaving}
+                disabled={busy || confirm}
+                invalidate={(status) => {
+                  setReport(undefined);
+                  if (status === 401) expire();
+                  else
+                    setError(
+                      status === 409
+                        ? 'This recommendation changed or was removed. Analyze again to reload.'
+                        : 'Access denied. Check your plan and role.',
+                    );
+                }}
+              />
               {confirm ? (
                 <>
                   <p>
-                    Remove this website report from all searches in this workspace? This cannot be
-                    undone. Directory records remain.
+                    Remove this website report and its recommendation from all searches in this
+                    workspace? This cannot be undone. Directory records remain.
                   </p>
                   <div className="crm-bar">
                     <button className="secondary" onClick={() => setConfirm(false)}>
@@ -109,7 +141,11 @@ export default function Website({ id, bearer, requestId, position, timezone, exp
                   </div>
                 </>
               ) : (
-                <button className="secondary" disabled={busy} onClick={() => setConfirm(true)}>
+                <button
+                  className="secondary"
+                  disabled={busy || saving}
+                  onClick={() => setConfirm(true)}
+                >
                   Remove website evidence
                 </button>
               )}

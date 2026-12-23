@@ -169,6 +169,7 @@ export default function Discovery({ id, bearer, timezone, expire }: Props) {
                     </p>
                   ))}
                   <Website
+                    sourceCount={row.sources.length}
                     id={id}
                     bearer={bearer}
                     requestId={current.requestId}

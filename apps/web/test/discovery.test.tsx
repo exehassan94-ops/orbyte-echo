@@ -135,6 +135,10 @@ it('displays conflicting evidence and confirms removal', async () => {
   await click('Analyze website');
   await screen.findByText(/Conflicting evidence/);
   expect(screen.getByText(/Online booking available/)).toBeTruthy();
+  expect(screen.getByText('1 / 4')).toBeTruthy();
+  expect(screen.getByLabelText('Pitch preview').textContent).not.toMatch(
+    /online booking|in-person/i,
+  );
   await click('Remove website evidence');
   await click('Keep evidence');
   expect(website).toHaveBeenCalledTimes(1);
@@ -142,6 +146,7 @@ it('displays conflicting evidence and confirms removal', async () => {
   await click('Confirm removal');
   await screen.findByText(/Website evidence removed/);
   expect(screen.queryByText(/Online booking available/)).toBeNull();
+  expect(screen.queryByLabelText('Pitch preview')).toBeNull();
 });
 it('reports unknown, restricted and unavailable website data', async () => {
   vi.spyOn(workspaces, 'savedSearches').mockResolvedValue({ searches: [run] });
@@ -207,4 +212,114 @@ it('never treats missing observations as a negative and cancels an outstanding r
   expect(api.mock.calls.at(-1)![3].aborted).toBe(true);
   late.reject(Error());
   await expect(late.promise).rejects.toThrow();
+});
+it('scores evidence, saves an editable recommendation and keeps unverified claims out of the pitch', async () => {
+  vi.spyOn(workspaces, 'savedSearches').mockResolvedValue({ searches: [run] });
+  const quote = {
+    page: 'https://grove.example.test/book',
+    observedAt: createdAt,
+    availability: 'online' as const,
+    quote: 'Online booking available.',
+  };
+  vi.spyOn(workspaces, 'website').mockResolvedValue({
+    capturedAt: createdAt,
+    status: 'known',
+    reason: 'none',
+    evidence: [quote],
+  });
+  view();
+  await click('Delhi · Retail · 2 units');
+  await click('Analyze website');
+  await screen.findByText('3 / 4');
+  const preview = screen.getByLabelText('Pitch preview');
+  expect(preview.textContent).toContain('online booking');
+  const input = screen.getByLabelText('Internal recommendation');
+  fireEvent.change(input, { target: { value: 'Guaranteed to double sales' } });
+  fireEvent.change(screen.getByLabelText('Pitch focus'), { target: { value: 'follow-up' } });
+  expect(preview.textContent).not.toContain('double sales');
+  expect(preview.textContent).toContain('follow up');
+  const draft = {
+    note: 'Guaranteed to double sales',
+    focus: 'follow-up' as const,
+    version: crypto.randomUUID(),
+  };
+  const save = vi
+    .spyOn(workspaces, 'saveRecommendation')
+    .mockResolvedValueOnce(draft)
+    .mockRejectedValueOnce({ status: 409 })
+    .mockRejectedValueOnce(Error())
+    .mockRejectedValueOnce({ status: 403 });
+  await click('Save recommendation');
+  await screen.findByText('Saved to this workspace.');
+  expect(save.mock.calls[0]![2]).toEqual({
+    ...draft,
+    position: '0',
+    requestId: 'abc',
+    version: '',
+  });
+  fireEvent.change(input, { target: { value: 'Review' } });
+  await click('Save recommendation');
+  await screen.findByText(/changed or was removed/);
+  expect(save.mock.calls[1]![2].version).toBe(draft.version);
+});
+it('reloads the saved draft and handles transient and denied saves', async () => {
+  vi.spyOn(workspaces, 'savedSearches').mockResolvedValue({ searches: [run] });
+  const recommendation = {
+    note: 'Ask about scheduling',
+    focus: 'booking' as const,
+    version: crypto.randomUUID(),
+  };
+  vi.spyOn(workspaces, 'website').mockResolvedValue({
+    status: 'unknown',
+    reason: 'missing',
+    evidence: [],
+    capturedAt: createdAt,
+    recommendation,
+  });
+  vi.spyOn(workspaces, 'saveRecommendation')
+    .mockRejectedValueOnce(Error())
+    .mockRejectedValueOnce({ status: 403 });
+  view();
+  await click('Delhi · Retail · 2 units');
+  await click('Analyze website');
+  await screen.findByDisplayValue(recommendation.note);
+  await click('Reset suggestion');
+  await click('Save recommendation');
+  await screen.findByText(/Could not save/);
+  await click('Save recommendation');
+  await screen.findByText(/Access denied/);
+  expect(screen.queryByLabelText('Pitch preview')).toBeNull();
+});
+
+it('locks evidence removal during save and clears stale drafts on conflict', async () => {
+  vi.spyOn(workspaces, 'savedSearches').mockResolvedValue({ searches: [run] });
+  vi.spyOn(workspaces, 'website').mockResolvedValue({
+    status: 'known',
+    reason: 'none',
+    capturedAt: createdAt,
+    evidence: [
+      {
+        availability: 'in-person',
+        quote: 'In-person booking only.',
+        observedAt: createdAt,
+        page: 'https://example.example.test/book',
+      },
+    ],
+  });
+  const late = Promise.withResolvers<Awaited<ReturnType<typeof workspaces.saveRecommendation>>>();
+  vi.spyOn(workspaces, 'saveRecommendation').mockReturnValue(late.promise);
+  view();
+  await click('Delhi · Retail · 2 units');
+  await click('Analyze website');
+  expect((await screen.findByLabelText('Pitch preview')).textContent).toContain('in-person');
+  await click('Save recommendation');
+  const locked = (
+    screen.getByRole('button', { name: 'Remove website evidence' }) as HTMLButtonElement
+  ).disabled;
+  late.reject({ status: 409 });
+  await screen.findByText(/changed or was removed/);
+  expect(locked).toBe(true);
+  await click('Analyze website');
+  await screen.findByRole('button', { name: 'Remove website evidence' });
+  expect(screen.queryByRole('button', { name: 'Confirm removal' })).toBeNull();
 });

@@ -7,3 +7,7 @@ Added synthetic business discovery to the dashboard, workspace-scoped saved sear
 ## M06.2 · Website evidence
 
 Discovery now offers simulated website booking checks, timestamped source excerpts, conflicts, unknown states and confirmed workspace-wide website evidence removal.
+
+## M06.3 · Recommendations and pitch previews
+
+Discovery reports now explain evidence coverage, save editable workspace recommendations and show a question-based pitch preview. Removing a website report also removes its recommendation. Outreach remains disabled.

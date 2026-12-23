@@ -125,3 +125,7 @@ Open Discovery as a privileged workspace owner on an active plan. Select Delhi, 
 ## M06.2 · Website evidence
 
 In Discovery, run an unfiltered six-unit search. Analyze Cedar for conflicting quotes, Lake for a timeout, River for a missing website, Grove for a supported finding and Bay for insufficient text. Verify keyboard controls, cancellation, confirmation and the removed state across a new matching search. Use disposable workspaces for deletion. Integration tests cover races, closed inputs, role and workspace boundaries, backup restoration and deletion replay.
+
+## M06.3 · Recommendations and pitch previews
+
+Use Discovery with six units and analyze Cedar (2/4, conflict), Lake (1/4, timeout) and Grove (3/4, supported online booking). Edit the internal recommendation and change the pitch focus. Check the score stays fixed, the pitch uses the selected question, and unsupported note text stays internal. Save, reopen and check the version. Test racing edits, removal during save, unauthorized access, workspace separation and rollback of a failed save. Delete evidence only on disposable records and verify no draft survives.

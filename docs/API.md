@@ -166,3 +166,9 @@ Each snapshot contains the request fields, createdAt, used and results. Each res
 POST /api/v1/workspaces/{id}/discovery/website accepts the saved search requestId, a zero-based position string from 0 to 5 and operation analyze or remove. The API resolves the business from the workspace snapshot. URLs and other additional fields are rejected. Privileged owners and administrators with an active plan can use this route. Missing results and removal before capture return 409.
 
 The response includes capturedAt in UTC, status, reason and evidence. Known and conflicting outcomes include exact booking quotes, availability, page and observedAt. Unknown outcomes report missing or timeout with no evidence. Removed reports contain no evidence. Reopening or resubmitting after removal never recreates the report.
+
+## M06.3 · Recommendations and pitch previews
+
+POST /api/v1/workspaces/{id}/discovery/recommendation uses the same verified workspace and active-plan checks as website analysis. Supply the saved requestId, zero-based position string, note (1–300 trimmed characters, no controls), focus (booking, follow-up or tour) and version (empty on creation, previous UUID on edit). Success returns note, focus and a new version. A missing, removed or concurrently edited report returns 409. Analyze again to load the optional recommendation on the website report. Older strict clients should be updated before enabling saves.
+
+The preview is local. No score, pitch, contact identifier, permission or delivery request is accepted by this endpoint.

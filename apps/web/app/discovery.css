@@ -31,6 +31,35 @@
   max-width: 100%;
   white-space: normal;
 }
+.pitch {
+  margin-block: 1.25rem;
+  padding-block: 1rem;
+  border-block: 1px solid var(--line);
+}
+.pitch .crm-bar {
+  border: 0;
+  padding: 0;
+}
+.pitch strong {
+  color: var(--color-lime);
+  font-size: 1.35rem;
+}
+.pitch ul {
+  padding-inline-start: 1.2rem;
+  line-height: 1.65;
+}
+.pitch [role='region'] {
+  padding: 1rem;
+  border-left: 2px solid var(--color-lime);
+  background: color-mix(in srgb, var(--color-white) 4%, transparent);
+  line-height: 1.6;
+}
+.pitch input {
+  min-height: 44px;
+}
+.pitch button {
+  white-space: normal;
+}
 .website h4 {
   margin-block: 1rem;
 }

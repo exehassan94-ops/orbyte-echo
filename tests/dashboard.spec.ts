@@ -44,6 +44,12 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
       return send({ workspaces: onboarded ? [west, east] : [] });
     }
 
+    if (path.endsWith('/discovery/recommendation')) {
+      const body = r.postDataJSON();
+      expect(body.version).toBe('');
+      expect(body.note).toBe('Ask about opening hours');
+      return send({ note: body.note, focus: body.focus, version: west.id });
+    }
     if (path.endsWith('/discovery/website')) {
       const body = r.postDataJSON();
       expect(body.position).toBe('0');
@@ -385,6 +391,14 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
   await button('Analyze website').press('Enter');
   await expect(page.getByText(/Conflicting evidence/)).toBeVisible();
   await expect(page.getByText(/In-person booking only/)).toBeVisible();
+  await expect(page.getByText('2 / 4', { exact: true })).toBeVisible();
+  await page.getByLabel('Internal recommendation').fill('Ask about opening hours');
+  await page.getByRole('combobox', { name: 'Pitch focus' }).selectOption('tour');
+  const preview = page.getByRole('region', { name: 'Pitch preview' });
+  await expect(preview).toContainText('demonstration');
+  await expect(preview).not.toContainText(/opening hours|in-person|online booking/i);
+  await button('Save recommendation').press('Enter');
+  await expect(page.getByText('Saved to this workspace.')).toBeVisible();
   for (const width of [375, 1280]) {
     await page.setViewportSize({ width, height: 820 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -402,6 +416,7 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
   await button('Confirm removal').press('Enter');
   await expect(page.getByText(/Website evidence removed/)).toBeVisible();
   await expect(page.getByText(/In-person booking only/)).toHaveCount(0);
+  await expect(preview).toHaveCount(0);
   await button('CRM').click();
   await page.getByLabel('CSV text').fill('name,email,phone,company\nSam,sam@example.test,,Cedar');
   await button('Preview CSV').click();
