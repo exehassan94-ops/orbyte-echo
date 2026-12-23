@@ -13,9 +13,19 @@ export default {
   poweredByHeader: false,
   transpilePackages: ['@orbyte-echo/contracts'],
   async rewrites() {
-    return ['live', 'ready'].map((probe) => ({
-      source: '/health/' + probe,
-      destination: 'http://127.0.0.1:' + port + '/health/' + probe,
-    }));
+    return [
+      {
+        source: '/api/v1/auth/:operation',
+        destination: 'http://127.0.0.1:' + port + '/api/v1/auth/:operation',
+      },
+      {
+        source: '/api/v1/workspaces',
+        destination: 'http://127.0.0.1:' + port + '/api/v1/workspaces',
+      },
+      ...['live', 'ready'].map((probe) => ({
+        source: '/health/' + probe,
+        destination: 'http://127.0.0.1:' + port + '/health/' + probe,
+      })),
+    ];
   },
 };

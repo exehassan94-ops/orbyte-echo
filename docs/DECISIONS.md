@@ -55,3 +55,7 @@ Use Socket.IO 4.8.4 on the existing Nest HTTP listener for the README real-time 
 Member exports use private RustFS storage. Only a privileged owner or administrator can request one. The API generates a new workspace-prefixed key, reads back and verifies the snapshot and attempts deletion before returning. No caller chooses the key or receives a storage credential or URL. Delivery fails closed on storage errors. Monitor for residual objects after outages or process termination. The local storage adapter uses the development service account. Require scoped production storage credentials and lifecycle cleanup before handling customer data.
 
 Permission and session checks precede scoped queries. PostgreSQL independently checks membership against the transaction-local actor. Changing verification status, MFA seed or privilege now revokes credentials in the same transaction. Worker effects use a separate login, role and scoped transaction.
+
+## M02.1 public rendering
+
+Self-host variable Space Grotesk and Antonio via Fontsource for reproducible typography without third-party font requests. GSAP and ScrollTrigger coordinate the desktop story and release pins on reduced motion or cleanup. CSS and SVG keep the voice core usable without WebGL. Speech playback uses only local voices with a timed transcript fallback. Keep pricing in one fixture until billing is implemented.

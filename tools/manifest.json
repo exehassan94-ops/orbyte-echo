@@ -20,5 +20,11 @@
   "packages/contracts/test/auth.test.ts",
   "apps/api/test/workspaces.test.mjs",
   "packages/contracts/test/workspaces.test.ts",
-  "apps/api/test/live.test.mjs"
+  "apps/api/test/live.test.mjs",
+  "apps/web/test/public.test.tsx",
+  "apps/web/test/voice-core.test.tsx",
+  "apps/web/test/demo.test.tsx",
+  "apps/web/test/offer.test.tsx",
+  "tests/public.spec.ts",
+  "apps/web/test/access.test.tsx"
 ]

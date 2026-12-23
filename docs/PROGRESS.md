@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-M00 approved including the M00.2 shell. M00.1–M00.3 passed locally. M00.4 passed hosted verification. M01 approved. M01.1 verified on draft PR #2. M01.2 verified on [draft PR #3](https://github.com/exehassan94-ops/orbyte-echo/pull/3). M01.3 verified on [draft PR #4](https://github.com/exehassan94-ops/orbyte-echo/pull/4). M01 complete on the review branch. Awaiting M02 approval. See the verification record below. [Specification](../README.md) · [Instructions](../AGENTS.md) · [Architecture](ARCHITECTURE.md) · [Testing](TESTING.md) · [Decisions](DECISIONS.md)
+M00 approved including the M00.2 shell. M00.1–M00.3 passed locally. M00.4 passed hosted verification. M01 approved. M01.1 verified on draft PR #2. M01.2 verified on [draft PR #3](https://github.com/exehassan94-ops/orbyte-echo/pull/3). M01.3 verified on [draft PR #4](https://github.com/exehassan94-ops/orbyte-echo/pull/4). M01 complete on the review branch. M02.1 verified on [draft PR #5](https://github.com/exehassan94-ops/orbyte-echo/pull/5). Awaiting M02.2 approval. See the verification record below. [Specification](../README.md) · [Instructions](../AGENTS.md) · [Architecture](ARCHITECTURE.md) · [Testing](TESTING.md) · [Decisions](DECISIONS.md)
 
 Status key — [ ] Pending, [~] In progress, [x] Completed and verified, [!] Blocked, [F] Failed testing.
 
@@ -34,7 +34,7 @@ M00 verified through M00.4 on the review branch. Each milestone needs separate a
 
 - [x] M00 · Reproducible foundation
 - [x] M01 · Identity and tenant isolation
-- [ ] M02 · Website and customer dashboard
+- [~] M02 · Website and customer dashboard
 - [ ] M03 · Subscriptions and payments
 - [ ] M04 · Wallet and cost controls
 - [ ] M05 · CRM and contact permissions
@@ -49,7 +49,7 @@ M00 verified through M00.4 on the review branch. Each milestone needs separate a
 
 ## Frontend planning
 
-- [x] Recorded the [frontend design](FRONTEND_DESIGN.md) and [animation plan](ANIMATION_GUIDE.md). Reviewed public homepage HTML and CSS only. F01 through F17 are pending. The shell uses shared tokens and an SVG illustration. Marketing and dashboard implementations remain pending.
+- [x] Recorded the [frontend design](FRONTEND_DESIGN.md) and [animation plan](ANIMATION_GUIDE.md). Reviewed public homepage HTML and CSS only. At M00 all frontend steps were pending. The shell uses shared tokens and an SVG illustration. See M02 for current public routes.
 - [x] Owner approved the smoke shell. Reviewed the rendered Orbyte Server reference in isolated Edge before implementation.
 
 ## Verification record
@@ -68,7 +68,7 @@ M00 verified through M00.4 on the review branch. Each milestone needs separate a
 - [x] HTTP membership and role checks, PostgreSQL policies, worker login, private member export, search and server-managed Socket.IO subscriptions. Initial failures included missing HTTP route and unscoped worker writes. Independent review reproduced a surviving session after MFA changes. Applied a revocation trigger and confirmed the same local rollback probe now passes.
 - [x] [CI at 38ef072](https://github.com/exehassan94-ops/orbyte-echo/actions/runs/50800853919) passed after correcting the export expectation for an already changed role. All ten gates passed. 51 unit, 4 integration, 24 contract, 9 browser and 11 critical checks including repeated live regressions. Service integration coverage 99.54% lines, 95.68% branches. API coverage 96.07% lines, 92.42% branches. GitGuardian passed. Both local targets migrated.
 - [x] Demo in [testing](TESTING.md#m01-acceptance-demo) covers live delivery and disconnect, revoked HTTP access, tenant denials, worker scope, expired links, storage and one-connection pool reuse.
-- [ ] M02.1 website and customer dashboard foundations require approval. Authentication and team management are API-only. Simulated delivery, operator provisioning, single-process events and local storage remain development limitations.
+- [x] M01 API checkpoint. Simulated delivery, operator provisioning, single-process events and local storage remain development limitations.
 
 
 ### M00.4 — PASS on GitHub Actions
@@ -123,3 +123,11 @@ Documentation only. Initial presence check rejected the missing governance files
 GitGuardian incident 43833206 identified a Compose variable expression on line 21 of 7b35ef8. No password literal was stored there. Redis now requires the generated 48-character lowercase hex value and consumes configuration through standard input. The original regression check failed on the command-line argument. Three infrastructure checks passed after correction. An isolated Docker run returned NOAUTH without credentials and PONG with credentials.
 
 The first hosted verification passed after the Redis change. GitGuardian continued to report the historical variable expression. Classified only incident 43833206 as a false positive in GitGuardian after verifying its original location. No scanner exclusions or branch rule changes were needed.
+
+### M02.1 — Public website
+
+- [x] Responsive navigation, motion controls, public product story, simulated demo, pricing, FAQ, documentation, support, policies and synthetic account access. Health checks moved to /status. Production build passed locally. The first hosted run found chapter name mismatches and a duplicate footer locator. Updated the accessible names and scoped status checks to the visible landmark. Local browser checks reproduced a selector issue with a decorative arrow and verified the accessible button instead. Independent review led to POST-only forms disabled until hydration and local session cleanup on sign-out failure or expiry.
+- [x] [Hosted pnpm verify](https://github.com/exehassan94-ops/orbyte-echo/actions/runs/50820031575) passed at 61332c9. All ten gates passed including lint, types, builds, 71 unit, 4 integration, 24 contract, 18 browser and 11 critical checks. Web coverage reached 99.46% lines and 94.70% branches. Reviewed all eight widths from 320 to 2560 px plus desktop and mobile chapters, demo and FAQ. GitGuardian passed. No live calls, real email delivery or billing.
+- [x] Documentation readability. Direct navigation previously showed zero side margins at 320px. Route-specific CSS now centers a capped reading column with separate heading and paragraph spacing. Chromium layout checks with the new stylesheet passed at 320, 375, 768 and 1440px. The PR gate repeats these measurements on the compiled page.
+- [x] Homepage hydration regression. Reproduced inconsistent signal SVG geometry by varying sine by one machine epsilon. Fixed coordinate serialization at two decimals. All five public unit tests passed and Chromium hydrated the live homepage with the same perturbation, no console errors and a working motion control.
+- [ ] M02.2 onboarding, workspace switching, business profile, team settings, notifications and empty dashboard await approval.

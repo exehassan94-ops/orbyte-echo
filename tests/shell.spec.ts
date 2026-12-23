@@ -27,13 +27,15 @@ for (const width of [320, 375, 768, 1024, 1366, 1440, 1920, 2560]) {
         }
       }).observe({ type: 'layout-shift', buffered: true });
     });
-    await page.goto('/');
+    await page.goto('/status');
     await expect(page).toHaveTitle(/Orbyte Echo/);
     await expect(page.getByRole('heading', { name: 'Find. Call. Close.' })).toBeVisible();
     await expect(page.getByText('Operational', { exact: true })).toBeVisible();
     await expect(page.getByText('Live', { exact: true })).toBeVisible();
     await expect(page.getByText('Ready', { exact: true })).toBeVisible();
-    await expect(page.getByText('A product of ORBYTE Developer Infrastructure.')).toBeVisible();
+    await expect(
+      page.getByRole('contentinfo').getByText('A product of ORBYTE Developer Infrastructure.'),
+    ).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     expect(
       await page.evaluate(() =>
@@ -77,7 +79,7 @@ test('readiness failure, offline and recovery', async ({ page }) => {
   await page.route('**/health/ready', (route) =>
     route.fulfill({ status: 503, json: { status: 'unavailable' } }),
   );
-  await page.goto('/');
+  await page.goto('/status');
   await expect(page.getByText('Not ready', { exact: true })).toBeVisible();
   await expect(page.getByText('Live', { exact: true })).toBeVisible();
   await page.route('**/health/live', (route) => route.abort());

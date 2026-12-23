@@ -1,0 +1,220 @@
+.echo-offer,
+.echo-faq,
+.echo-guide {
+  color: var(--color-white);
+  background: var(--color-charcoal);
+  padding: clamp(5rem, 9vw, 11rem) var(--gutter);
+  scroll-margin-top: 5rem;
+  border-top: 1px solid var(--line);
+}
+.echo-guide,
+.echo-offer:has(h1) {
+  padding-top: clamp(8rem, 13vw, 16rem);
+}
+.offer-intro,
+.offer-note {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 2rem;
+  flex-wrap: wrap;
+}
+.offer-intro {
+  margin-bottom: clamp(2.5rem, 6vw, 7rem);
+}
+.offer-note {
+  margin-top: 2rem;
+  align-items: center;
+}
+:is(.echo-offer, .echo-faq, .echo-guide) p {
+  margin: 0;
+  line-height: 1.6;
+  max-width: 58ch;
+  color: var(--muted);
+  font-size: clamp(1rem, 1.15vw, 1.25rem);
+}
+.offer-intro > p {
+  max-width: 36ch;
+}
+:is(.echo-offer, .echo-faq, .echo-guide) .offer-label {
+  font: 500 0.8rem/1.5 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-lime);
+  margin: 0 0 1.5rem;
+}
+#offer-title,
+#faq-title,
+.echo-guide h1 {
+  font: 600 clamp(2.1rem, 7vw, 9rem)/1 var(--display);
+  letter-spacing: -0.06em;
+  margin: 0;
+  text-wrap: balance;
+}
+#faq-title {
+  font-size: clamp(2.8rem, 5.6vw, 8rem);
+}
+.echo-guide h1 {
+  font-size: clamp(3.2rem, 11vw, 14rem);
+  margin-bottom: clamp(3rem, 6vw, 8rem);
+}
+:is(#offer-title, #faq-title, .echo-guide h1) span {
+  color: var(--color-lime);
+}
+.echo-offer table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: clamp(1rem, 1.28vw, 1.5rem);
+  font-variant-numeric: tabular-nums;
+}
+.echo-offer tr {
+  border-block-end: 1px solid var(--line);
+}
+.echo-offer :is(td, th) {
+  text-align: center;
+  font-weight: 500;
+  padding: 1.25rem 0;
+  line-height: 1.35;
+}
+.echo-offer tr > :first-child {
+  width: 42%;
+  text-align: left;
+  padding-right: min(3vw, 3rem);
+  color: var(--muted);
+}
+.echo-offer thead th {
+  vertical-align: bottom;
+}
+.echo-offer thead span {
+  display: block;
+  font-family: var(--display);
+  margin-bottom: 0.6rem;
+}
+.echo-offer strong {
+  font: 600 clamp(2.1rem, 4.5vw, 6rem)/1 var(--display);
+  letter-spacing: -0.055em;
+}
+.echo-offer small {
+  font: 400 0.85rem var(--mono);
+}
+.echo-offer thead th:last-child {
+  color: var(--color-charcoal);
+  background: var(--color-lime);
+}
+.echo-offer td:last-child {
+  color: var(--color-lime);
+}
+.echo-offer tbody tr:hover {
+  background: color-mix(in srgb, var(--color-white) 5%, transparent);
+}
+:is(.echo-offer, .echo-guide, .echo-faq) a {
+  color: var(--color-lime);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  text-decoration: underline;
+  text-underline-offset: 0.35em;
+}
+:is(.echo-faq, .echo-guide) a {
+  margin-top: 1rem;
+}
+.echo-faq,
+.echo-guide section {
+  display: grid;
+  grid-template-columns: 40% 1fr;
+  gap: 4vw;
+}
+.echo-guide section {
+  border-top: 1px solid var(--line);
+  padding-block: clamp(2rem, 4vw, 5rem);
+}
+.echo-guide h2 {
+  font: 500 clamp(1.6rem, 2.5vw, 3.5rem)/1.1 var(--display);
+  letter-spacing: -0.04em;
+  margin: 0;
+}
+.echo-faq details {
+  border-top: 1px solid var(--line);
+}
+.echo-faq details:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.echo-faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  list-style: none;
+  cursor: pointer;
+  padding: 1.4rem 0;
+  font: 500 clamp(1.1rem, 1.6vw, 2rem)/1.3 var(--display);
+}
+.echo-faq summary::-webkit-details-marker {
+  display: none;
+}
+.echo-faq summary::after {
+  content: '+';
+  font: 400 1.65rem/1 var(--mono);
+  color: var(--color-lime);
+}
+.echo-faq details[open] summary::after {
+  transform: rotate(45deg);
+}
+.echo-faq summary:hover,
+.echo-faq details[open] summary {
+  color: var(--color-lime);
+}
+.echo-faq details p {
+  padding: 0 1rem 1.6rem 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .echo-faq summary::after,
+  .echo-offer tbody tr,
+  .echo-faq summary,
+  .offer-note a span {
+    transition:
+      transform 0.2s ease,
+      background-color 0.2s ease,
+      color 0.2s ease;
+  }
+  html:not([data-still]) .echo-faq details[open] p {
+    animation: echo-answer 0.22s ease-out;
+  }
+  .offer-note a:hover span {
+    transform: translate(0.18em, -0.18em);
+  }
+}
+@keyframes echo-answer {
+  from {
+    opacity: 0;
+    transform: translateY(-0.35rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (max-width: 48rem) {
+  .echo-faq,
+  .echo-guide section {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+  .echo-offer tr > :first-child {
+    width: 39%;
+    overflow-wrap: anywhere;
+  }
+  .echo-offer :is(td, th) {
+    font-size: clamp(0.8125rem, 3.4vw, 1rem);
+    padding-block: 1rem;
+  }
+  .echo-offer small {
+    display: block;
+    font-size: 0.75rem;
+  }
+  .echo-offer strong {
+    font-size: clamp(1.45rem, 7vw, 2.5rem);
+  }
+}
