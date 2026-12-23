@@ -101,7 +101,15 @@ for (const [path, operations] of Object.entries(spec.paths)) {
           Object.entries(input.properties)
             .map(
               ([name, value]) =>
-                name + ': ' + (value.$ref.endsWith('/AssignedRole') ? 'AssignedRole' : 'string'),
+                name +
+                ': ' +
+                (value.$ref.endsWith('/AssignedRole')
+                  ? 'AssignedRole'
+                  : value.$ref.endsWith('/NotificationAction')
+                    ? spec.components.schemas.NotificationAction.enum
+                        .map((v) => JSON.stringify(v))
+                        .join(' | ')
+                    : 'string'),
             )
             .join('; ') +
           ' }',
@@ -126,7 +134,7 @@ for (const [path, operations] of Object.entries(spec.paths)) {
     );
   }
 }
-deepStrictEqual(workspaceMethods.length, 10);
+deepStrictEqual(workspaceMethods.length, 13);
 
 const client = `// Generated from openapi.json by pnpm generate.
 import { requestIdentity } from './identity.ts';

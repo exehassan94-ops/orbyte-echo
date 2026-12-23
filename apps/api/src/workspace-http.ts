@@ -11,6 +11,9 @@ import {
   HttpException,
 } from '@nestjs/common';
 type Operation =
+  | 'dashboard'
+  | 'saveProfile'
+  | 'updateNotifications'
   | 'search'
   | 'export'
   | 'list'
@@ -30,6 +33,12 @@ export type Command = {
   role: string;
   email: string;
   token: string;
+  industry: string;
+  language: string;
+  description: string;
+  version: string;
+  action: string;
+  through: string;
 };
 export type WorkspaceHandler = ((command: Command) => Promise<object | 401 | 403 | 409>) & {
   authorize?: (bearer: string, id: string) => Promise<boolean>;
@@ -46,6 +55,9 @@ type Request = {
 };
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const fields = {
+  dashboard: [],
+  saveProfile: ['name', 'industry', 'language', 'description', 'version'],
+  updateNotifications: ['action', 'through'],
   search: ['role'],
   export: [],
   list: [],
@@ -79,7 +91,7 @@ function parse(op: Operation, req: Request): Command {
     const value = data[field];
     if (typeof value !== 'string') reject(400);
     if (
-      field === 'name' &&
+      (field === 'name' || field === 'industry') &&
       (!value.trim() || [...value.trim()].length > 100 || /[\p{Cc}\p{Cs}]/u.test(value))
     )
       reject(400);
@@ -94,6 +106,18 @@ function parse(op: Operation, req: Request): Command {
       !['administrator', 'manager', 'sales', 'analyst', 'billing'].includes(value)
     )
       reject(400);
+    if (
+      field === 'description' &&
+      (!value.trim() ||
+        [...value.trim()].length > 500 ||
+        /[\p{Cc}\p{Cs}]/u.test(value.replace(/[\r\n]/g, '')))
+    )
+      reject(400);
+    if (field === 'language' && !['English', 'Hindi', 'Hinglish'].includes(value)) reject(400);
+    if (field === 'version' && value !== '' && !uuid.test(value)) reject(400);
+    if (field === 'action' && value !== 'read' && value !== 'clear') reject(400);
+    if (field === 'through' && (!/^[1-9]\d{0,9}$/.test(value) || Number(value) > 2147483647))
+      reject(400);
     if (field === 'token' && !/^[\w-]{43}$/.test(value)) reject(400);
   }
   return {
@@ -104,6 +128,12 @@ function parse(op: Operation, req: Request): Command {
     email: data.email?.toLowerCase() ?? '',
     name: data.name?.trim() ?? '',
     role: data.role ?? '',
+    industry: data.industry?.trim() ?? '',
+    language: data.language ?? '',
+    description: data.description?.trim() ?? '',
+    version: data.version ?? '',
+    action: data.action ?? '',
+    through: data.through ?? '',
     token: data.token ?? '',
   };
 }
@@ -129,6 +159,22 @@ export class WorkspaceController {
       reject(503);
     }
     return typeof result === 'number' ? reject(result) : result;
+  }
+  @Get(':id/dashboard')
+  @Header('Cache-Control', 'no-store')
+  dashboard(@Req() req: Request) {
+    return this.dispatch('dashboard', req);
+  }
+  @Patch(':id/profile')
+  @Header('Cache-Control', 'no-store')
+  saveProfile(@Req() req: Request) {
+    return this.dispatch('saveProfile', req);
+  }
+  @Post(':id/notifications')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  updateNotifications(@Req() req: Request) {
+    return this.dispatch('updateNotifications', req);
   }
   @Get()
   @HttpCode(200)

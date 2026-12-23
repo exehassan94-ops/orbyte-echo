@@ -63,3 +63,17 @@ Both GET requests require a bearer session and a workspace UUID. Both return HTT
 | `/api/v1/workspaces/{id}/members/export` | `workspaces.export(bearer, id, signal)` | Owner or administrator with privileged MFA. |
 
 Use Socket.IO with WebSocket transport only (`transports: ["websocket"]`). Browser origins are limited to HTTP localhost or 127.0.0.1 on port 3000. Connect with handshake `auth: {bearer, workspaceId}`. Pass the raw session token as `bearer` and the workspace UUID as `workspaceId`. Keep credentials out of the URL. The server checks the session and membership before sending `members.changed`. Its payload contains only `{workspaceId}`. Refresh the authorized member list to see changes. Reconnect with the current token after rotation.
+
+## M02.3 connected dashboard
+
+These authenticated routes are relative to `/api/v1/workspaces/{id}`. The generated client takes the bearer, workspace UUID, any listed body and an AbortSignal. Cancel old reads on workspace changes and fetch the selected workspace again after reconnecting. Keep session credentials out of persistent browser storage.
+
+| Method and suffix | Client | Request | HTTP 200 |
+| --- | --- | --- | --- |
+| GET `/dashboard` | dashboard | No body | `{profile, notifications}` |
+| PATCH `/profile` | saveProfile | name, industry, description, language, version | `{"status":"ok"}` |
+| POST `/notifications` | updateNotifications | action, through | `{"status":"ok"}` |
+
+The profile is null until first saved. A privileged owner or administrator sends the complete profile with an empty version string on creation and the returned UUID version on edits. Names and industries allow 1–100 Unicode characters each. Descriptions allow 1–500 including line breaks. Trim fields and select English, Hindi or Hinglish. On HTTP 409 fetch the current version and resolve the conflict before resubmitting.
+
+Notifications contain a positive integer id, message and boolean read flag. The response includes up to 50 uncleared entries in descending ID order. To mark items read or clear them, send `action` as `read` or `clear` and `through` as the decimal string of the newest displayed notification ID. State is per member per workspace. Later arrivals remain untouched. Refresh after a successful mutation and verify state before retrying a request with an uncertain outcome.

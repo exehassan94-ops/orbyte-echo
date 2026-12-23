@@ -63,3 +63,7 @@ Self-host variable Space Grotesk and Antonio via Fontsource for reproducible typ
 ## M02.2 workspace state
 
 Keep bearer sessions in memory. The login and registration routes mount the dashboard after successful authentication. URL fragments contain a section and workspace ID for navigation only. Validate selection against authenticated membership before displaying a workspace. Unmount old forms and cancel pending reads during switches. Team permission denials clear the session locally. Profile edits and up to 50 recent notifications per workspace live only in React state until refresh or sign-out. They never configure a live sales assistant. M02.3 owns persistent data and reconnect work.
+
+## M02.3 dashboard persistence
+
+Supersedes the M02.2 session-only profile and inbox decision. PostgreSQL holds workspace data, with member-specific notification cursors. The editor retains its initial version while dirty, so conflicting updates are rejected. A fresh read follows each confirmed change. Reconnection uses browser connectivity events and explicit retries. Never replay writes automatically. This dashboard does not subscribe to continuous background updates. Refresh the inbox for changes from another session. Authentication remains in memory.

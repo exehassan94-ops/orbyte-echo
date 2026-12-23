@@ -153,3 +153,14 @@ test('reject invalid and reused worker passwords before migration', async (t) =>
   }
   assert.equal(connect.mock.callCount(), 0);
 });
+
+test('dashboard storage deploys restricted policies without destructive schema changes', () => {
+  const migration = readFileSync(
+    new URL('../prisma/migrations/202612220001_dashboard/migration.sql', import.meta.url),
+    'utf8',
+  );
+  for (const table of ['workspace_profiles', 'workspace_notifications', 'notification_state']) {
+    assert.ok(migration.includes('ALTER TABLE public.' + table + ' ENABLE ROW LEVEL SECURITY'));
+  }
+  assert.doesNotMatch(migration, /\b(DROP|TRUNCATE|DISABLE)\b/i);
+});

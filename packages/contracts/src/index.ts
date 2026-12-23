@@ -67,4 +67,13 @@ export const workspaces = {
   export(bearer: string, id: string, signal: AbortSignal) {
     return requestWorkspace("GET", "/api/v1/workspaces/" + uuid(id) + "/members/export", bearer, signal, "MemberList");
   },
+  dashboard(bearer: string, id: string, signal: AbortSignal) {
+    return requestWorkspace("GET", "/api/v1/workspaces/" + uuid(id) + "/dashboard", bearer, signal, "Dashboard");
+  },
+  saveProfile(bearer: string, id: string, body: { name: string; industry: string; description: string; language: string; version: string }, signal: AbortSignal) {
+    return requestWorkspace("PATCH", "/api/v1/workspaces/" + uuid(id) + "/profile", bearer, signal, "Accepted", body);
+  },
+  updateNotifications(bearer: string, id: string, body: { action: "read" | "clear"; through: string }, signal: AbortSignal) {
+    return requestWorkspace("POST", "/api/v1/workspaces/" + uuid(id) + "/notifications", bearer, signal, "Accepted", body);
+  },
 };

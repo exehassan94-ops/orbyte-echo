@@ -28,6 +28,45 @@ test('workspace HTTP contract rejects untrusted fields, missing credentials and 
     assert.equal(res.headers.get('cache-control'), 'no-store');
     assert.deepEqual(await res.json(), { status: status === 200 ? 'ok' : 'error' });
   }
+  const root = '/' + id;
+  await send('GET', root + '/dashboard', undefined, 200);
+  assert.equal(seen.at(-1).op, 'dashboard');
+  await send('GET', root + '/dashboard?other=1', undefined, 400);
+  const profile = {
+    name: 'Acme',
+    industry: ' Music ',
+    language: 'Hinglish',
+    description: ' a\nb ',
+    version: '',
+  };
+  for (const invalid of [
+    { extra: 'extra' },
+    { name: ' ' },
+    { industry: '\n' },
+    { industry: 'a'.repeat(101) },
+    { description: ' ' },
+    { description: 'x'.repeat(501) },
+    { description: '\u0000' },
+    { language: 'English ' },
+    { version: 'bad' },
+  ]) {
+    await send('PATCH', root + '/profile', { ...profile, ...invalid }, 400);
+  }
+  await send('PATCH', root + '/profile', profile, 200);
+  assert.equal(seen.at(-1).industry, 'Music');
+  assert.equal(seen.at(-1).description, 'a\nb');
+  await send(
+    'PATCH',
+    root + '/profile',
+    { ...profile, version: id, description: '🌿'.repeat(500) },
+    200,
+  );
+  for (const through of [1, '', '-1', '0', '01', '1e2', '2147483648'])
+    await send('POST', root + '/notifications', { action: 'read', through }, 400);
+  await send('POST', root + '/notifications', { action: 'reset', through: '1' }, 400);
+  for (const action of ['read', 'clear'])
+    await send('POST', root + '/notifications', { action, through: '2147483647' }, 200);
+  assert.equal(seen.at(-1).op, 'updateNotifications');
   await send('GET', '', undefined, 401, 'bad');
   await send('GET', '', undefined, 200);
   const route = '/' + id + '/members/';

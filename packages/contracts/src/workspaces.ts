@@ -3,7 +3,18 @@ type Role = (typeof roles)[number];
 export type AssignedRole = Exclude<Role, 'owner'>;
 type Workspace = { id: string; name: string; role: Role };
 type Member = { userId: string; role: Role };
+type Dashboard = {
+  profile: null | {
+    name: string;
+    industry: string;
+    description: string;
+    language: string;
+    version: string;
+  };
+  notifications: { id: number; message: string; read: boolean }[];
+};
 type Results = {
+  Dashboard: Dashboard;
   Workspace: Workspace;
   WorkspaceList: { workspaces: Workspace[] };
   MemberList: { members: Member[] };
@@ -41,7 +52,45 @@ function validWorkspace(value: unknown) {
 function validMember(value: unknown) {
   return closed(value, 2) && isUuid(value.userId) && validRole(value.role);
 }
+function validText(value: unknown, limit: number, multiline = false) {
+  if (typeof value !== 'string' || !value || value !== value.trim() || [...value].length > limit)
+    return false;
+  return !/[\p{Cc}\p{Cs}]/u.test(multiline ? value.replace(/[\r\n]/g, '') : value);
+}
+function validDashboard(value: unknown) {
+  if (!closed(value, 2)) return false;
+  const { profile, notifications } = value;
+  if (
+    profile !== null &&
+    !(
+      closed(profile, 5) &&
+      isUuid(profile.version) &&
+      validText(profile.name, 100) &&
+      validText(profile.industry, 100) &&
+      validText(profile.description, 500, true) &&
+      ['English', 'Hindi', 'Hinglish'].includes(profile.language as string)
+    )
+  )
+    return false;
+  if (!Array.isArray(notifications) || notifications.length > 50) return false;
+  let previous = 2147483648;
+  for (const item of notifications) {
+    if (
+      !closed(item, 3) ||
+      typeof item.id !== 'number' ||
+      !Number.isInteger(item.id) ||
+      item.id <= 0 ||
+      item.id >= previous ||
+      !validText(item.message, 160) ||
+      typeof item.read !== 'boolean'
+    )
+      return false;
+    previous = item.id;
+  }
+  return true;
+}
 const validate = {
+  Dashboard: validDashboard,
   Workspace: validWorkspace,
   WorkspaceList: (data: unknown) =>
     closed(data, 1) && Array.isArray(data.workspaces) && data.workspaces.every(validWorkspace),

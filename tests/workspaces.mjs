@@ -129,6 +129,87 @@ export async function exerciseWorkspaces(db, env) {
     roster.find((m) => m.userId === active.id).role = 'analyst';
     await invite(active, other, 'sales', 403);
     await send(active, 'GET', '/' + b.id + '/members', undefined, 403);
+    const dashboard = (actor, id = a.id, status = 200) =>
+      send(actor, 'GET', '/' + id + '/dashboard', undefined, status);
+    const profile = {
+      name: 'Cedar',
+      industry: 'Design',
+      language: 'Hinglish',
+      description: 'Synthetic studio',
+      version: '',
+    };
+    const save = (actor, body, status = 200) =>
+      send(actor, 'PATCH', '/' + a.id + '/profile', body, status);
+    const mark = (actor, action, through, status = 200) =>
+      send(
+        actor,
+        'POST',
+        '/' + a.id + '/notifications',
+        { action, through: String(through) },
+        status,
+      );
+    assert.deepEqual(await dashboard(admin, b.id), { profile: null, notifications: [] });
+    await dashboard(owner, b.id, 403);
+    await save(active, profile, 403);
+    await save(owner, profile);
+    const first = await dashboard(active);
+    assert.ok(first.profile.version);
+    assert.deepEqual(first.profile, { ...profile, version: first.profile.version });
+    const cursor = first.notifications[0].id;
+    assert.equal(first.notifications[0].read, false);
+    await save(admin, profile, 409);
+    assert.deepEqual(await dashboard(active), first);
+    await mark(active, 'read', cursor);
+    assert.ok((await dashboard(active)).notifications.every((n) => n.read));
+    assert.equal((await dashboard(owner)).notifications[0].read, false);
+    await mark(active, 'clear', cursor);
+    assert.deepEqual((await dashboard(active)).notifications, []);
+    await send(
+      admin,
+      'POST',
+      '/' + b.id + '/notifications',
+      { action: 'clear', through: String(cursor) },
+      409,
+    );
+    await send(owner, 'DELETE', invites, { email: 'missing@example.test' });
+    assert.equal((await dashboard(owner)).notifications[0].id, cursor);
+    const update = { ...first.profile, name: 'Revised' };
+    const attempts = await Promise.all([save(owner, update, 0), save(admin, update, 0)]);
+    assert.deepEqual(attempts.sort(), [200, 409]);
+    const revised = await dashboard(active);
+    assert.equal(revised.profile.name, update.name);
+    assert.notEqual(revised.profile.version, first.profile.version);
+    assert.equal(revised.notifications.length, 1);
+    assert.equal(revised.notifications[0].read, false);
+    await mark(owner, 'read', revised.notifications[0].id);
+    await mark(owner, 'read', cursor);
+    assert.equal((await dashboard(owner)).notifications[0].read, true);
+    assert.deepEqual(await dashboard(admin, b.id), { profile: null, notifications: [] });
+
+    // Exercise the application role directly, independently of endpoint checks.
+    await db.query('BEGIN; SET LOCAL ROLE echo_identity');
+    await db.query(
+      "SELECT set_config('echo.user_id',$1,true),set_config('echo.workspace_id',$2,true)",
+      [active.id, a.id],
+    );
+    assert.equal((await db.query('SELECT * FROM workspace_profiles')).rowCount, 1);
+    assert.deepEqual((await db.query('SELECT user_id FROM notification_state')).rows, [
+      { user_id: active.id },
+    ]);
+    assert.equal((await db.query("UPDATE workspace_profiles SET name='Denied'")).rowCount, 0);
+    await db.query('SAVEPOINT denied');
+    await assert.rejects(
+      db.query("INSERT INTO workspace_notifications(workspace_id,message) VALUES($1,'Denied')", [
+        a.id,
+      ]),
+      { code: '42501' },
+    );
+    await db.query('ROLLBACK TO denied');
+    await db.query("SELECT set_config('echo.workspace_id',$1,true)", [b.id]);
+    for (const table of ['workspace_profiles', 'workspace_notifications', 'notification_state']) {
+      assert.equal((await db.query('SELECT * FROM ' + table)).rowCount, 0);
+    }
+    await db.query('ROLLBACK');
     const base = await app.getUrl();
     const otherMembers = '/' + b.id + '/members';
     await send(active, 'GET', otherMembers + '/search?role=owner', undefined, 403);
@@ -160,6 +241,11 @@ export async function exerciseWorkspaces(db, env) {
     const disconnected = once(live, 'disconnect', { signal: globalThis.AbortSignal.timeout(8000) });
     await send(owner, 'DELETE', members + '/' + active.id);
     await disconnected;
+    await dashboard(active, a.id, 403);
+    assert.equal(
+      (await db.query('SELECT * FROM notification_state WHERE user_id=$1', [active.id])).rowCount,
+      0,
+    );
     assert.equal(delivered, 1);
     assert.equal(leaked, 0);
     separate.disconnect();

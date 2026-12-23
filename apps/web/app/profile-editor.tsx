@@ -12,22 +12,39 @@ export type BusinessProfile = {
 type Props = {
   name: string;
   value: BusinessProfile | undefined;
-  save: (profile: BusinessProfile) => void;
+  save: (profile: BusinessProfile, version: string) => Promise<boolean>;
+  busy?: boolean;
+  version?: string;
   editable: boolean;
 };
 const limits = { name: 100, industry: 100, description: 500 };
 
-export default function ProfileEditor({ name, value, save, editable }: Props) {
-  const [baseline, setBaseline] = useState(
-    value ?? { name, industry: '', language: 'English', description: '' },
-  );
-  const [draft, setDraft] = useState(baseline);
-  const [saved, setSaved] = useState(false);
+export default function ProfileEditor({
+  name,
+  value,
+  save,
+  editable,
+  busy = false,
+  version = '',
+}: Props) {
+  // A dirty form retains its original version until save or explicit discard.
+  const [edit, setEdit] = useState<{ fields: BusinessProfile; version: string }>();
+  const [saved, setSaved] = useState<BusinessProfile>();
+  const baseline: BusinessProfile = value
+    ? {
+        name: value.name,
+        industry: value.industry,
+        language: value.language,
+        description: value.description,
+      }
+    : { name, industry: '', language: 'English', description: '' };
+  const draft = edit?.fields ?? baseline;
+  const original = edit?.version ?? version;
   const [invalid, setInvalid] = useState<keyof typeof limits>();
   function update(next: BusinessProfile) {
     setInvalid(undefined);
-    setSaved(false);
-    setDraft(next);
+    setSaved(undefined);
+    setEdit({ fields: next, version: original });
   }
   function field(key: keyof BusinessProfile) {
     return {
@@ -39,9 +56,9 @@ export default function ProfileEditor({ name, value, save, editable }: Props) {
       'aria-describedby': invalid === key ? 'profile-error' : undefined,
     };
   }
-  function submit(e: FormEvent<HTMLFormElement>) {
+  async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!editable) return;
+    if (!editable || busy) return;
     const next = { ...draft };
     for (const key of Object.keys(limits) as (keyof typeof limits)[]) {
       next[key] = next[key].trim();
@@ -51,11 +68,11 @@ export default function ProfileEditor({ name, value, save, editable }: Props) {
         return;
       }
     }
-    save(next);
-    setBaseline(next);
-    setDraft(next);
-    setSaved(true);
+    if (!(await save(next, original))) return;
+    setEdit(undefined);
+    setSaved(next);
   }
+
   return (
     <form
       className="profile-editor"
@@ -65,9 +82,9 @@ export default function ProfileEditor({ name, value, save, editable }: Props) {
       noValidate
       autoComplete="off"
     >
-      <p>Changes stay in this tab until you refresh or sign out. Use fictional details only.</p>
+      <p>Saved details are shared with this workspace. Use fictional details only.</p>
       {!editable && <p>Only owners and administrators can edit this profile.</p>}
-      <fieldset disabled={!editable}>
+      <fieldset disabled={!editable || busy}>
         <label>
           Business name
           <input {...field('name')} required maxLength={limits.name} />
@@ -102,13 +119,28 @@ export default function ProfileEditor({ name, value, save, editable }: Props) {
       )}
       {editable && (
         <div>
-          <button type="submit" className="action">
+          <button type="submit" disabled={busy} className="action">
             Save profile
           </button>
-          <button type="button" className="secondary" onClick={() => update(baseline)}>
+          <button
+            type="button"
+            className="secondary"
+            disabled={busy}
+            onClick={() => {
+              setInvalid(undefined);
+              setSaved(undefined);
+              setEdit(undefined);
+            }}
+          >
             Discard changes
           </button>
-          <span role="status">{saved && 'Saved for this session.'}</span>
+          <span role="status">
+            {saved &&
+              Object.entries(saved).every(
+                ([key, field]) => baseline[key as keyof BusinessProfile] === field,
+              ) &&
+              'Profile saved.'}
+          </span>
         </div>
       )}
     </form>
