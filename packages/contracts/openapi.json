@@ -2659,6 +2659,130 @@
           }
         }
       }
+    },
+    "/api/v1/workspaces/{id}/discovery": {
+      "get": {
+        "operationId": "savedSearches",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedSearches"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "operationId": "discover",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoveryRun"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "requestId": {
+                    "$ref": "#/components/schemas/Uuid"
+                  },
+                  "city": {
+                    "$ref": "#/components/schemas/SearchCity"
+                  },
+                  "sector": {
+                    "$ref": "#/components/schemas/SearchSector"
+                  },
+                  "budget": {
+                    "$ref": "#/components/schemas/SearchBudget"
+                  }
+                },
+                "required": ["requestId", "city", "sector", "budget"]
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2891,7 +3015,10 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "timezone": { "type": "string", "minLength": 1 },
+          "timezone": {
+            "type": "string",
+            "minLength": 1
+          },
           "profile": {
             "oneOf": [
               {
@@ -3731,6 +3858,106 @@
             "type": "boolean"
           }
         }
+      },
+      "SearchCity": {
+        "type": "string",
+        "enum": ["All", "Delhi", "Pune", "Mumbai"]
+      },
+      "SearchSector": {
+        "type": "string",
+        "enum": ["All", "Retail", "Health"]
+      },
+      "SearchBudget": {
+        "type": "string",
+        "pattern": "^[1-6]$"
+      },
+      "DiscoveryRun": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "requestId": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "city": {
+            "$ref": "#/components/schemas/SearchCity"
+          },
+          "sector": {
+            "$ref": "#/components/schemas/SearchSector"
+          },
+          "budget": {
+            "$ref": "#/components/schemas/SearchBudget"
+          },
+          "used": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "city": {
+                  "type": "string",
+                  "enum": ["Delhi", "Pune", "Mumbai"]
+                },
+                "sector": {
+                  "type": "string",
+                  "enum": ["Retail", "Health"]
+                },
+                "sources": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "source": {
+                        "type": "string",
+                        "enum": ["Directory", "Registry"]
+                      },
+                      "observedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    },
+                    "required": ["source", "observedAt"]
+                  },
+                  "maxItems": 2,
+                  "minItems": 1
+                }
+              },
+              "required": ["name", "city", "sector", "sources"]
+            },
+            "maxItems": 6,
+            "minItems": 0
+          }
+        },
+        "required": ["requestId", "city", "sector", "budget", "used", "createdAt", "results"]
+      },
+      "SavedSearches": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "searches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscoveryRun"
+            },
+            "maxItems": 20,
+            "minItems": 0
+          }
+        },
+        "required": ["searches"]
       }
     },
     "responses": {

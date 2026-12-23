@@ -117,3 +117,7 @@ Open a synthetic CRM lead and check Contact permissions. Test the matching chann
 ## M05.3 · Contact policy
 
 In CRM open a lead, check permission, request a source or recipient review, inspect audit entries and resolve the hold. Confirm outreach stays blocked. Tests exercise exact window boundaries and expiry, absent and mismatched evidence, cross-tenant access, concurrent and stale transitions, audit pagination, restoration and keyboard navigation.
+
+## M06.1 · Discovery
+
+Open Discovery as a privileged workspace owner on an active plan. Select Delhi, Retail and two units. Verify one business with two sources. Leave and reopen the saved snapshot. Lower the budget to one and verify only one observation. Pune and Retail should be empty. Test unauthorized roles, plan loss, cross-tenant reads, replay after timeout, conflicting request IDs, recovery from backup, reduced motion, keyboard controls and narrow screens.

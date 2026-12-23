@@ -106,6 +106,7 @@ export async function exerciseWorkspaces(db, env) {
     assert.deepEqual(await subscription(owner, a), { subscription: null, members: 1 });
     await send(owner, 'GET', '/' + a.id + '/leads', undefined, 403);
     await gate(owner, a, 'crm', 403);
+    await send(owner, 'GET', '/' + a.id + '/discovery', undefined, 403);
     await checkout(owner, b, basic, 403);
     for (const invalid of [{ plan: 'Free' }, { interval: 'year' }, { amountPaise: 1 }])
       await checkout(owner, a, { ...basic, ...invalid }, 400);
@@ -261,6 +262,29 @@ export async function exerciseWorkspaces(db, env) {
     await invite(active, other, 'sales', 403);
     await send(active, 'GET', '/' + b.id + '/members', undefined, 403);
     {
+      {
+        const path = '/' + a.id + '/discovery',
+          otherPath = '/' + b.id + '/discovery';
+        const filters = { requestId: randomUUID(), city: 'All', sector: 'All', budget: '6' };
+        await send(owner, 'GET', otherPath, undefined, 403);
+        await send(active, 'POST', path, filters, 403);
+        await send(retained, 'GET', otherPath, undefined, 403);
+        const [one, two] = await Promise.all([
+          send(owner, 'POST', path, filters),
+          send(owner, 'POST', path, filters),
+        ]);
+        assert.deepEqual(one, two);
+        assert.equal(one.used, 6);
+        assert.equal(one.results.length, 5);
+        assert.equal(one.results[0].sources.length, 2);
+        await send(owner, 'POST', path, { ...filters, budget: '1' }, 409);
+        assert.deepEqual(await send(admin, 'GET', path), { searches: [one] });
+        assert.deepEqual(await send(admin, 'GET', otherPath), { searches: [] });
+        const limited = await send(admin, 'POST', otherPath, { ...filters, budget: '1' });
+        assert.equal(limited.used, 1);
+        assert.equal(limited.results.length, 1);
+        assert.deepEqual(await send(admin, 'GET', otherPath), { searches: [limited] });
+      }
       const leads = '/' + a.id + '/leads',
         basicLeads = '/' + b.id + '/leads';
       const csv =
@@ -486,6 +510,7 @@ export async function exerciseWorkspaces(db, env) {
           'withdrawals',
           'suppressions',
           'policy_decisions',
+          'discovery_runs',
         ])
           assert.equal(
             (await db.query('SELECT FROM ' + table + ' WHERE workspace_id=$1', [a.id])).rowCount,

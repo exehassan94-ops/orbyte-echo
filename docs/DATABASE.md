@@ -101,3 +101,7 @@ Migration 202612220008_permissions adds consents, withdrawals and suppressions. 
 ## M05.3 · Contact policy
 
 Migration 202612220009_policy adds workspace call_start and call_end plus append-only policy_decisions with scoped foreign keys and row policies. The API serializes review changes under the workspace lock. Sequence numbers determine the latest review. Audit pages combine original grants, withdrawals and suppressions with logged previews and review transitions. Roll back the application first, retaining decisions and keeping outreach disabled.
+
+## M06.1 · Discovery
+
+Migration 202612230001_discovery adds discovery_runs with a workspace and request primary key, actor, immutable filters, capped observations, source snapshots and an ordered history index. The identity role can read and insert under workspace, privilege and active-plan policies. Inserts additionally match the session actor. The workspace transaction lock serializes duplicate requests. The database checks raw source count against used and budget. On rollback restore the prior application and retain the additive table for replay. No migration deletes CRM or permission records.

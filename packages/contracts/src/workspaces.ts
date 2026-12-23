@@ -208,7 +208,66 @@ function policyEvent(e: unknown) {
 function validTime(t: unknown) {
   return typeof t === 'string' && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(t);
 }
+type DiscoveryRun = {
+  requestId: string;
+  city: string;
+  sector: string;
+  budget: string;
+  createdAt: string;
+  used: number;
+  results: {
+    name: string;
+    city: string;
+    sector: string;
+    sources: { source: string; observedAt: string }[];
+  }[];
+};
+function validRun(v: unknown) {
+  const cities = ['Delhi', 'Pune', 'Mumbai'],
+    sectors = ['Retail', 'Health'];
+  if (
+    !closed(v, 7) ||
+    !isUuid(v.requestId) ||
+    !iso(v.createdAt) ||
+    !['All', ...cities].includes(v.city as string) ||
+    !['All', ...sectors].includes(v.sector as string) ||
+    typeof v.budget !== 'string' ||
+    !/^[1-6]$/.test(v.budget) ||
+    !Array.isArray(v.results) ||
+    v.results.length > 6
+  )
+    return false;
+  let used = 0;
+  for (const row of v.results) {
+    if (
+      !closed(row, 4) ||
+      !validText(row.name, 100) ||
+      !cities.includes(row.city as string) ||
+      !sectors.includes(row.sector as string) ||
+      (v.city !== 'All' && v.city !== row.city) ||
+      (v.sector !== 'All' && v.sector !== row.sector) ||
+      !Array.isArray(row.sources) ||
+      !row.sources.length
+    )
+      return false;
+    const seen = new Set();
+    for (const entry of row.sources) {
+      if (
+        !closed(entry, 2) ||
+        !['Directory', 'Registry'].includes(entry.source as string) ||
+        seen.has(entry.source) ||
+        !iso(entry.observedAt)
+      )
+        return false;
+      seen.add(entry.source);
+      used++;
+    }
+  }
+  return v.used === used && used <= Number(v.budget);
+}
 type Results = {
+  DiscoveryRun: DiscoveryRun;
+  SavedSearches: { searches: DiscoveryRun[] };
   PolicyHistory: { events: PolicyEvent[]; hasMore: boolean };
   Eligibility: {
     start: string;
@@ -408,6 +467,12 @@ function validWallet(v: unknown) {
   );
 }
 const validate = {
+  DiscoveryRun: validRun,
+  SavedSearches: (v: unknown) =>
+    closed(v, 1) &&
+    Array.isArray(v.searches) &&
+    v.searches.length <= 20 &&
+    v.searches.every(validRun),
   PolicyHistory: (v: unknown) =>
     closed(v, 2) &&
     typeof v.hasMore === 'boolean' &&

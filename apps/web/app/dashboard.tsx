@@ -1,6 +1,7 @@
 'use client';
 import { useEffectEvent, useEffect, useRef, useState } from 'react';
 import { workspaces } from '@orbyte-echo/contracts';
+import Discovery from './discovery';
 import Crm from './crm';
 import Checkout from './checkout';
 import Team from './team';
@@ -18,6 +19,7 @@ const sections = [
     'Team settings',
     'M12 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M2 21v-2a6 5 0 0 1 12 0v2M16 5a4 4 0 0 1 0 7M17 15q5 1 5 6',
   ],
+  ['discovery', 'Discovery', 'M10 3a7 7 0 1 0 0 14a7 7 0 1 0 0-14 M15 15l6 6'],
   ['crm', 'CRM', 'M4 4h16v16H4zM4 10h16M10 10v10'],
   ['billing', 'Subscription', 'M3 5h18v14H3zM3 10h18M7 15h4'],
   ['notifications', 'Notifications', 'M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20q2 3 4 0'],
@@ -355,6 +357,19 @@ export default function Dashboard({
                   save={state.save}
                 />
               )}
+              {section === 'discovery' &&
+                !state.offline &&
+                state.data &&
+                (['owner', 'administrator'].includes(active.role) ? (
+                  <Discovery
+                    bearer={bearer}
+                    id={active.id}
+                    timezone={state.data.timezone ?? 'Asia/Kolkata'}
+                    expire={expire}
+                  />
+                ) : (
+                  <p>Only owners and administrators can use discovery.</p>
+                ))}
               {section === 'crm' &&
                 !state.offline &&
                 (['owner', 'administrator'].includes(active.role) ? (

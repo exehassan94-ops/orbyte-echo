@@ -157,7 +157,7 @@ for (const [path, operations] of Object.entries(spec.paths)) {
     );
   }
 }
-deepStrictEqual(workspaceMethods.length, 34);
+deepStrictEqual(workspaceMethods.length, 36);
 
 const client = `// Generated from openapi.json by pnpm generate.
 import { requestIdentity } from './identity.ts';

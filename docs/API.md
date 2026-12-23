@@ -154,3 +154,9 @@ Privileged owners and administrators POST under `/api/v1/workspaces/{id}`. Use `
 ## M05.3 · Contact policy
 
 The eligibility preview now returns reasons, daily start and end (HH:mm in timezone), review and reviewVersion. POST `/api/v1/workspaces/{id}/eligibility/reviews` with leadId, review (verify-source, verify-recipient or resolved) and version from that preview. Empty version is valid only before the first review. Stale or invalid transitions return 409. GET `/api/v1/workspaces/{id}/leads/{leadId}/policy-history` returns 25 newest events. Use the last cursor as before for older pages. Requires the same privileged active CRM access as previews.
+
+## M06.1 · Discovery
+
+GET /api/v1/workspaces/{id}/discovery returns the latest 20 workspace searches, newest first. POST to the same path with requestId (UUID), city (All, Delhi, Mumbai or Pune), sector (All, Retail or Health) and budget (string 1–6). Both require a privileged owner or administrator with active Basic or Premium access. Repeating a request ID with identical filters and allowance returns the saved snapshot. A changed request returns HTTP 409.
+
+Each snapshot contains the request fields, createdAt, used and results. Each result contains name, city, sector and sources with source and observedAt. Times are UTC. A duplicate observation uses another unit but retains both timestamps under one business. No contact details or outreach permissions are returned.

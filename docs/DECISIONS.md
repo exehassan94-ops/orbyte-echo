@@ -109,3 +109,7 @@ M05.2 supports voice and email for sales or follow-up about a demo or quote. Evi
 ## M05.3 · Contact policy
 
 Daily 10:00 inclusive to 18:00 exclusive in workspace time is a configurable database default for simulation only. It is neither a legal determination nor a recipient preference. Email has no voice window. Unknown or mismatched evidence, expiry, withdrawal, opt-out and pending manual review block contact. Review holds cover the whole lead. Privileged owners or administrators can resolve a hold without modifying consent. Every preview retains the delivery-disabled exclusion. No outbound integration is active.
+
+## M06.1 · Discovery
+
+Use two first-party synthetic source adapters under a static allowlist. The demo allowance is one to six observations per search. Charge zero paise and count raw observations before grouping by exact name, city and sector. The last 20 snapshots double as reusable filters. No external provider, paid tariff, wallet mutation, import, scoring or communication is enabled. Real sources require verified license terms, data retention rules and a separate metered workflow before use.

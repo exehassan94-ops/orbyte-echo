@@ -32,5 +32,7 @@
   "apps/web/test/profile-editor.test.tsx",
   "apps/web/test/team.test.tsx",
   "tests/dashboard.spec.ts",
-  "apps/web/test/checkout.test.tsx"
+  "apps/web/test/checkout.test.tsx",
+  "apps/web/test/discovery.test.tsx",
+  "packages/providers/test/discovery.test.mjs"
 ]
