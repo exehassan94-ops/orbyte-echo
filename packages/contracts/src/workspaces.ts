@@ -23,9 +23,17 @@ type FakeReceipt = {
   simulated: true;
   endsAt: string;
 };
+
+type Invoice = Pick<FakeReceipt, 'plan' | 'amountPaise' | 'version' | 'endsAt'> & {
+  invoiceId: string;
+  startsAt: string;
+  minutes: number;
+  state: 'paid' | 'due' | 'expired' | 'renewed' | 'cancelled' | 'refunded' | 'grace';
+};
 type Results = {
+  Invoices: { invoices: Invoice[] };
   FakeReceipt: FakeReceipt;
-  Subscription: { members: number; subscription: FakeReceipt | null };
+  Subscription: { members: number; graceEndsAt?: string; subscription: FakeReceipt | null };
   Dashboard: Dashboard;
   Workspace: Workspace;
   WorkspaceList: { workspaces: Workspace[] };
@@ -109,32 +117,63 @@ function validDashboard(value: unknown) {
   }
   return true;
 }
-function validReceipt(value: unknown) {
+
+function positive(value: unknown) {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
+}
+function iso(value: unknown): value is string {
   return (
-    closed(value, 7) &&
-    typeof value.memberLimit === 'number' &&
-    Number.isSafeInteger(value.memberLimit) &&
-    value.memberLimit > 0 &&
-    value.simulated === true &&
-    value.interval === 'month' &&
-    typeof value.version === 'number' &&
-    Number.isSafeInteger(value.version) &&
-    value.version > 0 &&
-    typeof value.endsAt === 'string' &&
-    Number.isFinite(Date.parse(value.endsAt)) &&
-    new Date(value.endsAt).toISOString() === value.endsAt &&
-    ((value.plan === 'Basic' && value.amountPaise === 39900) ||
-      (value.plan === 'Premium' && value.amountPaise === 59900))
+    typeof value === 'string' &&
+    Number.isFinite(Date.parse(value)) &&
+    new Date(value).toISOString() === value
+  );
+}
+function priced(v: Record<string, unknown>) {
+  return (
+    positive(v.version) &&
+    iso(v.endsAt) &&
+    ((v.plan === 'Basic' && v.amountPaise === 39900) ||
+      (v.plan === 'Premium' && v.amountPaise === 59900))
+  );
+}
+function validReceipt(v: unknown): v is FakeReceipt {
+  return (
+    closed(v, 7) &&
+    positive(v.memberLimit) &&
+    v.simulated === true &&
+    v.interval === 'month' &&
+    priced(v)
+  );
+}
+function validInvoice(v: unknown) {
+  return (
+    closed(v, 8) &&
+    isUuid(v.invoiceId) &&
+    typeof v.state === 'string' &&
+    ['paid', 'due', 'expired', 'renewed', 'cancelled', 'refunded', 'grace'].includes(v.state) &&
+    iso(v.startsAt) &&
+    typeof v.endsAt === 'string' &&
+    v.startsAt < v.endsAt &&
+    positive(v.minutes) &&
+    priced(v)
   );
 }
 const validate = {
+  Invoices: (value: unknown) =>
+    closed(value, 1) && Array.isArray(value.invoices) && value.invoices.every(validInvoice),
   FakeReceipt: validReceipt,
-  Subscription: (value: unknown) =>
-    closed(value, 2) &&
-    typeof value.members === 'number' &&
-    Number.isSafeInteger(value.members) &&
-    value.members > 0 &&
-    (value.subscription === null || validReceipt(value.subscription)),
+
+  Subscription: (v: unknown) => {
+    if (closed(v, 2))
+      return positive(v.members) && (v.subscription === null || validReceipt(v.subscription));
+    return (
+      closed(v, 3) &&
+      positive(v.members) &&
+      validReceipt(v.subscription) &&
+      iso(v.graceEndsAt) &&
+      v.graceEndsAt > v.subscription.endsAt
+    );
+  },
   Dashboard: validDashboard,
   Workspace: validWorkspace,
   WorkspaceList: (data: unknown) =>

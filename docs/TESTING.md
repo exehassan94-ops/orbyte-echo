@@ -77,3 +77,9 @@ Run pnpm verify. Exercise the real restricted database login, concurrent edits, 
 ## M03.1 billing checks
 
 Run pnpm verify. The isolated PostgreSQL suite compares launch records with public prices, rejects unsupported inputs and cross-tenant billing, injects a simulated failure, races duplicate and distinct keys, and checks expiry, retained members, irreversible history and invitation capacity. Critical tests exercise both tiers at and beyond every quota boundary and check the feature matrix. Browser tests use synthetic responses for the owner confirmation and non-owner restriction. To verify manually, sign in as a synthetic workspace owner, open Subscription, choose a plan and inspect the confirmation before simulating one month. Refresh status and verify that a second checkout is unavailable.
+
+## M03.2 replay and recovery
+
+Run pnpm verify. The disposable stack signs synthetic JSON, changes a byte, races renewals, checks both plan allowances, tests failed recovery, repeated refunds, terminal cancellation, owner isolation and wrong amounts. The browser uses synthetic invoices. In the local owner dashboard open Subscription, View invoices, Cancel renewal and Keep plan to review without modifying the term. Confirm cancellation only on a disposable workspace.
+
+For manual fake callbacks only, generate 32 random bytes locally as 64 lowercase hex characters and set ORBYTE_ECHO_FAKE_WEBHOOK_SECRET in the ignored root .env before restarting the API. Leave it unset to disable callbacks. The automated suite creates its own ephemeral key. No vendor credentials are required.

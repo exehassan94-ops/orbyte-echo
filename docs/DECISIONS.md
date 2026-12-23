@@ -71,3 +71,9 @@ Supersedes the M02.2 session-only profile and inbox decision. PostgreSQL holds w
 ## M03.1 simulated monthly access
 
 Supersedes the M01 manual seat fixture. PostgreSQL supplies authoritative versioned limits. The fake provider records a successful simulated charge in the workspace transaction. No external side effect is possible. One non-overlapping term per workspace avoids granting overlapping access on retries. Existing records survive expiry. M03.2 owns signed events, actual subscription transitions, renewals, allowance grants, grace, cancellation, refunds and invoices. Keep real payments disabled. Assistant, lead and campaign quotas are policy functions until the corresponding resources exist.
+
+## M03.2 fake renewal policy
+
+A paid month issues the pinned version's included minutes and invoice in the same transaction. No card, wallet spending, tax invoice or automatic collection is involved. Paid access ends at the UTC month boundary recorded at checkout. A due invoice can recover within 96 hours from that boundary. This provisional duration covers a short-month rollover and recovery delays. Only a signed failure during this window permits grace access to plan features. No allowance carries over. A signed renewal within the window starts at the original boundary, with the same price and version. After expiry a fresh checkout is required. A replacement checkout supersedes any earlier due invoice.
+
+Owner or signed cancellation prevents renewal and preserves the remainder of paid access. During grace it ends access immediately. A signed full refund voids that term and its allowance immediately without reversing later independently paid periods. Late renewals cannot revive a cancelled, refunded, superseded or expired term. Partial refunds and live payments are unsupported. Confirm commercial policy before launch.

@@ -85,4 +85,10 @@ export const workspaces = {
   entitlement(bearer: string, id: string, body: { feature: "crm" | "discovery" | "hinglish" | "calendar" | "email" | "csv" | "advancedReporting" | "workflows" | "whatsapp" | "api" | "webhooks" }, signal: AbortSignal) {
     return requestWorkspace("POST", "/api/v1/workspaces/" + uuid(id) + "/entitlements", bearer, signal, "Accepted", body);
   },
+  invoices(bearer: string, id: string, signal: AbortSignal) {
+    return requestWorkspace("GET", "/api/v1/workspaces/" + uuid(id) + "/invoices", bearer, signal, "Invoices");
+  },
+  cancelSubscription(bearer: string, id: string, body: { invoiceId: string }, signal: AbortSignal) {
+    return requestWorkspace("POST", "/api/v1/workspaces/" + uuid(id) + "/cancel", bearer, signal, "Accepted", body);
+  },
 };

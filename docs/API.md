@@ -91,3 +91,15 @@ All routes are relative to /api/v1/workspaces/{id}. Send a bearer session. The p
 Reject unknown fields, supplied prices, unsupported plans and intervals with 400 before checkout. Reuse the same requestId after an uncertain result. A repeated request returns its original receipt even after expiration. A changed plan on the same key or an overlapping month returns 409. Refresh subscription status to check current access. A 503 does not establish payment success.
 
 The common feature keys are crm, discovery, hinglish, calendar, email and csv. Premium adds advancedReporting, workflows, whatsapp, api and webhooks. The check grants no credentials or permission to execute an operation. Each implementing route must independently enforce role, subscription, quota, consent and spending rules. No real funds, automatic renewal, usage credits or payment events are involved.
+
+## M03.2 simulated billing
+
+Privileged owners use the generated workspace methods with the same session as checkout.
+
+- GET /api/v1/workspaces/{id}/invoices returns newest first. Each invoice identifies its UUID, plan, version, amount in paise, original included minutes, UTC start and exclusive end, and current state. These are simulation records only.
+- POST /api/v1/workspaces/{id}/cancel accepts only invoiceId. Cancelling the same term twice is safe. A stale or foreign invoice returns 409. Refresh subscription and invoices after uncertain outcomes.
+- GET /api/v1/workspaces/{id}/subscription includes graceEndsAt only during recovery. The receipt's endsAt remains the original paid boundary.
+
+POST /api/v1/webhooks/fake accepts application/json and x-echo-signature, lowercase hex HMAC-SHA256 of the original UTF-8 body using the configured secret string as the HMAC key. Keep the key off the client. The API accepts up to 2048 bytes and 120 deliveries per minute per instance. Only local fake mode with live payments explicitly disabled is eligible.
+
+Provide exactly eventId, workspaceId, invoiceId (lowercase UUIDs), kind (renewed, failed, cancelled or refunded), and amountPaise (the original full invoice amount). Renewal and failure reference the expiring invoice. A refund references the paid invoice being reversed. Use a new event UUID for each event and keep it unchanged on retries. Success and accepted duplicates return 200. Invalid shape returns 400, bad signature or disabled intake 401, mismatched amounts, conflicting keys and invalid transitions 409. Retry 429 or 503 with the same bytes and key after backoff. Never infer success from transport failure.

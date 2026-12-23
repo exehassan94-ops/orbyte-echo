@@ -19,17 +19,27 @@ export default function Checkout({
 }) {
   const [summary, setSummary] = useState<Summary>();
   const [selection, select] = useState<{ plan: Plan; requestId: string }>();
+
+  const [history, show] = useState<Awaited<ReturnType<typeof workspaces.invoices>>>();
+  const [confirm, ask] = useState('');
   const [busy, setBusy] = useState(true);
   const [error, fail] = useState('');
   const current = useRef<AbortController | null>(null);
-  async function run(order?: typeof selection) {
+  async function run(order?: typeof selection, invoices = false, invoiceId?: string) {
     if (current.current) return;
     const controller = new AbortController();
     current.current = controller;
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]);
     setBusy(true);
     fail('');
+    ask('');
+    show(undefined);
     try {
+      if (invoiceId) await workspaces.cancelSubscription(bearer, id, { invoiceId }, signal);
+      if (invoices) {
+        const rows = await workspaces.invoices(bearer, id, signal);
+        if (!controller.signal.aborted) show(rows);
+      }
       if (order) {
         await workspaces.checkout(
           bearer,
@@ -55,11 +65,13 @@ export default function Checkout({
       }
       if (status === 409) select(undefined);
       fail(
-        status === 409
-          ? 'A subscription is already active or this reference was used. Refresh its status.'
-          : order
-            ? 'Could not confirm checkout. Check status before retrying.'
-            : 'Could not load subscription status.',
+        invoices
+          ? 'Could not verify billing changes. Refresh status before retrying.'
+          : status === 409
+            ? 'A subscription is already active or this reference was used. Refresh its status.'
+            : order
+              ? 'Could not confirm checkout. Check status before retrying.'
+              : 'Could not load subscription status.',
       );
     } finally {
       if (!controller.signal.aborted) {
@@ -77,6 +89,7 @@ export default function Checkout({
   }, []);
   const receipt = summary?.subscription;
 
+  const grace = summary?.graceEndsAt;
   return (
     <section className="checkout" aria-label="Monthly subscription">
       <div className="micro">Simulation only</div>
@@ -91,14 +104,16 @@ export default function Checkout({
         summary &&
         (receipt ? (
           <div className="terms">
-            <h2>{receipt.plan} active</h2>
+            <h2>
+              {receipt.plan} {grace ? 'in grace' : 'active'}
+            </h2>
             <p>
               ₹{receipt.amountPaise / 100} / month · Version {receipt.version}
             </p>
             <p>
-              Simulated month ends{' '}
-              <time dateTime={receipt.endsAt}>
-                {billingTime(receipt.endsAt, timezone)} {timezone}
+              {grace ? 'Payment failed. Grace ends' : 'Simulated month ends'}{' '}
+              <time dateTime={grace ?? receipt.endsAt}>
+                {billingTime(grace ?? receipt.endsAt, timezone)} {timezone}
               </time>
               .
             </p>
@@ -114,6 +129,10 @@ export default function Checkout({
         ) : selection ? (
           <div className="terms">
             <h2>Confirm {selection.plan.name}</h2>
+            <p>
+              {selection.plan.minutes} included simulated minutes expire at the end of the paid
+              month. Expiring allowances come first. No wallet spending is enabled.
+            </p>
             <p>
               ₹{selection.plan.price} / month · {summary.members} of {selection.plan.members} seats
               used
@@ -160,6 +179,59 @@ export default function Checkout({
         <button className="secondary" onClick={() => void run()}>
           Refresh status
         </button>
+      )}
+
+      {!busy && !error && !selection && (
+        <button
+          className="secondary"
+          onClick={() => (history ? show(undefined) : void run(undefined, true))}
+        >
+          {history ? 'Hide invoices' : 'View invoices'}
+        </button>
+      )}
+      {!busy && !error && history && (
+        <section aria-label="Simulated invoices">
+          {!history.invoices.length && <p>No invoices yet.</p>}
+          {history.invoices.map((row) => (
+            <article className="terms" key={row.invoiceId}>
+              <h2>
+                {row.plan} · {row.state}
+              </h2>
+              <p>Invoice {row.invoiceId}</p>
+              <p>
+                ₹{row.amountPaise / 100} · {row.minutes} included minutes · Version {row.version}
+              </p>
+              <p>
+                {billingTime(row.startsAt, timezone)} to {billingTime(row.endsAt, timezone)}{' '}
+                {timezone}
+              </p>
+              {row.state === 'refunded' && <p>Fully refunded. This allowance is void.</p>}
+              {row.state === 'grace' && <p>No additional minutes during grace.</p>}
+              {(row.state === 'paid' || row.state === 'grace' || row.state === 'due') &&
+                (confirm === row.invoiceId ? (
+                  <div>
+                    <p>
+                      Stop renewal? Paid access lasts until the end of the month shown above. Grace
+                      access ends immediately.
+                    </p>
+                    <button
+                      className="action"
+                      onClick={() => void run(undefined, true, row.invoiceId)}
+                    >
+                      Confirm cancellation
+                    </button>
+                    <button className="secondary" onClick={() => ask('')}>
+                      Keep plan
+                    </button>
+                  </div>
+                ) : (
+                  <button className="secondary" onClick={() => ask(row.invoiceId)}>
+                    Cancel renewal
+                  </button>
+                ))}
+            </article>
+          ))}
+        </section>
       )}
     </section>
   );

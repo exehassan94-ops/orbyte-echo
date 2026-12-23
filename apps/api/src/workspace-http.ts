@@ -13,6 +13,8 @@ import {
 } from '@nestjs/common';
 type Operation =
   | 'checkout'
+  | 'invoices'
+  | 'cancelSubscription'
   | 'subscription'
   | 'entitlement'
   | 'dashboard'
@@ -48,6 +50,7 @@ export type Command = {
   through: string;
 };
 export type WorkspaceHandler = ((command: Command) => Promise<object | 401 | 403 | 409>) & {
+  webhook?: (raw: Buffer, signature: string) => Promise<number>;
   authorize?: (bearer: string, id: string) => Promise<boolean>;
   publish?: (id: string) => Promise<void>;
   close?: () => Promise<void>;
@@ -63,6 +66,8 @@ type Request = {
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const fields = {
   checkout: ['plan', 'interval', 'requestId'],
+  invoices: [],
+  cancelSubscription: ['invoiceId'],
   subscription: [],
   entitlement: ['feature'],
   dashboard: [],
@@ -125,7 +130,7 @@ function parse(op: Operation, req: Request): Command {
       reject(400);
     if (field === 'plan' && value !== 'Basic' && value !== 'Premium') reject(400);
     if (field === 'interval' && value !== 'month') reject(400);
-    if (field === 'requestId' && !uuid.test(value)) reject(400);
+    if ((field === 'requestId' || field === 'invoiceId') && !uuid.test(value)) reject(400);
     if (field === 'feature' && !features.includes(value)) reject(400);
     if (field === 'language' && !['English', 'Hindi', 'Hinglish'].includes(value)) reject(400);
     if (field === 'version' && value !== '' && !uuid.test(value)) reject(400);
@@ -137,7 +142,7 @@ function parse(op: Operation, req: Request): Command {
   return {
     op,
     plan: data.plan ?? '',
-    requestId: data.requestId ?? '',
+    requestId: data.requestId ?? data.invoiceId ?? '',
     feature: data.feature ?? '',
     bearer,
     id: id.toLowerCase(),
@@ -188,6 +193,18 @@ export class WorkspaceController {
   @Header('Cache-Control', 'no-store')
   entitlement(@Req() req: Request) {
     return this.dispatch('entitlement', req);
+  }
+
+  @Get(':id/invoices')
+  @Header('Cache-Control', 'no-store')
+  invoices(@Req() req: Request) {
+    return this.dispatch('invoices', req);
+  }
+  @Post(':id/cancel')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  cancelSubscription(@Req() req: Request) {
+    return this.dispatch('cancelSubscription', req);
   }
   @Get(':id/subscription')
   @Header('Cache-Control', 'no-store')

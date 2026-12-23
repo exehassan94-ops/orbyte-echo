@@ -1386,6 +1386,192 @@
           }
         }
       }
+    },
+    "/api/v1/workspaces/{id}/invoices": {
+      "get": {
+        "operationId": "invoices",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invoices"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{id}/cancel": {
+      "post": {
+        "operationId": "cancelSubscription",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Accepted"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["invoiceId"],
+                "properties": {
+                  "invoiceId": {
+                    "$ref": "#/components/schemas/Uuid"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/webhooks/fake": {
+      "post": {
+        "operationId": "fakePaymentEvent",
+        "security": [
+          {
+            "fakeSignature": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Accepted"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["invoiceId", "eventId", "workspaceId", "kind", "amountPaise"],
+                "properties": {
+                  "invoiceId": {
+                    "$ref": "#/components/schemas/Uuid"
+                  },
+                  "eventId": {
+                    "$ref": "#/components/schemas/Uuid"
+                  },
+                  "workspaceId": {
+                    "$ref": "#/components/schemas/Uuid"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": ["failed", "cancelled", "renewed", "refunded"]
+                  },
+                  "amountPaise": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1393,6 +1579,12 @@
       "bearer": {
         "type": "http",
         "scheme": "bearer"
+      },
+      "fakeSignature": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-echo-signature",
+        "description": "HMAC-SHA256 over exact JSON bytes, lowercase hex"
       }
     },
     "schemas": {
@@ -1717,6 +1909,66 @@
                 "type": "null"
               }
             ]
+          },
+          "graceEndsAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Invoices": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["invoices"],
+        "properties": {
+          "invoices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "invoiceId",
+                "plan",
+                "version",
+                "amountPaise",
+                "minutes",
+                "state",
+                "startsAt",
+                "endsAt"
+              ],
+              "properties": {
+                "invoiceId": {
+                  "$ref": "#/components/schemas/Uuid"
+                },
+                "plan": {
+                  "$ref": "#/components/schemas/MonthlyPlan"
+                },
+                "version": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "amountPaise": {
+                  "type": "integer",
+                  "enum": [39900, 59900]
+                },
+                "minutes": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "state": {
+                  "type": "string",
+                  "enum": ["paid", "renewed", "grace", "expired", "cancelled", "refunded", "due"]
+                },
+                "startsAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "endsAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
           }
         }
       }

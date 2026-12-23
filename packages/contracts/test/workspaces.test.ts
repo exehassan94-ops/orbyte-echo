@@ -210,6 +210,41 @@ test('checkout and quota contracts reject malformed receipts', async (t) => {
   result = { status: 'ok' };
   await workspaces.entitlement(bearer, id, { feature: 'api' }, signal);
   assert.deepEqual(paths, ['POST checkout', 'GET subscription', 'POST entitlements']);
+
+  result = { members: 1, subscription: receipt, graceEndsAt: '2027-03-05T00:00:00.000Z' };
+  assert.deepEqual(await workspaces.subscription(bearer, id, signal), result);
+  result = { members: 1, subscription: null, graceEndsAt: 'invalid' };
+  await assert.rejects(workspaces.subscription(bearer, id, signal));
+  const invoice = {
+    invoiceId: id,
+    plan: 'Basic',
+    version: 1,
+    amountPaise: 39900,
+    minutes: 10,
+    state: 'paid',
+    startsAt: '2027-02-01T00:00:00.000Z',
+    endsAt: receipt.endsAt,
+  };
+  result = { invoices: [invoice] };
+  const read = () => workspaces.invoices(bearer, id, signal);
+  assert.deepEqual(await read(), result);
+  for (const bad of [
+    { invoiceId: 'x' },
+    { plan: 'no' },
+    { state: 'bad' },
+    { minutes: 0 },
+    { version: -1 },
+    { amountPaise: 59900 },
+    { startsAt: 'x' },
+    { endsAt: 'bad' },
+    { extra: true },
+  ]) {
+    result = { invoices: [{ ...invoice, ...bad }] };
+    await assert.rejects(read);
+  }
+  result = { status: 'ok' };
+  await workspaces.cancelSubscription(bearer, id, { invoiceId: id }, signal);
+  assert.deepEqual(paths.slice(-2), ['GET invoices', 'POST cancel']);
   for (const invalid of [
     { plan: 'X' },
     { version: 0 },

@@ -45,6 +45,22 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
       simulated: true,
       endsAt: '2030-03-01T00:00:00.000Z',
     };
+
+    if (path.endsWith('/invoices'))
+      return send({
+        invoices: [
+          {
+            plan: 'Premium',
+            invoiceId: west.id,
+            version: 1,
+            minutes: 25,
+            amountPaise: 59900,
+            startsAt: '2030-02-01T00:00:00.000Z',
+            endsAt: receipt.endsAt,
+            state: 'paid',
+          },
+        ],
+      });
     if (path.endsWith('/subscription')) {
       expect(path).toContain(west.id);
       return send({ members: 1, subscription: simulated ? receipt : null });
@@ -128,6 +144,11 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
   await button('Confirm simulation').click();
   await expect(page.getByText('Premium active')).toBeVisible();
   await expect(page.getByText(/28 Feb 2030.*America\/New_York/)).toBeVisible();
+
+  await button('View invoices').click();
+  await expect(page.getByText('Premium · paid')).toBeVisible();
+  await button('Cancel renewal').click();
+  await button('Keep plan').click();
   await page.screenshot({ path: info.outputPath('public-subscription.png') });
   await page.keyboard.press('Control+k');
   await page.getByLabel('Search commands').fill('business');

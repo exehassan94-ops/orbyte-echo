@@ -29,3 +29,10 @@
   border-left: 2px solid var(--color-lime);
   padding-left: 1rem;
 }
+
+.checkout .terms p {
+  overflow-wrap: anywhere;
+}
+.checkout > button {
+  margin: 0.35rem 0.25rem 0.35rem 0;
+}

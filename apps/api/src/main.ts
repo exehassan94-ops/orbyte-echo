@@ -1,3 +1,4 @@
+import { WebhookController } from './webhook.js';
 import { attachLive } from './live.js';
 import { WorkspaceController, workspaceService, type WorkspaceHandler } from './workspace-http.js';
 import { AuthController, identityService, type Handler } from './auth.js';
@@ -44,7 +45,7 @@ class HealthController {
   }
 }
 
-@Module({ controllers: [HealthController, AuthController, WorkspaceController] })
+@Module({ controllers: [WebhookController, HealthController, AuthController, WorkspaceController] })
 class ApiModule {}
 
 export function apiPort(origin = 'http://127.0.0.1:4000') {
@@ -70,7 +71,7 @@ export async function listen(
       ],
     },
     new FastifyAdapter(),
-    { logger: ['error', 'warn'], abortOnError: false },
+    { rawBody: true, logger: ['error', 'warn'], abortOnError: false },
   );
   if (workspace.authorize) {
     const live = attachLive(app.getHttpServer(), workspace.authorize);

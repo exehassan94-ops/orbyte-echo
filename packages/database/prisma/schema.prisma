@@ -140,9 +140,45 @@ model FakeCheckout {
   startedAt   DateTime    @default(dbgenerated("clock_timestamp()")) @map("started_at") @db.Timestamptz(6)
   endsAt      DateTime    @default(dbgenerated()) @map("ends_at") @db.Timestamptz(6)
   workspace   Workspace   @relation(fields: [workspaceId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  invoice     Invoice?
   terms       PlanVersion @relation(fields: [plan, version], references: [plan, version], onDelete: NoAction, onUpdate: NoAction)
 
   @@id([workspaceId, requestId])
   @@index([workspaceId, endsAt])
   @@map("fake_checkouts")
+}
+
+model Invoice {
+  workspaceId String         @map("workspace_id") @db.Uuid
+  invoiceId   String         @default(dbgenerated("gen_random_uuid()")) @map("invoice_id") @db.Uuid
+  requestId   String         @map("request_id") @db.Uuid
+  checkout    FakeCheckout   @relation(fields: [workspaceId, requestId], references: [workspaceId, requestId], onDelete: NoAction, onUpdate: NoAction)
+  events      BillingEvent[]
+  grant       MonthlyGrant?
+
+  @@id([workspaceId, invoiceId])
+  @@unique([workspaceId, requestId])
+  @@map("invoices")
+}
+
+model MonthlyGrant {
+  workspaceId String  @map("workspace_id") @db.Uuid
+  invoiceId   String  @map("invoice_id") @db.Uuid
+  minutes     Int
+  invoice     Invoice @relation(fields: [workspaceId, invoiceId], references: [workspaceId, invoiceId], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([workspaceId, invoiceId])
+  @@map("monthly_grants")
+}
+
+model BillingEvent {
+  eventId     String   @id @map("event_id") @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  invoiceId   String   @map("invoice_id") @db.Uuid
+  kind        String
+  receivedAt  DateTime @default(dbgenerated("clock_timestamp()")) @map("received_at") @db.Timestamptz(6)
+  invoice     Invoice  @relation(fields: [workspaceId, invoiceId], references: [workspaceId, invoiceId], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([workspaceId, invoiceId, kind], map: "billing_events_invoice_idx")
+  @@map("billing_events")
 }

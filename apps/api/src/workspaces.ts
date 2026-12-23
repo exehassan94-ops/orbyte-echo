@@ -1,3 +1,4 @@
+import { fakeWebhook } from './webhook.js';
 import { billing } from './billing.js';
 import { canAdd } from './quotas.js';
 import { privateExport } from './export.js';
@@ -59,6 +60,7 @@ export function workspaces(
       },
       true,
     )) !== 'number';
+  run.webhook = fakeWebhook(pool, env);
   run.close = () => pool.end();
   return run;
 }
@@ -152,7 +154,13 @@ async function execute(
   await context(c.id);
   const role = await membership();
   if (!role) return 403;
-  if (c.op === 'subscription' || c.op === 'checkout' || c.op === 'entitlement')
+  if (
+    c.op === 'invoices' ||
+    c.op === 'cancelSubscription' ||
+    c.op === 'subscription' ||
+    c.op === 'checkout' ||
+    c.op === 'entitlement'
+  )
     return billing(db, c, actor.privileged && role === 'owner');
   if (c.op === 'export' && (!actor.privileged || !['owner', 'administrator'].includes(role)))
     return 403;

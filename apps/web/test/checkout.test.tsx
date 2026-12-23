@@ -80,6 +80,58 @@ it('displays the seat limit from a pinned version', async () => {
   expect(screen.queryByText(/over quota/i)).toBeNull();
 });
 
+it('lists simulated invoices and confirms cancellation against the selected invoice', async () => {
+  vi.spyOn(workspaces, 'subscription').mockResolvedValue({ members: 1, subscription: basic });
+  const row = {
+    invoiceId: crypto.randomUUID(),
+    plan: 'Basic',
+    version: 1,
+    minutes: 10,
+    amountPaise: 39900,
+    startsAt: '2030-02-01T00:00:00.000Z',
+    endsAt: basic.endsAt,
+    state: 'paid',
+  } as const;
+  vi.spyOn(workspaces, 'invoices')
+    .mockResolvedValueOnce({ invoices: [row] })
+    .mockResolvedValue({ invoices: [{ ...row, state: 'cancelled' }] });
+  const cancel = vi.spyOn(workspaces, 'cancelSubscription').mockResolvedValue({ status: 'ok' });
+  view();
+  await click('View invoices');
+  await click('Cancel renewal');
+  await click('Keep plan');
+  expect(cancel).not.toHaveBeenCalled();
+  await click('Cancel renewal');
+  await click('Confirm cancellation');
+  await screen.findByText(/cancelled/i);
+  expect(cancel).toHaveBeenCalledWith(
+    'synthetic',
+    'a',
+    { invoiceId: row.invoiceId },
+    expect.anything(),
+  );
+});
+
+it('uses server grace even when the device clock disagrees and handles billing outages', async () => {
+  vi.spyOn(workspaces, 'subscription').mockResolvedValue({
+    members: 1,
+    subscription: basic,
+    graceEndsAt: '2030-03-05T00:00:00.000Z',
+  });
+  vi.spyOn(workspaces, 'invoices')
+    .mockRejectedValueOnce(Error())
+    .mockResolvedValue({ invoices: [] });
+  view();
+  await screen.findByText('Basic in grace');
+  await click('View invoices');
+  await screen.findByText(/could not verify billing/i);
+  await click('Refresh status');
+  await click('View invoices');
+  await screen.findByText('No invoices yet.');
+  await click('Hide invoices');
+  expect(screen.queryByText('No invoices yet.')).toBeNull();
+});
+
 it('shows the paid-through instant in the workspace timezone across midnight', async () => {
   vi.spyOn(workspaces, 'subscription').mockResolvedValue({ members: 1, subscription: basic });
   render(<Checkout id="a" bearer="synthetic" expire={expire} timezone="America/New_York" />);
@@ -88,4 +140,31 @@ it('shows the paid-through instant in the workspace timezone across midnight', a
   expect(time.dateTime).toBe(basic.endsAt);
   expect(time.textContent).toContain('28 Feb 2030');
   expect(time.textContent).toContain('America/New_York');
+});
+it('converts both invoice boundaries and grace expiry in workspace time', async () => {
+  vi.spyOn(workspaces, 'subscription').mockResolvedValue({
+    members: 1,
+    subscription: basic,
+    graceEndsAt: '2030-03-05T00:00:00.000Z',
+  });
+  vi.spyOn(workspaces, 'invoices').mockResolvedValue({
+    invoices: [
+      {
+        invoiceId: 'test',
+        plan: 'Basic',
+        amountPaise: 39900,
+        version: 1,
+        minutes: 10,
+        startsAt: '2030-02-01T00:00:00.000Z',
+        endsAt: basic.endsAt,
+        state: 'grace',
+      },
+    ],
+  });
+  render(<Checkout id="a" bearer="synthetic" expire={expire} timezone="America/New_York" />);
+  await screen.findByText('Basic in grace');
+  expect(document.querySelector('time')?.textContent).toContain('4 Mar 2030');
+  await click('View invoices');
+  await screen.findByText(/31 Jan 2030/);
+  expect(screen.getByText(/31 Jan 2030/).textContent).toContain('28 Feb 2030');
 });
