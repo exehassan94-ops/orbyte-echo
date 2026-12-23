@@ -44,6 +44,19 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
       return send({ workspaces: onboarded ? [west, east] : [] });
     }
 
+    if (path.endsWith('/assistants')) return send({ limit: 1, assistants: [] });
+    if (path.endsWith('/publish')) {
+      const { profile, version } = r.postDataJSON();
+      expect(version).toBe('');
+      expect(profile.documents).toEqual([{ title: 'guide.txt', text: 'Approved guide' }]);
+      return send({
+        assistantId: path.split('/').at(-2),
+        profile,
+        revision: 1,
+        version: west.id,
+        publishedAt: new Date().toISOString(),
+      });
+    }
     if (path.endsWith('/discovery/recommendation')) {
       const body = r.postDataJSON();
       expect(body.version).toBe('');
@@ -377,6 +390,33 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
   await button('Close wallet').click();
   await page.setViewportSize({ width: 1280, height: 850 });
   await page.screenshot({ path: info.outputPath('public-subscription.png') });
+  await button('Assistants').press('Enter');
+  await button('New assistant').click();
+  await page.getByLabel('Assistant name').fill('Mira');
+  await page.getByLabel('Service', { exact: true }).fill('Consultation');
+  await page.getByLabel('Price (INR)').fill('150.25');
+  await page.getByLabel('Minimum (INR)').fill('125');
+  await page.getByLabel(/Import text/).setInputFiles({
+    name: 'guide.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('Approved guide'),
+  });
+  await expect(page.getByLabel('Title 1')).toHaveValue('guide.txt');
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: 850 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+    await page
+      .locator('.assistants')
+      .screenshot({ path: info.outputPath('public-assistants-' + width + '.png') });
+  }
+  const audit = await new AxeBuilder({ page }).include('.assistants').analyze();
+  expect(audit.violations.filter((v) => ['critical', 'serious'].includes(v.impact ?? ''))).toEqual(
+    [],
+  );
+  await button('Publish version').press('Enter');
+  await expect(page.getByText('Mira · v1')).toBeVisible();
   await button('Discovery').press('Enter');
   await page.getByRole('combobox', { name: 'City', exact: true }).selectOption('Delhi');
   await page.getByRole('combobox', { name: 'Sector', exact: true }).selectOption('Retail');

@@ -1,3 +1,4 @@
+import { assistants } from './assistants.js';
 import { discovery } from './discovery.js';
 import { permissions } from './consent.js';
 import { crm } from './crm.js';
@@ -187,6 +188,10 @@ async function execute(
   await context(c.id);
   const role = await membership();
   if (!role) return 403;
+  if (c.op === 'assistants' || c.op === 'publishAssistant' || c.op === 'assistantVersion')
+    return actor.privileged && ['owner', 'administrator'].includes(role)
+      ? assistants(db, c, actor.id)
+      : 403;
   if (
     c.op === 'saveRecommendation' ||
     c.op === 'website' ||

@@ -1,3 +1,4 @@
+import { validProfile, type AssistantProfile } from '@orbyte-echo/contracts';
 import type { WalletAction } from './wallet.js';
 import { features } from './quotas.js';
 import {
@@ -13,6 +14,9 @@ import {
   HttpException,
 } from '@nestjs/common';
 type Operation =
+  | 'assistants'
+  | 'publishAssistant'
+  | 'assistantVersion'
   | 'saveRecommendation'
   | 'website'
   | 'discover'
@@ -52,6 +56,9 @@ type Operation =
   | 'remove'
   | 'changeRole';
 export type Command = {
+  assistantId?: string;
+  revision?: string;
+  profile?: AssistantProfile;
   note?: string;
   focus?: string;
   position?: string;
@@ -104,7 +111,7 @@ export type WorkspaceHandler = ((command: Command) => Promise<object | 401 | 403
 export const workspaceService = Symbol('workspaces');
 type Request = {
   query: Record<string, unknown>;
-  params: { leadId?: string; id?: string; userId?: string };
+  params: { assistantId?: string; leadId?: string; id?: string; userId?: string };
   body?: unknown;
   headers: { authorization?: string };
   ip: string;
@@ -112,6 +119,9 @@ type Request = {
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const matchFields = ['leadId', 'channel', 'purpose', 'scope'];
 const fields = {
+  assistants: [],
+  publishAssistant: ['version', 'profile'],
+  assistantVersion: ['revision'],
   saveRecommendation: ['requestId', 'position', 'note', 'focus', 'version'],
   website: ['requestId', 'position', 'operation'],
   discover: ['requestId', 'city', 'sector', 'budget'],
@@ -180,8 +190,15 @@ function parse(op: Operation, req: Request): Command {
     Object.keys(body).length !== fields[op].length
   )
     reject(400);
+  const assistantId = req.params.assistantId;
+  if (assistantId && !uuid.test(assistantId)) reject(400);
+  const profile = (body as Record<string, unknown>).profile;
   const data = body as Record<string, string>;
   for (const field of fields[op]) {
+    if (field === 'profile') {
+      if (!validProfile(profile)) reject(400);
+      continue;
+    }
     const value = data[field];
     if (typeof value !== 'string') reject(400);
     if (
@@ -224,6 +241,7 @@ function parse(op: Operation, req: Request): Command {
     )
       reject(400);
     if (field === 'focus' && !['booking', 'follow-up', 'tour'].includes(value)) reject(400);
+    if (field === 'revision' && !/^[1-9]\d{0,8}$/.test(value)) reject(400);
     if (field === 'position' && !/^[0-5]$/.test(value)) reject(400);
     if (field === 'city' && !['All', 'Delhi', 'Pune', 'Mumbai'].includes(value)) reject(400);
     if (field === 'sector' && !['All', 'Retail', 'Health'].includes(value)) reject(400);
@@ -264,6 +282,9 @@ function parse(op: Operation, req: Request): Command {
   }
   return {
     op,
+    ...(assistantId ? { assistantId } : {}),
+    ...(op === 'publishAssistant' ? { profile: profile as AssistantProfile } : {}),
+    ...(op === 'assistantVersion' ? { revision: data.revision! } : {}),
     ...(op === 'saveRecommendation'
       ? { position: data.position!, note: data.note!, focus: data.focus! }
       : {}),
@@ -328,6 +349,24 @@ export class WorkspaceController {
     return typeof result === 'number' ? reject(result) : result;
   }
 
+  @Get(':id/assistants')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  assistants(@Req() req: Request) {
+    return this.dispatch('assistants', req);
+  }
+  @Post(':id/assistants/:assistantId/publish')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  publishAssistant(@Req() req: Request) {
+    return this.dispatch('publishAssistant', req);
+  }
+  @Post(':id/assistants/:assistantId/history')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  assistantVersion(@Req() req: Request) {
+    return this.dispatch('assistantVersion', req);
+  }
   @Post(':id/discovery/recommendation')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')

@@ -11,3 +11,7 @@ Discovery now offers simulated website booking checks, timestamped source excerp
 ## M06.3 · Recommendations and pitch previews
 
 Discovery reports now explain evidence coverage, save editable workspace recommendations and show a question-based pitch preview. Removing a website report also removes its recommendation. Outreach remains disabled.
+
+## M07.1 · Assistant publishing
+
+Added the Assistants dashboard, versioned publication, plan limits, approved prices, language and handoff settings, text attachments and FAQs. No outbound activity.

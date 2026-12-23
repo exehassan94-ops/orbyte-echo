@@ -1,4 +1,7 @@
 // Generated from openapi.json by pnpm generate.
+import type { AssistantProfile } from './assistant.ts';
+export type { AssistantProfile, AssistantVersion } from './assistant.ts';
+export { validProfile } from './assistant.ts';
 import { requestIdentity } from './identity.ts';
 import { requestWorkspace, roleQuery, uuid, type AssignedRole } from './workspaces.ts';
 import { probe } from './probe.ts';
@@ -150,5 +153,14 @@ export const workspaces = {
   },
   saveRecommendation(bearer: string, id: string, body: { requestId: string; position: string; note: string; focus: string; version: string }, signal: AbortSignal) {
     return requestWorkspace("POST", "/api/v1/workspaces/" + uuid(id) + "/discovery/recommendation", bearer, signal, "Recommendation", body);
+  },
+  assistants(bearer: string, id: string, signal: AbortSignal) {
+    return requestWorkspace("GET", "/api/v1/workspaces/" + uuid(id) + "/assistants", bearer, signal, "AssistantList");
+  },
+  publishAssistant(bearer: string, id: string, assistantId: string, body: { version: string; profile: AssistantProfile }, signal: AbortSignal) {
+    return requestWorkspace("POST", "/api/v1/workspaces/" + uuid(id) + "/assistants/" + uuid(assistantId) + "/publish", bearer, signal, "AssistantVersion", body);
+  },
+  assistantVersion(bearer: string, id: string, assistantId: string, body: { revision: string }, signal: AbortSignal) {
+    return requestWorkspace("POST", "/api/v1/workspaces/" + uuid(id) + "/assistants/" + uuid(assistantId) + "/history", bearer, signal, "AssistantVersion", body);
   },
 };
