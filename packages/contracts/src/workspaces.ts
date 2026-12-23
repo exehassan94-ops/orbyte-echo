@@ -4,6 +4,7 @@ export type AssignedRole = Exclude<Role, 'owner'>;
 type Workspace = { id: string; name: string; role: Role };
 type Member = { userId: string; role: Role };
 type Dashboard = {
+  timezone?: string;
   profile: null | {
     name: string;
     industry: string;
@@ -102,7 +103,15 @@ function validText(value: unknown, limit: number, multiline = false) {
   return !/[\p{Cc}\p{Cs}]/u.test(multiline ? value.replace(/[\r\n]/g, '') : value);
 }
 function validDashboard(value: unknown) {
-  if (!closed(value, 2)) return false;
+  if (!closed(value, 2) && !closed(value, 3)) return false;
+  if ('timezone' in value) {
+    if (typeof value.timezone !== 'string') return false;
+    try {
+      new Intl.DateTimeFormat('en-IN', { timeZone: value.timezone });
+    } catch {
+      return false;
+    }
+  } else if (!closed(value, 2)) return false;
   const { profile, notifications } = value;
   if (
     profile !== null &&
