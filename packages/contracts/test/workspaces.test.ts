@@ -633,3 +633,36 @@ test('website evidence cannot invent a finding from missing data or hide conflic
   ])
     await assert.rejects(post(), /Invalid workspace/);
 });
+test('workspace recommendation enforces note, version and focus', async (t) => {
+  const draft = { note: 'Ask about bookings', focus: 'booking', version: id };
+  const body = { ...draft, version: '', requestId: id, position: '0' };
+  const report = {
+    reason: 'timeout',
+    status: 'unknown',
+    capturedAt: '2026-01-01T00:00:00.000Z',
+    evidence: [],
+    recommendation: draft,
+  };
+  let data: unknown = draft;
+  t.mock.method(globalThis, 'fetch', async () => Response.json(data));
+  const save = () => workspaces.saveRecommendation(bearer, id, body, signal);
+  assert.deepEqual(await save(), draft);
+  for (data of [
+    { ...draft, focus: 'call' },
+    { ...draft, note: ' ' },
+    { ...draft, version: '' },
+    { ...draft, note: 'x'.repeat(301) },
+    { ...draft, allowed: true },
+  ])
+    await assert.rejects(save(), /Invalid workspace/);
+  const read = () =>
+    workspaces.website(bearer, id, { requestId: id, position: '0', operation: 'analyze' }, signal);
+  data = report;
+  assert.deepEqual(await read(), data);
+  for (data of [
+    { ...report, status: 'removed', reason: 'removed' },
+    { ...report, recommendation: {} },
+    { ...report, recommendation: null },
+  ])
+    await assert.rejects(read(), /Invalid workspace/);
+});

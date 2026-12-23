@@ -2856,6 +2856,85 @@
           }
         }
       }
+    },
+    "/api/v1/workspaces/{id}/discovery/recommendation": {
+      "post": {
+        "operationId": "saveRecommendation",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recommendation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "requestId": {
+                    "$ref": "#/components/schemas/Uuid"
+                  },
+                  "position": {
+                    "$ref": "#/components/schemas/WebsitePosition"
+                  },
+                  "note": {
+                    "$ref": "#/components/schemas/RecommendationNote"
+                  },
+                  "focus": {
+                    "$ref": "#/components/schemas/PitchFocus"
+                  },
+                  "version": {
+                    "$ref": "#/components/schemas/ReviewVersion"
+                  }
+                },
+                "required": ["requestId", "position", "note", "focus", "version"]
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4083,9 +4162,37 @@
               },
               "required": ["page", "observedAt", "quote", "availability"]
             }
+          },
+          "recommendation": {
+            "$ref": "#/components/schemas/Recommendation"
           }
         },
         "required": ["capturedAt", "status", "reason", "evidence"]
+      },
+      "RecommendationNote": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300
+      },
+      "PitchFocus": {
+        "type": "string",
+        "enum": ["booking", "follow-up", "tour"]
+      },
+      "Recommendation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "$ref": "#/components/schemas/RecommendationNote"
+          },
+          "focus": {
+            "$ref": "#/components/schemas/PitchFocus"
+          },
+          "version": {
+            "$ref": "#/components/schemas/Uuid"
+          }
+        },
+        "required": ["note", "focus", "version"]
       }
     },
     "responses": {

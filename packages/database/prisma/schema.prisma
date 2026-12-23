@@ -457,6 +457,7 @@ model DiscoveryRun {
 }
 
 model WebsiteEvidence {
+  recommendation Recommendation?
   workspaceId String    @map("workspace_id") @db.Uuid
   business    String
   city        String
@@ -470,4 +471,20 @@ model WebsiteEvidence {
 
   @@id([workspaceId, business, city, sector])
   @@map("website_evidence")
+}
+
+model Recommendation {
+  workspaceId String          @map("workspace_id") @db.Uuid
+  business    String
+  city        String
+  sector      String
+  actorId     String          @map("actor_id") @db.Uuid
+  note        String
+  focus       String
+  version     String          @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  updatedAt   DateTime        @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  website     WebsiteEvidence @relation(fields: [workspaceId, business, city, sector], references: [workspaceId, business, city, sector], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([workspaceId, business, city, sector])
+  @@map("recommendations")
 }

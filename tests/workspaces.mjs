@@ -307,8 +307,50 @@ export async function exerciseWorkspaces(db, env) {
         assert.equal((await inspect(owner, path, '1')).reason, 'timeout');
         assert.equal((await inspect(owner, path, '2')).reason, 'missing');
         assert.equal((await inspect(owner, path, '3')).status, 'known');
+        const editDraft = (user, root, patch = {}, code = 200) =>
+          send(
+            user,
+            'POST',
+            root + '/recommendation',
+            {
+              requestId: filters.requestId,
+              position: '0',
+              note: 'Confirm booking options',
+              focus: 'booking',
+              version: '',
+              ...patch,
+            },
+            code,
+          );
+        await editDraft(active, path, {}, 403);
+        await editDraft(owner, otherPath, {}, 403);
+        await editDraft(admin, otherPath, {}, 409);
+        await editDraft(owner, path, { requestId: randomUUID() }, 409);
+        const savedDraft = await editDraft(owner, path);
+        await editDraft(admin, path, {}, 409);
+        assert.deepEqual((await inspect(admin, path, '0')).recommendation, savedDraft);
+        const race = await Promise.all(
+          ['tour', 'follow-up'].map((focus) =>
+            editDraft(admin, path, { focus, version: savedDraft.version }, 0),
+          ),
+        );
+        assert.deepEqual(race.sort(), [200, 409]);
+        const revised = (await inspect(owner, path, '0')).recommendation;
+        assert.notEqual(revised.version, savedDraft.version);
+        await editDraft(owner, path, { version: savedDraft.version }, 409);
+        await editDraft(owner, path, { position: '3' });
         await inspect(active, path, '0', 'remove', 403);
         const removed = await inspect(admin, path, '0', 'remove');
+        await editDraft(owner, path, { version: revised.version }, 409);
+        assert.equal(
+          (
+            await db.query(
+              "SELECT count(*)::int AS total FROM recommendations WHERE workspace_id=$1 AND city='Delhi' AND sector='Retail'",
+              [a.id],
+            )
+          ).rows[0].total,
+          0,
+        );
         assert.equal(removed.status, 'removed');
         assert.deepEqual(removed.evidence, []);
         assert.deepEqual(await inspect(owner, path, '0'), removed);
@@ -559,6 +601,7 @@ export async function exerciseWorkspaces(db, env) {
           'policy_decisions',
           'discovery_runs',
           'website_evidence',
+          'recommendations',
         ])
           assert.equal(
             (await db.query('SELECT FROM ' + table + ' WHERE workspace_id=$1', [a.id])).rowCount,

@@ -148,4 +148,7 @@ export const workspaces = {
   website(bearer: string, id: string, body: { requestId: string; position: string; operation: string }, signal: AbortSignal) {
     return requestWorkspace("POST", "/api/v1/workspaces/" + uuid(id) + "/discovery/website", bearer, signal, "WebsiteReport", body);
   },
+  saveRecommendation(bearer: string, id: string, body: { requestId: string; position: string; note: string; focus: string; version: string }, signal: AbortSignal) {
+    return requestWorkspace("POST", "/api/v1/workspaces/" + uuid(id) + "/discovery/recommendation", bearer, signal, "Recommendation", body);
+  },
 };

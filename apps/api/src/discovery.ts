@@ -10,7 +10,7 @@ const columns =
 export async function discovery(db: PoolClient, c: Command, actor: string) {
   const plan = await db.query('SELECT advanced FROM public.active_limits()');
   if (!canUse(plan.rows[0], 'discovery')) return 403;
-  if (c.op === 'website') return website(db, c, actor);
+  if (c.op === 'saveRecommendation' || c.op === 'website') return website(db, c, actor);
   if (c.op === 'savedSearches') {
     const saved = await db.query(
       'SELECT ' +

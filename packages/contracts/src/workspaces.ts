@@ -208,7 +208,17 @@ function policyEvent(e: unknown) {
 function validTime(t: unknown) {
   return typeof t === 'string' && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(t);
 }
+type Recommendation = { note: string; focus: 'booking' | 'follow-up' | 'tour'; version: string };
+function validRecommendation(v: unknown) {
+  return (
+    closed(v, 3) &&
+    validText(v.note, 300) &&
+    isUuid(v.version) &&
+    ['booking', 'follow-up', 'tour'].includes(v.focus as string)
+  );
+}
 type WebsiteReport = {
+  recommendation?: Recommendation;
   capturedAt: string;
   status: 'known' | 'conflict' | 'unknown' | 'removed';
   reason: 'none' | 'timeout' | 'missing' | 'removed';
@@ -220,8 +230,14 @@ type WebsiteReport = {
   }[];
 };
 function validWebsite(v: unknown) {
-  if (!closed(v, 4) || !iso(v.capturedAt) || !Array.isArray(v.evidence) || v.evidence.length > 2)
+  if (!closed(v, 4) && !closed(v, 5)) return false;
+  if (
+    'recommendation' in v
+      ? !closed(v, 5) || v.status === 'removed' || !validRecommendation(v.recommendation)
+      : !closed(v, 4)
+  )
     return false;
+  if (!iso(v.capturedAt) || !Array.isArray(v.evidence) || v.evidence.length > 2) return false;
   if (!v.evidence.length)
     return (
       (v.status === 'unknown' && (v.reason === 'missing' || v.reason === 'timeout')) ||
@@ -302,6 +318,7 @@ function validRun(v: unknown) {
   return v.used === used && used <= Number(v.budget);
 }
 type Results = {
+  Recommendation: Recommendation;
   WebsiteReport: WebsiteReport;
   DiscoveryRun: DiscoveryRun;
   SavedSearches: { searches: DiscoveryRun[] };
@@ -504,6 +521,7 @@ function validWallet(v: unknown) {
   );
 }
 const validate = {
+  Recommendation: validRecommendation,
   WebsiteReport: validWebsite,
   DiscoveryRun: validRun,
   SavedSearches: (v: unknown) =>

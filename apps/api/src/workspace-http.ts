@@ -13,6 +13,7 @@ import {
   HttpException,
 } from '@nestjs/common';
 type Operation =
+  | 'saveRecommendation'
   | 'website'
   | 'discover'
   | 'savedSearches'
@@ -51,6 +52,8 @@ type Operation =
   | 'remove'
   | 'changeRole';
 export type Command = {
+  note?: string;
+  focus?: string;
   position?: string;
   operation?: string;
   city?: string;
@@ -109,6 +112,7 @@ type Request = {
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const matchFields = ['leadId', 'channel', 'purpose', 'scope'];
 const fields = {
+  saveRecommendation: ['requestId', 'position', 'note', 'focus', 'version'],
   website: ['requestId', 'position', 'operation'],
   discover: ['requestId', 'city', 'sector', 'budget'],
   savedSearches: [],
@@ -211,6 +215,15 @@ function parse(op: Operation, req: Request): Command {
     )
       reject(400);
     if (field === 'operation' && !['analyze', 'remove'].includes(value)) reject(400);
+    if (
+      field === 'note' &&
+      (!value.trim() ||
+        value !== value.trim() ||
+        [...value].length > 300 ||
+        /[\p{Cc}\p{Cs}]/u.test(value))
+    )
+      reject(400);
+    if (field === 'focus' && !['booking', 'follow-up', 'tour'].includes(value)) reject(400);
     if (field === 'position' && !/^[0-5]$/.test(value)) reject(400);
     if (field === 'city' && !['All', 'Delhi', 'Pune', 'Mumbai'].includes(value)) reject(400);
     if (field === 'sector' && !['All', 'Retail', 'Health'].includes(value)) reject(400);
@@ -251,6 +264,9 @@ function parse(op: Operation, req: Request): Command {
   }
   return {
     op,
+    ...(op === 'saveRecommendation'
+      ? { position: data.position!, note: data.note!, focus: data.focus! }
+      : {}),
     ...(op === 'website' ? { position: data.position!, operation: data.operation! } : {}),
     ...(op === 'discover' ? { city: data.city!, sector: data.sector!, budget: data.budget! } : {}),
     leadId: req.params.leadId ?? data.leadId ?? '',
@@ -312,6 +328,12 @@ export class WorkspaceController {
     return typeof result === 'number' ? reject(result) : result;
   }
 
+  @Post(':id/discovery/recommendation')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  saveRecommendation(@Req() req: Request) {
+    return this.dispatch('saveRecommendation', req);
+  }
   @Post(':id/discovery/website')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')

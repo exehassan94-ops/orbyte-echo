@@ -109,3 +109,7 @@ Migration 202612230001_discovery adds discovery_runs with a workspace and reques
 ## M06.2 · Website evidence
 
 Migration 202612230002_website adds website_evidence under workspace row policies. Its key follows the exact discovery business name, city and sector within a workspace. The workspace lock serializes capture and removal. Removal clears the entire JSON payload, retaining the business key, actor IDs and timestamps to prevent recapture across searches. The runtime role cannot restore the payload or delete the marker. Directory observations and other workspaces remain intact. Existing backups are separate and may predate removal. Roll back the application while retaining the additive table and removal markers.
+
+## M06.3 · Recommendations and pitch previews
+
+Migration 202612230003_recommendations links one current recommendation to each website report by workspace, business, city and sector. Restricted-role access requires visible, active evidence. The workspace lock, unique key and version check reject racing writers. Saves record the editor and timestamp. A trigger purges the recommendation before the website removal marker is written. Retain the additive migration during application rollback to preserve deletion behavior.
