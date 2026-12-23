@@ -318,7 +318,8 @@ it('previews a file, invalidates edits, imports, opens history and saves a deal'
   await screen.findByText('Sam');
   click('Sam');
   await screen.findByText('Timeline');
-  expect(document.activeElement).toBe(screen.getByLabelText('Lead owner'));
+  // Timeline markup can commit before the lead-detail focus effect runs.
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Lead owner')));
   await screen.findByText('Contact permissions');
   click('Close details');
   click('Sam');
