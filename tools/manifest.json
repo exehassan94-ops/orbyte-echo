@@ -19,5 +19,6 @@
   "apps/api/test/credentials.test.mjs",
   "packages/contracts/test/auth.test.ts",
   "apps/api/test/workspaces.test.mjs",
-  "packages/contracts/test/workspaces.test.ts"
+  "packages/contracts/test/workspaces.test.ts",
+  "apps/api/test/live.test.mjs"
 ]

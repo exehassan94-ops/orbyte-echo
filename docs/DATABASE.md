@@ -6,7 +6,7 @@ The PostgreSQL initialization script creates orbyte_echo and orbyte_echo_test wi
 
 The initial migration installs vector and creates workspaces and job_effects. The seed command creates two synthetic workspaces only in orbyte_echo_test. A foreign key binds each sample result to its workspace. The composite workspace and job key prevents replayed deliveries from producing duplicate results. Only the fake provider drafts a response. No messages are sent.
 
-The local owner role is limited to this disposable stack. Use the restricted identity login for account and membership traffic. Broader resource isolation remains M01.3 work. Do not connect customer data.
+The local owner role is limited to this disposable stack. Use the restricted identity login for account and membership traffic. Use the separate worker login only for synthetic job effects. Do not connect customer data.
 
 Stop local containers with docker compose down. Leave volumes intact. After a migration fault preserve the data, inspect Prisma migration history and use a reviewed forward repair. The integration suite rehearses pg_dump and pg_restore into a separate disposable database and checks restored row counts.
 
@@ -32,8 +32,20 @@ One membership per user and workspace carries one of owner, administrator, manag
 
 ### Row policies
 
-After authenticating, select `echo_identity` transaction-locally. Use parameterized `set_config` calls with the local flag true. Supply canonical `echo.user_id` and `echo.email` from the verified session. With no selected workspace, reads can discover only that user's memberships, their joined workspaces and invitations matching their address. Discovery grants no writes. Set `echo.workspace_id` only from verified membership, a newly generated workspace ID or a validated invitation. With an active scope, only that workspace's rows are visible and writable subject to table grants. The server remains responsible for role checks. Never accept arbitrary context values from requests. A missing or cleared context confers no access.
+After authenticating, select `echo_identity` transaction-locally. Use parameterized `set_config` calls with the local flag true. Supply canonical `echo.user_id` and `echo.email` from the verified session. With no selected workspace, reads can discover only that user's memberships, their joined workspaces and invitations matching their address. Discovery grants no writes. Set `echo.workspace_id` only from verified membership, a newly generated workspace ID or a validated invitation. An active scope also requires membership for roster and workspace reads under M01.3. The server remains responsible for role checks. Never accept arbitrary context values from requests. A missing or cleared context confers no access.
 
 ### Upgrade and recovery
 
 Run `pnpm db:migrate` on marked targets. Verify workspace counts, defaults, owner uniqueness, invitation foreign keys and scope reset on a reused connection. The SQL migration owns check constraints, the partial owner index and policies beyond the Prisma models. Preserve these in future migrations. On rollback stop workspace writes and roll back the API. Retain existing rows and policies for a reviewed forward repair. Restore backups into an isolated cluster with the identity roles present and invalidate restored invitations before use.
+
+## Membership enforcement and job isolation (M01.3)
+
+Apply `202612210004_isolation` and the matching API together during a write pause. Run `pnpm env:init` to generate `ORBYTE_ECHO_WORKER_PASSWORD`, a distinct 24-byte random secret encoded in lowercase hex. Run `pnpm db:migrate` after both targets have been marked. The CLI checks the two role pairs and binds both passwords in one statement after both deployments. Keep migration credentials and API credentials out of worker processes.
+
+The identity role cannot write memberships directly on creation or admission. Its workspace insert triggers owner assignment. The scoped invitation acceptance function locks the workspace, validates the recipient, inviter authority, privilege, expiry and capacity, and consumes the invitation alongside membership creation. Only a verified session may supply the actor settings. The database trusts the API to bind that identity and checks current membership independently of workspace selection. Privileged functions have a pinned search path and no public execution grants. The owner of those functions must retain access to underlying rows for nonrecursive policy checks.
+
+Use `echo_worker_login` with `SET LOCAL ROLE echo_worker` in a transaction. Bind `echo.workspace_id` from the authorized job as a lowercase UUID. This role can read and insert only matching job effects. The identity role has no access to job effects. Test retrieval and replay with two tenants and reject mismatched inserts and writes outside a transaction scope.
+
+On migration failure leave writes disabled, preserve the tables and deploy a reviewed forward repair. Do not run the earlier owner insertion code against the new trigger. Recreate both restricted role pairs before restoring grants into an isolated recovery cluster.
+
+Changing privileged status, the MFA secret or verification state automatically deletes outstanding credentials via a transaction trigger. Rerun pnpm env:init before pnpm db:migrate and restart the API after upgrading.

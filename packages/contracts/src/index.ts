@@ -1,6 +1,6 @@
 // Generated from openapi.json by pnpm generate.
 import { requestIdentity } from './identity.ts';
-import { requestWorkspace, uuid, type AssignedRole } from './workspaces.ts';
+import { requestWorkspace, roleQuery, uuid, type AssignedRole } from './workspaces.ts';
 import { probe } from './probe.ts';
 
 export async function checkHealth(signal: AbortSignal) {
@@ -60,5 +60,11 @@ export const workspaces = {
   },
   changeRole(bearer: string, id: string, userId: string, body: { role: AssignedRole }, signal: AbortSignal) {
     return requestWorkspace("PATCH", "/api/v1/workspaces/" + uuid(id) + "/members/" + uuid(userId), bearer, signal, "Accepted", body);
+  },
+  search(bearer: string, id: string, role: (typeof roles)[number], signal: AbortSignal) {
+    return requestWorkspace("GET", "/api/v1/workspaces/" + uuid(id) + "/members/search" + roleQuery(role), bearer, signal, "MemberList");
+  },
+  export(bearer: string, id: string, signal: AbortSignal) {
+    return requestWorkspace("GET", "/api/v1/workspaces/" + uuid(id) + "/members/export", bearer, signal, "MemberList");
   },
 };

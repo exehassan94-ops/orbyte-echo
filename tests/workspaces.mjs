@@ -1,3 +1,22 @@
+import { createRequire } from 'node:module';
+import { once } from 'node:events';
+import { URL } from 'node:url';
+const { io } = createRequire(new URL('../apps/api/package.json', import.meta.url))(
+  'socket.io-client',
+);
+async function connect(base, actor, workspaceId, denied = false) {
+  const socket = io(base, {
+    auth: { workspaceId, bearer: actor.bearer },
+    forceNew: true,
+    reconnection: false,
+    transports: ['websocket'],
+  });
+  await once(socket, denied ? 'connect_error' : 'connect', {
+    signal: globalThis.AbortSignal.timeout(8000),
+  });
+  if (denied) socket.disconnect();
+  return socket;
+}
 import { randomBytes, createHmac } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { listen } from '../apps/api/dist/main.js';
@@ -52,6 +71,14 @@ export async function exerciseWorkspaces(db, env) {
     const a = await create(owner, 'Alpha'),
       b = await create(admin, 'Beta');
     assert.equal(a.role, 'owner');
+    const single = workspaces(env, undefined, 1);
+    try {
+      assert.equal(await single.authorize(owner.bearer, a.id), true);
+      assert.equal(await single.authorize(admin.bearer, b.id), true);
+      assert.equal(await single.authorize(owner.bearer, b.id), false);
+    } finally {
+      await single.close();
+    }
     const members = '/' + a.id + '/members',
       invites = '/' + a.id + '/invitations';
     const invite = async (actor, person, role, status) => {
@@ -99,9 +126,46 @@ export async function exerciseWorkspaces(db, env) {
     await change(owner, active, 'administrator', 403);
     await change(admin, active, 'manager');
     await change(owner, active, 'analyst');
+    roster.find((m) => m.userId === active.id).role = 'analyst';
     await invite(active, other, 'sales', 403);
     await send(active, 'GET', '/' + b.id + '/members', undefined, 403);
+    const base = await app.getUrl();
+    const otherMembers = '/' + b.id + '/members';
+    await send(active, 'GET', otherMembers + '/search?role=owner', undefined, 403);
+    await send(owner, 'GET', otherMembers + '/export', undefined, 403);
+    await send(active, 'GET', members + '/export', undefined, 403);
+    await send(owner, 'PATCH', otherMembers + '/' + admin.id, { role: 'manager' }, 403);
+    await send(
+      owner,
+      'PATCH',
+      members + '/' + other.id.replace(/^./, 'z'),
+      { role: 'manager' },
+      400,
+    );
+    assert.deepEqual((await send(owner, 'GET', members + '/export')).members, roster);
+    assert.deepEqual((await send(admin, 'GET', members + '/export')).members, roster);
+    assert.deepEqual((await send(active, 'GET', members + '/search?role=owner')).members, [
+      { userId: owner.id, role: 'owner' },
+    ]);
+    await connect(base, active, b.id, true);
+    const live = await connect(base, active, a.id);
+    const separate = await connect(base, admin, b.id);
+    let delivered = 0,
+      leaked = 0;
+    live.on('members.changed', () => delivered++);
+    separate.on('members.changed', () => leaked++);
+    const event = once(live, 'members.changed', { signal: globalThis.AbortSignal.timeout(8000) });
+    await change(admin, active, 'manager');
+    assert.deepEqual(await event, [{ workspaceId: a.id }]);
+    const disconnected = once(live, 'disconnect', { signal: globalThis.AbortSignal.timeout(8000) });
     await send(owner, 'DELETE', members + '/' + active.id);
+    await disconnected;
+    assert.equal(delivered, 1);
+    assert.equal(leaked, 0);
+    separate.disconnect();
+    await connect(base, active, a.id, true);
+    await send(active, 'GET', members + '/search?role=manager', undefined, 403);
+    await send(active, 'GET', members + '/export', undefined, 403);
     await send(active, 'GET', members, undefined, 403);
     assert.deepEqual((await send(active, 'GET', '')).workspaces, []);
     await send(owner, 'DELETE', members + '/' + owner.id, undefined, 403);
@@ -109,11 +173,21 @@ export async function exerciseWorkspaces(db, env) {
     await change(owner, admin, 'billing');
     await accept(sales, pending, 403);
     await send(admin, 'GET', members);
-    await db.query('DELETE FROM auth_tokens WHERE user_id=$1', [admin.id]);
+    await db.query('UPDATE auth_users SET mfa_secret=$1 WHERE id=$2', [randomBytes(20), admin.id]);
+    await db.query('UPDATE auth_users SET privileged=true,mfa_secret=$1 WHERE id=$2', [
+      randomBytes(20),
+      active.id,
+    ]);
+    await send(active, 'GET', '', undefined, 401);
     await send(admin, 'GET', '', undefined, 401);
-    for (const id of [a.id, b.id]) {
+    for (const [id, principal] of [
+      [a.id, owner],
+      [b.id, admin],
+    ]) {
       await db.query('BEGIN; SET LOCAL ROLE echo_identity');
       await db.query("SELECT set_config('echo.workspace_id',$1,true)", [id]);
+      assert.equal((await db.query('SELECT id FROM workspaces')).rowCount, 0);
+      await db.query("SELECT set_config('echo.user_id',$1,true)", [principal.id]);
       assert.deepEqual((await db.query('SELECT id FROM workspaces')).rows, [{ id }]);
       await db.query('COMMIT');
       await db.query('BEGIN; SET LOCAL ROLE echo_identity');

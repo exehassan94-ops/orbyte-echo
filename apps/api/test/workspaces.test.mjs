@@ -30,6 +30,12 @@ test('workspace HTTP contract rejects untrusted fields, missing credentials and 
   }
   await send('GET', '', undefined, 401, 'bad');
   await send('GET', '', undefined, 200);
+  const route = '/' + id + '/members/';
+  for (const query of ['', '?role=unknown', '?role=sales&role=owner', '?role=sales&workspace=bad'])
+    await send('GET', route + 'search' + query, undefined, 400);
+  await send('GET', route + 'search?role=owner', undefined, 200);
+  assert.equal(seen.at(-1).role, 'owner');
+  await send('GET', route + 'export', undefined, 200);
   await send('GET', '/bad/members', undefined, 400);
   await send('GET', '/' + id + '/members', undefined, 503);
   for (const body of [

@@ -10,6 +10,7 @@ import { connectLocal, workspaceIds } from '@orbyte-echo/database';
 import { runSample } from '@orbyte-echo/workers';
 import {
   CreateBucketCommand,
+  ListObjectsV2Command,
   PutObjectCommand,
   GetObjectCommand,
   S3Client,
@@ -26,6 +27,7 @@ const env = {
   ORBYTE_ECHO_DB_PASSWORD: secret(),
   ORBYTE_ECHO_SESSION_SECRET: secret(),
   ORBYTE_ECHO_IDENTITY_PASSWORD: secret(),
+  ORBYTE_ECHO_WORKER_PASSWORD: secret(),
   ORBYTE_ECHO_REDIS_PASSWORD: secret(),
   ORBYTE_ECHO_STORAGE_SECRET: secret(),
 };
@@ -101,6 +103,18 @@ test('isolated migration, recovery, private storage, Redis fault and replay', as
         const Bucket = project;
         const Key = workspaceIds[0] + '/fixture.txt';
         try {
+          const exports = await client.send(
+            new ListObjectsV2Command({ Bucket: 'echo-private-exports' }),
+          );
+          assert.equal(exports.KeyCount, 0);
+          assert.equal(
+            (
+              await globalThis.fetch(
+                env.ORBYTE_ECHO_STORAGE_ENDPOINT + '/echo-private-exports?list-type=2',
+              )
+            ).status,
+            403,
+          );
           await client.send(new CreateBucketCommand({ Bucket }));
           await client.send(new PutObjectCommand({ Bucket, Key, Body: 'synthetic' }));
           const obj = await client.send(new GetObjectCommand({ Bucket, Key }));
@@ -134,8 +148,8 @@ test('isolated migration, recovery, private storage, Redis fault and replay', as
           jobId,
           redisUrl: 'redis://default:' + env.ORBYTE_ECHO_REDIS_PASSWORD + '@127.0.0.1:6379',
           databaseUrl:
-            'postgresql://echo_admin:' +
-            env.ORBYTE_ECHO_DB_PASSWORD +
+            'postgresql://echo_worker_login:' +
+            env.ORBYTE_ECHO_WORKER_PASSWORD +
             '@127.0.0.1:5432/orbyte_echo_test',
         });
       await Promise.all([sample(workspaceIds[0]), sample(workspaceIds[0])]);
@@ -151,6 +165,25 @@ test('isolated migration, recovery, private storage, Redis fault and replay', as
     } finally {
       await db.end();
     }
+    await dbWorkerScope();
+    async function dbWorkerScope() {
+      const worker = await connectLocal('test', env);
+      try {
+        await worker.query('BEGIN; SET LOCAL ROLE echo_worker');
+        assert.equal((await worker.query('SELECT * FROM job_effects')).rowCount, 0);
+        await worker.query("SELECT set_config('echo.workspace_id',$1,true)", [workspaceIds[0]]);
+        assert.equal((await worker.query('SELECT * FROM job_effects')).rowCount, 1);
+        await assert.rejects(
+          worker.query("INSERT INTO job_effects VALUES ($1,$2,'denied')", [
+            workspaceIds[1],
+            randomUUID(),
+          ]),
+          { code: '42501' },
+        );
+      } finally {
+        await worker.end();
+      }
+    }
     const pg = (...args) => compose('exec', '-T', 'postgres', ...args);
     pg('createdb', '-U', 'echo_admin', 'echo_upgrade');
     const upgrade = (sql) =>
@@ -162,6 +195,7 @@ test('isolated migration, recovery, private storage, Redis fault and replay', as
     upgrade(migration('202612210001_identity'));
     upgrade(migration('202612210002_identity_login'));
     upgrade(migration('202612210003_workspaces'));
+    upgrade(migration('202612210004_isolation'));
     assert.equal(upgrade('SELECT count(*) FROM workspaces'), '1');
     assert.equal(upgrade('SELECT count(*) FROM auth_users'), '0');
     pg('pg_dump', '-U', 'echo_admin', '-Fc', '-f', '/tmp/fixture.dump', 'orbyte_echo_test');

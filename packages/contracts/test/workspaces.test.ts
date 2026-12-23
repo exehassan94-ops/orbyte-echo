@@ -81,3 +81,43 @@ test('rejects malformed workspace records, path injection and unexpected respons
       status,
     });
 });
+test('member search and export send authenticated GET requests scoped to one workspace', async (t) => {
+  const urls: string[] = [];
+  const members = [{ userId, role: 'owner' }];
+  let response = () => Response.json({ members });
+  t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+    assert.equal(init.method, 'GET');
+    assert.equal(init.body, undefined);
+    assert.equal(init.signal, signal);
+    assert.equal(new Headers(init.headers).get('Authorization'), 'Bearer ' + bearer);
+    urls.push(url);
+    return response();
+  });
+  const base = '/api/v1/workspaces/' + id + '/members/';
+  for (const role of [
+    'owner',
+    'administrator',
+    'manager',
+    'sales',
+    'analyst',
+    'billing',
+  ] as const) {
+    assert.deepEqual(await workspaces.search(bearer, id, role, signal), { members });
+    assert.equal(urls.pop(), base + 'search?role=' + role);
+  }
+  assert.deepEqual(await workspaces.export(bearer, id, signal), { members });
+  assert.equal(urls.pop(), base + 'export');
+  assert.throws(
+    () => workspaces.search(bearer, id, 'sales&role=owner' as 'sales', signal),
+    /Invalid role/,
+  );
+  assert.throws(() => workspaces.export(bearer, '../other', signal), /UUID/);
+  assert.deepEqual(urls, []);
+  response = () => Response.json({ status: 'error' }, { status: 403 });
+  await assert.rejects(workspaces.export(bearer, id, signal), { status: 403 });
+  response = () => Response.json({ members: [{ userId, role: 'unknown' }] });
+  await assert.rejects(
+    workspaces.search(bearer, id, 'sales', signal),
+    /Invalid workspace response/,
+  );
+});
