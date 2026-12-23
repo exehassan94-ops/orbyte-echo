@@ -194,6 +194,7 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
       }
       const saved = path.includes(west.id) ? profile : null;
       return send({
+        timezone: 'America/New_York',
         profile: saved,
         notifications: saved ? [{ id: 1, message: 'Business profile updated', read }] : [],
       });
@@ -253,6 +254,7 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
   await button('Choose Premium').click();
   await button('Confirm simulation').click();
   await expect(page.getByText('Premium active')).toBeVisible();
+  await expect(page.getByText(/28 Feb 2030.*America\/New_York/)).toBeVisible();
 
   await button('View invoices').click();
   await expect(page.getByText('Premium · paid')).toBeVisible();
