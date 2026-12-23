@@ -81,3 +81,9 @@ Owner or signed cancellation prevents renewal and preserves the remainder of pai
 ## M03.3 test mode only
 
 Use [Razorpay Standard Payment Links](https://razorpay.com/docs/api/payments/payment-links/create-standard/) for a single test month. No recurring mandate, automatic collection, customer contact details or external notifications. Use Node fetch through the existing providers package. No new external dependency. [Reference lookup](https://razorpay.com/docs/api/payments/payment-links/fetch-all-standard/) with test credentials supplies the authoritative status. Require a single matching reference, link identity once known, currency INR, exact amount and full amount paid. Retries after ambiguous creation use lookup only. An empty result stays pending for operator investigation. Never infer settlement or start a second collection after a timeout. A real test-mode run is required before provider approval.
+
+## M04.1 voice credit accounting
+
+Only the local voice fixture has a tariff. Version 1 uses 60,000 milliseconds per minute and 100 paise per unit for synthetic cost checks. This is not a commercial price. Provision newer versions by migration. The latest version is required for new holds and settlement uses the pinned version. No other operation can use this voice rate. Unknown rates fail closed.
+
+The API owns one internal transaction boundary for now. Only verified billing grants provision included minutes. Purchased and promotional funding in tests is synthetic. No public credit creation, automated release, wallet statement, live dispatch or vendor spending is enabled. Top-ups and reconciliation belong to M04.2 and the statement belongs to M04.3.

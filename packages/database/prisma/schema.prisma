@@ -4,14 +4,16 @@ datasource db {
 }
 
 model Workspace {
-  sandboxOrders SandboxOrder[]
-  checkouts     FakeCheckout[]
-  id            String         @id @db.Uuid
-  name          String
-  effects       JobEffect[]
-  memberLimit   Int            @default(1) @map("member_limit")
-  timezone      String         @default("Asia/Kolkata")
-  memberships   Membership[]
+  creditBuckets    CreditBucket[]
+  walletOperations WalletOperation[]
+  sandboxOrders    SandboxOrder[]
+  checkouts        FakeCheckout[]
+  id               String            @id @db.Uuid
+  name             String
+  effects          JobEffect[]
+  memberLimit      Int               @default(1) @map("member_limit")
+  timezone         String            @default("Asia/Kolkata")
+  memberships      Membership[]
 
   profile       WorkspaceProfile?
   notifications WorkspaceNotification[]
@@ -164,10 +166,11 @@ model Invoice {
 }
 
 model MonthlyGrant {
-  workspaceId String  @map("workspace_id") @db.Uuid
-  invoiceId   String  @map("invoice_id") @db.Uuid
+  bucket      CreditBucket?
+  workspaceId String        @map("workspace_id") @db.Uuid
+  invoiceId   String        @map("invoice_id") @db.Uuid
   minutes     Int
-  invoice     Invoice @relation(fields: [workspaceId, invoiceId], references: [workspaceId, invoiceId], onDelete: NoAction, onUpdate: NoAction)
+  invoice     Invoice       @relation(fields: [workspaceId, invoiceId], references: [workspaceId, invoiceId], onDelete: NoAction, onUpdate: NoAction)
 
   @@id([workspaceId, invoiceId])
   @@map("monthly_grants")
@@ -198,4 +201,66 @@ model SandboxOrder {
 
   @@id([workspaceId, requestId])
   @@map("sandbox_orders")
+}
+
+model RateVersion {
+  version    Int               @id
+  unitMs     Int               @map("unit_ms")
+  paise      Int
+  operations WalletOperation[]
+
+  @@map("rate_versions")
+}
+
+model CreditBucket {
+  workspaceId String        @map("workspace_id") @db.Uuid
+  id          String        @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind        String
+  units       Int
+  invoiceId   String?       @map("invoice_id") @db.Uuid
+  createdAt   DateTime      @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  expiresAt   DateTime?     @map("expires_at") @db.Timestamptz(6)
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  grant       MonthlyGrant? @relation(fields: [workspaceId, invoiceId], references: [workspaceId, invoiceId], onDelete: NoAction, onUpdate: NoAction)
+  entries     LedgerEntry[]
+
+  @@id([workspaceId, id])
+  @@unique([workspaceId, invoiceId])
+  @@map("credit_buckets")
+}
+
+model WalletOperation {
+  workspaceId String            @map("workspace_id") @db.Uuid
+  requestId   String            @map("request_id") @db.Uuid
+  actorId     String            @map("actor_id") @db.Uuid
+  kind        String
+  holdId      String?           @map("hold_id") @db.Uuid
+  version     Int?
+  payload     Json
+  result      Json
+  createdAt   DateTime          @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  workspace   Workspace         @relation(fields: [workspaceId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  rate        RateVersion?      @relation(fields: [version], references: [version], onDelete: NoAction, onUpdate: NoAction)
+  hold        WalletOperation?  @relation("terminal", fields: [workspaceId, holdId], references: [workspaceId, requestId], onDelete: NoAction, onUpdate: NoAction)
+  terminal    WalletOperation[] @relation("terminal")
+  entries     LedgerEntry[]
+
+  @@id([workspaceId, requestId])
+  @@map("wallet_operations")
+}
+
+model LedgerEntry {
+  workspaceId String          @map("workspace_id") @db.Uuid
+  requestId   String          @map("request_id") @db.Uuid
+  bucketId    String          @map("bucket_id") @db.Uuid
+  ordinal     Int
+  held        Int
+  consumed    Int
+  adjustment  Int
+  operation   WalletOperation @relation(fields: [workspaceId, requestId], references: [workspaceId, requestId], onDelete: NoAction, onUpdate: NoAction)
+  bucket      CreditBucket    @relation(fields: [workspaceId, bucketId], references: [workspaceId, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([workspaceId, requestId, bucketId])
+  @@index([workspaceId, bucketId], map: "ledger_bucket")
+  @@map("ledger_entries")
 }

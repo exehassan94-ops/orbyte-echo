@@ -1,3 +1,4 @@
+import type { WalletAction } from './wallet.js';
 import { features } from './quotas.js';
 import {
   Controller,
@@ -52,6 +53,7 @@ export type Command = {
   through: string;
 };
 export type WorkspaceHandler = ((command: Command) => Promise<object | 401 | 403 | 409>) & {
+  wallet?: (bearer: string, id: string, action: WalletAction) => Promise<object | 401 | 403 | 409>;
   webhook?: (raw: Buffer, signature: string) => Promise<number>;
   authorize?: (bearer: string, id: string) => Promise<boolean>;
   publish?: (id: string) => Promise<void>;

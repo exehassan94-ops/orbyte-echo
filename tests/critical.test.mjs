@@ -105,3 +105,28 @@ test('monthly plan gates deny unsupported features, expired access and over-quot
   }
   assert.equal(canAdd(null, 'members', 0), false);
 });
+
+test('versioned wallet pricing rounds once and rejects unsafe units', async () => {
+  const { price, allocate } = await import('../apps/api/dist/wallet.js');
+  assert.deepEqual(price(61000, 60000, 125), { units: 2, paise: 250 });
+  assert.deepEqual(price(60000, 60000, 125), { units: 1, paise: 125 });
+  assert.deepEqual(price(0, 60000, 125), { units: 0, paise: 0 });
+  for (const invalid of [NaN, 1.5, -1, Infinity, 2147483648, '5']) {
+    assert.throws(() => price(invalid, 60000, 1));
+    assert.throws(() => price(1, invalid, 1));
+    assert.throws(() => price(1, 1, invalid));
+  }
+  assert.throws(() => price(1, 0, 1));
+  assert.throws(() => price(1, 1, 0));
+  assert.throws(() => price(2147483647, 1, 2));
+  const funds = [
+    { id: 'first', available: 1 },
+    { id: 'second', available: 10 },
+  ];
+  assert.deepEqual(allocate(funds, 3), [
+    { id: 'first', units: 1 },
+    { id: 'second', units: 2 },
+  ]);
+  assert.deepEqual(allocate(funds, 0), []);
+  assert.equal(allocate(funds, 12), null);
+});
