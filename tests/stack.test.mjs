@@ -56,6 +56,7 @@ test('isolated migration, recovery, private storage, Redis fault and replay', as
   // Only this randomly named test project is eligible for cleanup.
   try {
     compose('up', '-d', '--wait', '--wait-timeout', '120');
+    assert.match(compose('exec', '-T', 'redis', 'redis-cli', 'ping'), /NOAUTH/);
     cli('migrate');
     cli('seed');
     cli('migrate');
