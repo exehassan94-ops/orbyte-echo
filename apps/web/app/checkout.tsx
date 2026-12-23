@@ -1,4 +1,5 @@
 'use client';
+import { billingTime } from './billing-time';
 import { useState, useRef, useEffect } from 'react';
 import { workspaces } from '@orbyte-echo/contracts';
 import Wallet from './wallet';
@@ -9,10 +10,12 @@ type Summary = Awaited<ReturnType<typeof workspaces.subscription>>;
 export default function Checkout({
   id,
   bearer,
+  timezone = 'Asia/Kolkata',
   expire,
 }: {
   id: string;
   bearer: string;
+  timezone?: string | undefined;
   expire: (reason?: string) => void;
 }) {
   const [payment, setPayment] = useState<Awaited<ReturnType<typeof workspaces.verifySandbox>>>();
@@ -138,8 +141,8 @@ export default function Checkout({
             </p>
             <p>
               {grace ? 'Payment failed. Grace ends' : 'Simulated month ends'}{' '}
-              <time>
-                {new Date(grace ?? receipt.endsAt).toLocaleString('en-IN', { timeZone: 'UTC' })} UTC
+              <time dateTime={grace ?? receipt.endsAt}>
+                {billingTime(grace ?? receipt.endsAt, timezone)} {timezone}
               </time>
               .
             </p>
@@ -248,7 +251,8 @@ export default function Checkout({
                 ₹{row.amountPaise / 100} · {row.minutes} included minutes · Version {row.version}
               </p>
               <p>
-                {row.startsAt.slice(0, 10)} to {row.endsAt.slice(0, 10)} UTC
+                {billingTime(row.startsAt, timezone)} to {billingTime(row.endsAt, timezone)}{' '}
+                {timezone}
               </p>
               {row.state === 'refunded' && <p>Fully refunded. This allowance is void.</p>}
               {row.state === 'grace' && <p>No additional minutes during grace.</p>}
@@ -278,7 +282,9 @@ export default function Checkout({
           ))}
         </section>
       )}
-      {!busy && !error && !selection && <Wallet id={id} bearer={bearer} expire={expire} />}
+      {!busy && !error && !selection && (
+        <Wallet timezone={timezone} id={id} bearer={bearer} expire={expire} />
+      )}
     </section>
   );
 }
