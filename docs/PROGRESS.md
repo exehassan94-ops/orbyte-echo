@@ -190,4 +190,7 @@ The first hosted verification passed after the Redis change. GitGuardian continu
 
 ### Pre-M06 stack synchronization
 
-[~] PRs #2–16 inherit the main Redis correction. Billing dates use the workspace timezone while stored instants remain UTC. Check the latest verification run on each PR before merging in ascending order. M06 remains pending.
+- [x] PR #2 targets main. PRs #3–16 each include and target their predecessor. All 15 heads passed hosted verification and GitGuardian through [8eb3270](https://github.com/exehassan94-ops/orbyte-echo/actions/runs/51280967986). Main remains at 954bd09.
+- [x] Redis authentication checks propagated from main. [PR #8 recovery verification](https://github.com/exehassan94-ops/orbyte-echo/actions/runs/51280972889) passed after replacing the stopped test container while retaining its volume.
+- [x] Billing waits for workspace data and displays stored UTC instants in the workspace timezone. Deploy the updated dashboard client before the API because older clients reject extra fields. Local regression suites passed 14 checkout, 17 dashboard and 15 contract tests.
+- [ ] Await owner approval before merging in ascending order using merge commits. Recheck each base and CI after every merge. M06 remains pending.
