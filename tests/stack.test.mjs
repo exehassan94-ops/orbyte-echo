@@ -136,7 +136,8 @@ test('isolated migration, recovery, private storage, Redis fault and replay', as
         compose('stop', 'redis');
         assert.equal(await probe('ready'), 503);
         assert.equal(await probe('live'), 200);
-        compose('up', '-d', '--wait', 'redis');
+        // Replace the stopped container, retaining its volume, so Compose waits on the new process.
+        compose('up', '-d', '--force-recreate', '--wait', 'redis');
         assert.equal(await probe('ready'), 200);
       } finally {
         await app.close();
