@@ -203,3 +203,15 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
   await expect(page.getByText('Signed out.')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('a forged payment return stays pending until an owner verifies', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto('/checkout/return?razorpay_payment_link_status=paid&razorpay_signature=invalid');
+  await expect(page.getByRole('heading', { name: 'Verification pending' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Sign in to verify' })).toHaveAttribute(
+    'href',
+    '/login#billing',
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await expect(page.getByText(/payment successful/i)).toHaveCount(0);
+});

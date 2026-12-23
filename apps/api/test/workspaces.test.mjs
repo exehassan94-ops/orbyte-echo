@@ -88,6 +88,20 @@ test('workspace HTTP contract rejects untrusted fields, missing credentials and 
   assert.equal(seen.at(-1).op, 'updateNotifications');
   await send('GET', '', undefined, 401, 'bad');
 
+  await send(
+    'POST',
+    '/' + id + '/sandbox',
+    { plan: 'Basic', interval: 'year', requestId: id },
+    400,
+  );
+  await send(
+    'POST',
+    '/' + id + '/sandbox',
+    { plan: 'Premium', interval: 'month', requestId: id },
+    200,
+  );
+  await send('POST', '/' + id + '/sandbox/verify', { status: 'paid' }, 400);
+  await send('POST', '/' + id + '/sandbox/verify', {}, 200);
   await send('GET', '/' + id + '/invoices', undefined, 200);
   await send('POST', '/' + id + '/cancel', { invoiceId: 'wrong' }, 400);
   await send('POST', '/' + id + '/cancel', { invoiceId: id }, 200);

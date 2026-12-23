@@ -132,6 +132,52 @@ it('uses server grace even when the device clock disagrees and handles billing o
   expect(screen.queryByText('No invoices yet.')).toBeNull();
 });
 
+it('keeps a sandbox return pending until verified by the server', async () => {
+  const read = vi
+    .spyOn(workspaces, 'subscription')
+    .mockResolvedValue({ members: 1, subscription: null, sandbox: 'ready' });
+  const start = vi
+    .spyOn(workspaces, 'startSandbox')
+    .mockResolvedValue({ status: 'pending', url: 'https://rzp.io/i/Synthetic' });
+  const verify = vi
+    .spyOn(workspaces, 'verifySandbox')
+    .mockResolvedValueOnce({ status: 'pending' })
+    .mockResolvedValue({ status: 'verified' });
+  view();
+  await click('Choose Basic');
+  await click('Start test checkout');
+  expect(start).toHaveBeenCalled();
+  await screen.findByRole('link', { name: 'Open Razorpay test checkout' });
+  await click('Verify payment');
+  await screen.findByText(/verification pending/i);
+  expect(screen.queryByText('Basic active')).toBeNull();
+  read.mockResolvedValue({ members: 1, subscription: basic });
+  await click('Verify payment');
+  await screen.findByText('Basic active');
+  expect(verify).toHaveBeenCalledTimes(2);
+});
+
+it('blocks unavailable orders and handles an expired test payment', async () => {
+  vi.spyOn(workspaces, 'subscription')
+    .mockResolvedValueOnce({ members: 1, subscription: null, sandbox: 'unavailable' })
+    .mockResolvedValueOnce({ members: 1, subscription: null, sandbox: 'pending' })
+    .mockResolvedValue({ members: 1, subscription: null, sandbox: 'ready' });
+  vi.spyOn(workspaces, 'verifySandbox')
+    .mockRejectedValueOnce(Error())
+    .mockResolvedValue({ status: 'failed' });
+  view();
+  await screen.findByText(/verification is unavailable/);
+  await click('Refresh status');
+  await click('Verify payment');
+  await screen.findByText(/could not confirm payment/i);
+  cleanup();
+  view();
+  await click('Choose Premium');
+  vi.spyOn(workspaces, 'startSandbox').mockResolvedValue({ status: 'failed' });
+  await click('Start test checkout');
+  await screen.findByText(/expired or cancelled/i);
+});
+
 it('shows the paid-through instant in the workspace timezone across midnight', async () => {
   vi.spyOn(workspaces, 'subscription').mockResolvedValue({ members: 1, subscription: basic });
   render(<Checkout id="a" bearer="synthetic" expire={expire} timezone="America/New_York" />);

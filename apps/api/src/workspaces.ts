@@ -1,3 +1,5 @@
+import { razorpay, type SandboxProvider } from '@orbyte-echo/providers';
+import { sandbox, type Proof } from './sandbox.js';
 import { fakeWebhook } from './webhook.js';
 import { billing } from './billing.js';
 import { canAdd } from './quotas.js';
@@ -14,16 +16,17 @@ export function workspaces(
   env: NodeJS.ProcessEnv,
   deliver = localMailbox(),
   poolSize = 4,
+  provider: SandboxProvider | undefined = razorpay(env),
 ): WorkspaceHandler {
   const { options, digest } = identityOptions(env);
   const pool = new Pool({ ...options, max: poolSize });
   pool.on('error', () => console.error(JSON.stringify({ event: 'workspace_pool_error' })));
-  const transaction = async (command: Command, checkOnly = false) => {
+  const transaction = async (command: Command, checkOnly = false, proof?: Proof) => {
     const db = await pool.connect();
     let clean = false;
     try {
       await db.query('BEGIN; SET LOCAL ROLE echo_identity');
-      const result = await execute(db, command, digest, deliver, env, checkOnly);
+      const result = await execute(db, command, digest, deliver, env, checkOnly, !!provider, proof);
       await db.query(typeof result === 'number' ? 'ROLLBACK' : 'COMMIT');
       clean = true;
       return result;
@@ -33,6 +36,12 @@ export function workspaces(
   };
   const run: WorkspaceHandler = async (command) => {
     const result = await transaction(command);
+    // Commit the reservation before external I/O. Reauthorize and lock again on completion.
+    if (provider && typeof result === 'object' && 'reservation' in result) {
+      const order = result.reservation as { reference: string; amount: number; fresh: boolean };
+      const payment = await (order.fresh ? provider.create(order) : provider.lookup(order));
+      return transaction(command, false, { reference: order.reference, payment });
+    }
     if (typeof result !== 'number' && ['accept', 'remove', 'changeRole'].includes(command.op))
       await run.publish?.(command.id);
     return result;
@@ -60,7 +69,7 @@ export function workspaces(
       },
       true,
     )) !== 'number';
-  run.webhook = fakeWebhook(pool, env);
+  if (!provider) run.webhook = fakeWebhook(pool, env);
   run.close = () => pool.end();
   return run;
 }
@@ -72,6 +81,8 @@ async function execute(
   deliver: ReturnType<typeof localMailbox>,
   env: NodeJS.ProcessEnv,
   checkOnly: boolean,
+  enabled: boolean,
+  proof?: Proof,
 ) {
   const session = [digest(c.bearer)];
   const actor = (
@@ -154,6 +165,11 @@ async function execute(
   await context(c.id);
   const role = await membership();
   if (!role) return 403;
+
+  if (c.op === 'startSandbox' || c.op === 'verifySandbox') {
+    if (!enabled || role !== 'owner' || !actor.privileged) return 403;
+    return sandbox(db, c, proof);
+  }
   if (
     c.op === 'invoices' ||
     c.op === 'cancelSubscription' ||
@@ -161,7 +177,7 @@ async function execute(
     c.op === 'checkout' ||
     c.op === 'entitlement'
   )
-    return billing(db, c, actor.privileged && role === 'owner');
+    return billing(db, c, actor.privileged && role === 'owner', enabled);
   if (c.op === 'export' && (!actor.privileged || !['owner', 'administrator'].includes(role)))
     return 403;
   if (c.op === 'members' || c.op === 'search' || c.op === 'export') {

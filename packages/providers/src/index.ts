@@ -7,3 +7,5 @@ export const fakeSales: SalesProvider = {
     return 'Simulated sales follow-up';
   },
 };
+
+export { razorpay, type SandboxProvider } from './razorpay.ts';

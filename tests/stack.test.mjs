@@ -205,6 +205,7 @@ test('isolated migration, recovery, private storage, Redis fault and replay', as
       "INSERT INTO fake_checkouts(workspace_id,request_id,plan,version) SELECT id,gen_random_uuid(),'Basic',1 FROM workspaces",
     );
     upgrade(migration('202612220003_lifecycle'));
+    upgrade(migration('202612220004_sandbox'));
     assert.equal(upgrade('SELECT count(*) FROM invoices'), '1');
     assert.equal(upgrade('SELECT minutes FROM monthly_grants'), '10');
     assert.equal(upgrade('SELECT count(*) FROM plan_versions'), '2');

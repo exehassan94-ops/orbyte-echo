@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-M00 approved including the M00.2 shell. M00.1–M00.3 passed locally. M00.4 passed hosted verification. M01 approved. M01.1 verified on draft PR #2. M01.2 verified on [draft PR #3](https://github.com/exehassan94-ops/orbyte-echo/pull/3). M01.3 verified on [draft PR #4](https://github.com/exehassan94-ops/orbyte-echo/pull/4). M01 complete on the review branch. M02.1 verified on [draft PR #5](https://github.com/exehassan94-ops/orbyte-echo/pull/5). M02.2 reviewed on [draft PR #6](https://github.com/exehassan94-ops/orbyte-echo/pull/6). M02.3 on [draft PR #7](https://github.com/exehassan94-ops/orbyte-echo/pull/7). M03.1 verified on [draft PR #8](https://github.com/exehassan94-ops/orbyte-echo/pull/8). M03.2 verified on [draft PR #9](https://github.com/exehassan94-ops/orbyte-echo/pull/9). See the verification record below. [Specification](../README.md) · [Instructions](../AGENTS.md) · [Architecture](ARCHITECTURE.md) · [Testing](TESTING.md) · [Decisions](DECISIONS.md)
+M00 approved including the M00.2 shell. M00.1–M00.3 passed locally. M00.4 passed hosted verification. M01 approved. M01.1 verified on draft PR #2. M01.2 verified on [draft PR #3](https://github.com/exehassan94-ops/orbyte-echo/pull/3). M01.3 verified on [draft PR #4](https://github.com/exehassan94-ops/orbyte-echo/pull/4). M01 complete on the review branch. M02.1 verified on [draft PR #5](https://github.com/exehassan94-ops/orbyte-echo/pull/5). M02.2 reviewed on [draft PR #6](https://github.com/exehassan94-ops/orbyte-echo/pull/6). M02.3 on [draft PR #7](https://github.com/exehassan94-ops/orbyte-echo/pull/7). M03.1 verified on [draft PR #8](https://github.com/exehassan94-ops/orbyte-echo/pull/8). M03.2 verified on [draft PR #9](https://github.com/exehassan94-ops/orbyte-echo/pull/9). M03.3 verified in Razorpay Test Mode. M04 awaits approval. See the verification record below. [Specification](../README.md) · [Instructions](../AGENTS.md) · [Architecture](ARCHITECTURE.md) · [Testing](TESTING.md) · [Decisions](DECISIONS.md)
 
 Status key — [ ] Pending, [~] In progress, [x] Completed and verified, [!] Blocked, [F] Failed testing.
 
@@ -35,7 +35,7 @@ M00 verified through M00.4 on the review branch. Each milestone needs separate a
 - [x] M00 · Reproducible foundation
 - [x] M01 · Identity and tenant isolation
 - [x] M02 · Website and customer dashboard
-- [~] M03 · Subscriptions and payments
+- [x] M03 · Subscriptions and payments
 - [ ] M04 · Wallet and cost controls
 - [ ] M05 · CRM and contact permissions
 - [ ] M06 · Discovery and business research
@@ -149,4 +149,10 @@ The first hosted verification passed after the Redis change. GitGuardian continu
 ### M03.2 · Signed simulated billing
 
 - [x] Renewal, failure, grace, cancellation, refund, immutable invoice and allowance records. Independent review caught a cancellation gap before the failure event. Added a due-state regression. [Hosted verification](https://github.com/exehassan94-ops/orbyte-echo/actions/runs/51041581716) passed after fixing a test name collision and expanding signature coverage. 109 unit, 4 integration, 28 contract, 21 browser and 12 critical tests passed. Integration coverage reached 99.70% lines and 95.63% branches. GitGuardian passed. Local migration applied, API ready, unsigned callbacks and anonymous invoice reads denied.
-- [ ] M03.3 requires approval. Razorpay and all live payments remain disabled.
+
+### M03.3 · Razorpay sandbox
+
+- [x] Test-only hosted links, owner verification, pending return and replay protection on [draft PR #10](https://github.com/exehassan94-ops/orbyte-echo/pull/10).
+- [x] [Hosted verification](https://github.com/exehassan94-ops/orbyte-echo/actions/runs/51070967746) passed after correcting subscription response narrowing and fixture initialization. 112 unit, 4 integration, 29 contract, 22 browser and 12 critical tests passed. Provider fixture coverage reached 100% lines and branches. Integration reached 99.74% lines and 95.44% branches. GitGuardian passed. Review added test-link identity binding, definitive rejection handling and simulated event isolation.
+- [x] Razorpay Test Mode verified with the [sandbox checklist](TESTING.md#m033-sandbox-checklist). A temporary local service used a synthetic owner in separate workspaces and real test-mode links. The initial read returned 429 and succeeded after backoff. Browser mock bank successes for Basic (₹399) and Premium (₹599) were verified by authenticated server lookup. The Basic browser was closed before confirming the return and verification recovered by reference. Premium returned to the pending page. Each replay left one invoice and one grant (10 and 25 minutes respectively). The Premium API gate denied Basic and accepted Premium. An unpaid and then cancelled third test link granted no access or invoice. No outstanding test orders. The sandbox flag remains off outside the supervised process. No live payments or automatic mandates.
+- [ ] M04.1 requires separate approval.

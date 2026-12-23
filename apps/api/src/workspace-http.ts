@@ -12,6 +12,8 @@ import {
   HttpException,
 } from '@nestjs/common';
 type Operation =
+  | 'startSandbox'
+  | 'verifySandbox'
   | 'checkout'
   | 'invoices'
   | 'cancelSubscription'
@@ -65,6 +67,8 @@ type Request = {
 };
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const fields = {
+  startSandbox: ['plan', 'interval', 'requestId'],
+  verifySandbox: [],
   checkout: ['plan', 'interval', 'requestId'],
   invoices: [],
   cancelSubscription: ['invoiceId'],
@@ -181,6 +185,19 @@ export class WorkspaceController {
       reject(503);
     }
     return typeof result === 'number' ? reject(result) : result;
+  }
+
+  @Post(':id/sandbox')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  startSandbox(@Req() req: Request) {
+    return this.dispatch('startSandbox', req);
+  }
+  @Post(':id/sandbox/verify')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  verifySandbox(@Req() req: Request) {
+    return this.dispatch('verifySandbox', req);
   }
   @Post(':id/checkout')
   @HttpCode(200)

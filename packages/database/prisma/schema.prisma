@@ -4,13 +4,14 @@ datasource db {
 }
 
 model Workspace {
-  checkouts   FakeCheckout[]
-  id          String         @id @db.Uuid
-  name        String
-  effects     JobEffect[]
-  memberLimit Int            @default(1) @map("member_limit")
-  timezone    String         @default("Asia/Kolkata")
-  memberships Membership[]
+  sandboxOrders SandboxOrder[]
+  checkouts     FakeCheckout[]
+  id            String         @id @db.Uuid
+  name          String
+  effects       JobEffect[]
+  memberLimit   Int            @default(1) @map("member_limit")
+  timezone      String         @default("Asia/Kolkata")
+  memberships   Membership[]
 
   profile       WorkspaceProfile?
   notifications WorkspaceNotification[]
@@ -117,16 +118,17 @@ model NotificationState {
 }
 
 model PlanVersion {
-  plan        String
-  version     Int
-  amountPaise Int            @map("amount_paise")
-  assistants  Int
-  leads       Int
-  campaigns   Int
-  members     Int
-  minutes     Int
-  advanced    Boolean
-  checkouts   FakeCheckout[]
+  sandboxOrders SandboxOrder[]
+  plan          String
+  version       Int
+  amountPaise   Int            @map("amount_paise")
+  assistants    Int
+  leads         Int
+  campaigns     Int
+  members       Int
+  minutes       Int
+  advanced      Boolean
+  checkouts     FakeCheckout[]
 
   @@id([plan, version])
   @@map("plan_versions")
@@ -181,4 +183,19 @@ model BillingEvent {
 
   @@index([workspaceId, invoiceId, kind], map: "billing_events_invoice_idx")
   @@map("billing_events")
+}
+
+model SandboxOrder {
+  workspaceId String      @map("workspace_id") @db.Uuid
+  requestId   String      @map("request_id") @db.Uuid
+  reference   String      @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  plan        String
+  version     Int
+  status      String      @default("pending")
+  linkId      String?     @unique @map("link_id")
+  workspace   Workspace   @relation(fields: [workspaceId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  terms       PlanVersion @relation(fields: [plan, version], references: [plan, version], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([workspaceId, requestId])
+  @@map("sandbox_orders")
 }

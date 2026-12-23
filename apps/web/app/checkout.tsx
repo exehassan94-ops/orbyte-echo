@@ -17,6 +17,7 @@ export default function Checkout({
   timezone?: string | undefined;
   expire: (reason?: string) => void;
 }) {
+  const [payment, setPayment] = useState<Awaited<ReturnType<typeof workspaces.verifySandbox>>>();
   const [summary, setSummary] = useState<Summary>();
   const [selection, select] = useState<{ plan: Plan; requestId: string }>();
 
@@ -25,7 +26,12 @@ export default function Checkout({
   const [busy, setBusy] = useState(true);
   const [error, fail] = useState('');
   const current = useRef<AbortController | null>(null);
-  async function run(order?: typeof selection, invoices = false, invoiceId?: string) {
+  async function run(
+    order?: typeof selection,
+    invoices = false,
+    invoiceId?: string,
+    verify = false,
+  ) {
     if (current.current) return;
     const controller = new AbortController();
     current.current = controller;
@@ -40,7 +46,20 @@ export default function Checkout({
         const rows = await workspaces.invoices(bearer, id, signal);
         if (!controller.signal.aborted) show(rows);
       }
-      if (order) {
+
+      if (verify || (order && summary?.sandbox)) {
+        const result = order
+          ? await workspaces.startSandbox(
+              bearer,
+              id,
+              { plan: order.plan.name, interval: order.plan.interval, requestId: order.requestId },
+              signal,
+            )
+          : await workspaces.verifySandbox(bearer, id, signal);
+        if (controller.signal.aborted) return;
+        select(undefined);
+        setPayment(result);
+      } else if (order) {
         await workspaces.checkout(
           bearer,
           id,
@@ -51,6 +70,8 @@ export default function Checkout({
       }
       const result = await workspaces.subscription(bearer, id, signal);
       if (controller.signal.aborted) return;
+
+      if (result.subscription || (!verify && !order)) setPayment(undefined);
       setSummary(result);
       if (result.subscription) select(undefined);
     } catch (reason) {
@@ -65,13 +86,15 @@ export default function Checkout({
       }
       if (status === 409) select(undefined);
       fail(
-        invoices
-          ? 'Could not verify billing changes. Refresh status before retrying.'
-          : status === 409
-            ? 'A subscription is already active or this reference was used. Refresh its status.'
-            : order
-              ? 'Could not confirm checkout. Check status before retrying.'
-              : 'Could not load subscription status.',
+        verify || (summary?.sandbox && order)
+          ? 'Could not confirm payment. Refresh status before retrying.'
+          : invoices
+            ? 'Could not verify billing changes. Refresh status before retrying.'
+            : status === 409
+              ? 'A subscription is already active or this reference was used. Refresh its status.'
+              : order
+                ? 'Could not confirm checkout. Check status before retrying.'
+                : 'Could not load subscription status.',
       );
     } finally {
       if (!controller.signal.aborted) {
@@ -89,16 +112,21 @@ export default function Checkout({
   }, []);
   const receipt = summary?.subscription;
 
+  const pending = payment?.status === 'pending' || summary?.sandbox === 'pending';
   const grace = summary?.graceEndsAt;
   return (
     <section className="checkout" aria-label="Monthly subscription">
-      <div className="micro">Simulation only</div>
+      <div className="micro">{summary?.sandbox ? 'Razorpay test mode' : 'Simulation only'}</div>
       <p>
         No money changes hands. This preview applies workspace limits for one month without
         automatic renewal or spendable calling credits.
       </p>
       {busy && <p role="status">{selection ? 'Checking simulation…' : 'Checking subscription…'}</p>}
       {error && <p role="alert">{error}</p>}
+
+      {!busy && !error && payment?.status === 'failed' && (
+        <p role="alert">Payment link expired or cancelled. No access granted.</p>
+      )}
       {!busy &&
         !error &&
         summary &&
@@ -126,6 +154,26 @@ export default function Checkout({
               </p>
             )}
           </div>
+        ) : summary.sandbox === 'unavailable' ? (
+          <p role="status">Test payment verification is unavailable. Contact the local operator.</p>
+        ) : pending ? (
+          <div className="terms">
+            <h2 role="status">Verification pending</h2>
+            <p>
+              Only the server can confirm a test payment. Refresh after paying. Do not pay twice.
+            </p>
+            {payment?.url && (
+              <a className="action" href={payment.url} referrerPolicy="no-referrer">
+                Open Razorpay test checkout
+              </a>
+            )}
+            <button
+              className="secondary"
+              onClick={() => void run(undefined, false, undefined, true)}
+            >
+              Verify payment
+            </button>
+          </div>
         ) : selection ? (
           <div className="terms">
             <h2>Confirm {selection.plan.name}</h2>
@@ -144,7 +192,7 @@ export default function Checkout({
               </p>
             )}
             <button className="action" onClick={() => void run(selection)}>
-              Confirm simulation
+              {summary.sandbox ? 'Start test checkout' : 'Confirm simulation'}
             </button>{' '}
             <button className="secondary" onClick={() => select(undefined)}>
               Cancel
