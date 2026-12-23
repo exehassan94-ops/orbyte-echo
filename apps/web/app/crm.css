@@ -135,3 +135,32 @@
 .crm .permissions input[type='datetime-local'] {
   color-scheme: dark;
 }
+
+.crm .policy {
+  border-block: 1px solid var(--line);
+  margin-block: 1rem;
+  padding-block: 1rem;
+  overflow-wrap: anywhere;
+}
+.crm .policy h4 {
+  color: var(--color-lime);
+  margin: 0 0 0.75rem;
+}
+.crm .policy ul {
+  padding-inline-start: 1.4rem;
+}
+.crm .policy li {
+  padding: 0.35rem 0;
+  border: none;
+}
+.crm .policy summary {
+  min-height: 44px;
+  padding-block: 0.7rem;
+  cursor: pointer;
+}
+.crm .policy summary:focus-visible {
+  outline: 2px solid var(--color-lime);
+}
+.crm .policy details {
+  border-top: 1px solid var(--line);
+}

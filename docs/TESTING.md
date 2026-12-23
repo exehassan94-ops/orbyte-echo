@@ -113,3 +113,7 @@ In CRM, preview a synthetic CSV with the header name,email,phone,company and a r
 ## M05.2 · Contact permissions
 
 Open a synthetic CRM lead and check Contact permissions. Test the matching channel and a different scope, withdrawal, then opt-out. Verify a repeat import cannot undo suppression. The critical test fixes the grant and expiry instants. PostgreSQL fixtures cover unauthorized roles, foreign identifiers, immutable recipients, replay, opt-outs after plan loss and backup restoration. Browser checks include keyboard confirmation, mobile layout and accessibility.
+
+## M05.3 · Contact policy
+
+In CRM open a lead, check permission, request a source or recipient review, inspect audit entries and resolve the hold. Confirm outreach stays blocked. Tests exercise exact window boundaries and expiry, absent and mismatched evidence, cross-tenant access, concurrent and stale transitions, audit pagination, restoration and keyboard navigation.

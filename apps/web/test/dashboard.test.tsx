@@ -3,6 +3,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { workspaces } from '@orbyte-echo/contracts';
 vi.mock('@orbyte-echo/contracts', () => ({
   workspaces: {
+    policyHistory: vi.fn(),
+    reviewLead: vi.fn(),
     eligibility: vi.fn(),
     grantConsent: vi.fn(),
     withdrawConsent: vi.fn(),
@@ -365,6 +367,11 @@ it('loads more leads, displays limits and handles restricted access', async () =
 
 it('checks precise evidence, records, withdraws, cancels and confirms suppression', async () => {
   const blocked = {
+    start: '10:00',
+    end: '18:00',
+    review: '',
+    reviewVersion: '',
+    reasons: ['delivery-disabled' as const],
     permissionActive: false,
     contactAllowed: false as const,
     suppressed: false,
@@ -400,6 +407,7 @@ it('checks precise evidence, records, withdraws, cancels and confirms suppressio
   choose('Purpose', 'follow-up');
   click('Check permission');
   await screen.findByText('No active permission on file.');
+  await screen.findByText('Request manual review');
   choose('Evidence source', 'signed-form');
   choose('Evidence reference', 'receipt-1');
   choose('Granted at', '2025-01-01T10:00');
@@ -433,6 +441,92 @@ it('checks precise evidence, records, withdraws, cancels and confirms suppressio
   click('Confirm opt-out');
   await screen.findByText('All channels suppressed.');
   expect(screen.queryByText('Record permission')).toBeNull();
+});
+
+it('holds a lead for review, shows evidence and resolves without enabling delivery', async () => {
+  const state = {
+    start: '10:00',
+    end: '18:00',
+    timezone: 'Asia/Kolkata',
+    review: '',
+    reviewVersion: '',
+    permissionActive: false,
+    contactAllowed: false as const,
+    suppressed: false,
+    consentId: null,
+    expiresAt: null,
+    reasons: ['missing-evidence' as const, 'delivery-disabled' as const],
+  };
+  vi.mocked(workspaces.eligibility)
+    .mockReset()
+    .mockResolvedValueOnce(state)
+    .mockResolvedValueOnce({ ...state, review: 'verify-recipient', reviewVersion: 'open' })
+    .mockResolvedValueOnce({ ...state, reviewVersion: 'closed' });
+  vi.mocked(workspaces.leads).mockResolvedValue({
+    ...crmData,
+    leads: [{ ...sam, phone: '+919876543210' }],
+  });
+  vi.mocked(workspaces.timeline).mockResolvedValue({ events: [] });
+  const at = '2030-01-01T00:00:00.000Z';
+  const event = {
+    cursor: 'item',
+    at,
+    kind: 'preview' as const,
+    actorId: 'user',
+    channel: 'voice',
+    purpose: 'sales',
+    scope: 'demo',
+    timezone: state.timezone,
+    source: 'signed-form',
+    reference: 'fixture',
+    start: state.start,
+    end: state.end,
+    grantedAt: at,
+    expiresAt: at,
+    reasons: state.reasons,
+  };
+  vi.mocked(workspaces.policyHistory)
+    .mockResolvedValueOnce({ events: [event], hasMore: true })
+    .mockResolvedValueOnce({
+      events: [
+        {
+          ...event,
+          cursor: 'earlier',
+          kind: 'resolved',
+          channel: '',
+          source: null,
+          grantedAt: null,
+          expiresAt: null,
+        },
+      ],
+      hasMore: false,
+    });
+  view();
+  click('CRM');
+  await screen.findByText('Sam');
+  click('Sam');
+  await screen.findByText('Contact permissions');
+  click('Check permission');
+  await screen.findByText(/Daily calling window/);
+  fireEvent.change(screen.getByLabelText('Review reason'), {
+    target: { value: 'verify-recipient' },
+  });
+  click('Request manual review');
+  await screen.findByText(/Review pending/);
+  click('View audit history');
+  await screen.findByText(/Permission checked/);
+  click('Older decisions');
+  await screen.findByText(/Review resolved/);
+  click('Hide audit history');
+  click('Resolve manual review');
+  await screen.findByText('Request manual review');
+  expect(workspaces.reviewLead).toHaveBeenLastCalledWith(
+    'synthetic',
+    'a',
+    { leadId: 'lead', version: 'open', review: 'resolved' },
+    expect.anything(),
+  );
+  expect(screen.getByText('Live delivery is disabled.')).toBeTruthy();
 });
 
 vi.mock('../app/checkout', () => ({

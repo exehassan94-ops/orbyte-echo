@@ -2520,6 +2520,145 @@
           }
         }
       }
+    },
+    "/api/v1/workspaces/{id}/eligibility/reviews": {
+      "post": {
+        "operationId": "reviewLead",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Accepted"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["leadId", "review", "version"],
+                "properties": {
+                  "leadId": {
+                    "$ref": "#/components/schemas/Uuid"
+                  },
+                  "review": {
+                    "$ref": "#/components/schemas/ReviewAction"
+                  },
+                  "version": {
+                    "$ref": "#/components/schemas/ReviewVersion"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{id}/leads/{leadId}/policy-history": {
+      "get": {
+        "operationId": "policyHistory",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "leadId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyHistory"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3365,7 +3504,12 @@
           "suppressed",
           "consentId",
           "expiresAt",
-          "timezone"
+          "timezone",
+          "start",
+          "end",
+          "reasons",
+          "review",
+          "reviewVersion"
         ],
         "properties": {
           "permissionActive": {
@@ -3401,6 +3545,190 @@
           },
           "timezone": {
             "type": "string"
+          },
+          "start": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "end": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "suppressed",
+                "missing-recipient",
+                "missing-evidence",
+                "withdrawn",
+                "expired",
+                "evidence-mismatch",
+                "manual-review",
+                "outside-window",
+                "delivery-disabled"
+              ]
+            },
+            "minItems": 1
+          },
+          "review": {
+            "type": "string",
+            "enum": ["", "verify-source", "verify-recipient"]
+          },
+          "reviewVersion": {
+            "$ref": "#/components/schemas/ReviewVersion"
+          }
+        }
+      },
+      "ReviewAction": {
+        "type": "string",
+        "enum": ["verify-source", "verify-recipient", "resolved"]
+      },
+      "ReviewVersion": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          {
+            "type": "string",
+            "const": ""
+          }
+        ]
+      },
+      "PolicyHistory": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["events", "hasMore"],
+        "properties": {
+          "events": {
+            "type": "array",
+            "maxItems": 25,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "cursor",
+                "kind",
+                "at",
+                "actorId",
+                "channel",
+                "purpose",
+                "scope",
+                "reasons",
+                "source",
+                "reference",
+                "grantedAt",
+                "expiresAt",
+                "timezone",
+                "start",
+                "end"
+              ],
+              "properties": {
+                "cursor": {
+                  "$ref": "#/components/schemas/Uuid"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "preview",
+                    "granted",
+                    "withdrawn",
+                    "suppressed",
+                    "verify-source",
+                    "verify-recipient",
+                    "resolved"
+                  ]
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "actorId": {
+                  "$ref": "#/components/schemas/Uuid"
+                },
+                "channel": {
+                  "type": "string"
+                },
+                "purpose": {
+                  "type": "string"
+                },
+                "scope": {
+                  "type": "string"
+                },
+                "reasons": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "suppressed",
+                      "missing-recipient",
+                      "missing-evidence",
+                      "withdrawn",
+                      "expired",
+                      "evidence-mismatch",
+                      "manual-review",
+                      "outside-window",
+                      "delivery-disabled"
+                    ]
+                  }
+                },
+                "source": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "reference": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "grantedAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "expiresAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "timezone": {
+                  "type": "string"
+                },
+                "start": {
+                  "type": "string"
+                },
+                "end": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "hasMore": {
+            "type": "boolean"
           }
         }
       }

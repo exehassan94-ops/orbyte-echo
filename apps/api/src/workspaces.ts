@@ -186,7 +186,16 @@ async function execute(
   await context(c.id);
   const role = await membership();
   if (!role) return 403;
-  if (['eligibility', 'grantConsent', 'withdrawConsent', 'suppress'].includes(c.op))
+  if (
+    [
+      'policyHistory',
+      'reviewLead',
+      'eligibility',
+      'grantConsent',
+      'withdrawConsent',
+      'suppress',
+    ].includes(c.op)
+  )
     return actor.privileged && ['owner', 'administrator'].includes(role)
       ? permissions(db, c, actor.id)
       : 403;

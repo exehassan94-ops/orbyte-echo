@@ -14,6 +14,8 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
     if (m.type() === 'error') errors.push(m.text());
   });
   const token = 'q'.repeat(43);
+  let held = false;
+  let reviewVersion = '';
   let granted = false;
   let suppressed = false;
   let imported = false;
@@ -57,8 +59,46 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
       else expect(r.postDataJSON()).toEqual({ leadId: east.id, consentId: west.id });
       return send({ status: 'ok' });
     }
+
+    if (path.endsWith('/eligibility/reviews')) {
+      held = r.postDataJSON().review === 'verify-source';
+      reviewVersion = held ? west.id : east.id;
+      return send({ status: 'ok' });
+    }
+    if (path.endsWith('/policy-history'))
+      return send({
+        events: [
+          {
+            cursor: west.id,
+            kind: 'verify-source',
+            at: '2030-01-01T00:00:00.000Z',
+            actorId: west.id,
+            channel: '',
+            purpose: '',
+            scope: '',
+            reasons: [],
+            source: null,
+            reference: null,
+            grantedAt: null,
+            expiresAt: null,
+            timezone: 'Asia/Kolkata',
+            start: '10:00',
+            end: '18:00',
+          },
+        ],
+        hasMore: false,
+      });
     if (path.endsWith('/eligibility/preview'))
       return send({
+        start: '10:00',
+        end: '18:00',
+        review: held ? 'verify-source' : '',
+        reviewVersion,
+        reasons: [
+          ...(held ? ['manual-review'] : []),
+          ...(suppressed ? ['suppressed'] : granted ? [] : ['missing-evidence']),
+          'delivery-disabled',
+        ],
         permissionActive: granted,
         contactAllowed: false,
         suppressed,
@@ -291,6 +331,11 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
 
   await button('Check permission').click();
   await expect(page.getByText('No active permission on file.')).toBeVisible();
+
+  await button('Request manual review').click();
+  await button('View audit history').click();
+  await page.locator('.policy summary').press('Enter');
+  await expect(page.getByText(/Actor ·/)).toBeVisible();
   for (const width of [375, 1280]) {
     await page.setViewportSize({ width, height: 850 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -305,8 +350,12 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
     );
   }
 
+  await button('Resolve manual review').click();
+  await expect(button('Request manual review')).toBeVisible();
   await expect(page.getByLabel('Granted at')).toHaveCSS('color-scheme', 'dark');
-  await page.getByLabel('Evidence source').selectOption('signed-form');
+  await page
+    .getByRole('combobox', { name: 'Evidence source', exact: true })
+    .selectOption('signed-form');
   await page.getByLabel('Evidence reference').fill('bad reference');
   await expect(page.getByLabel('Evidence reference')).toHaveJSProperty('willValidate', true);
   await expect(page.locator('.permissions input[name="reference"]:invalid')).toHaveCount(1);

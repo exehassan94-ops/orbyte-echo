@@ -446,6 +446,11 @@ test('CRM contracts reject outreach flags and malformed records', async (t) => {
 
 test('permission preview rejects unsafe or contradictory responses', async (t) => {
   const active = {
+    start: '10:00',
+    end: '18:00',
+    review: '',
+    reviewVersion: '',
+    reasons: ['delivery-disabled'],
     permissionActive: true,
     contactAllowed: false,
     suppressed: false,
@@ -497,4 +502,53 @@ test('permission preview rejects unsafe or contradictory responses', async (t) =
     ok,
   );
   assert.deepEqual(await workspaces.suppress(bearer, id, { leadId: userId }, signal), ok);
+});
+
+test('scoped policy history and review contracts', async (t) => {
+  const at = '2030-01-01T00:00:00.000Z';
+  const event = {
+    cursor: id,
+    kind: 'preview',
+    at,
+    actorId: userId,
+    channel: 'voice',
+    purpose: 'sales',
+    scope: 'demo',
+    reasons: ['delivery-disabled'],
+    source: 'signed-form',
+    reference: 'form',
+    grantedAt: at,
+    expiresAt: at,
+    timezone: 'Asia/Kolkata',
+    start: '10:00',
+    end: '18:00',
+  };
+  const result = {
+    events: [
+      event,
+      {
+        ...event,
+        kind: 'resolved',
+        source: null,
+        reference: null,
+        grantedAt: null,
+        expiresAt: null,
+      },
+    ],
+    hasMore: false,
+  };
+  const data = [result, { events: [{ ...event, reasons: ['allow'] }], hasMore: false }, ok];
+  t.mock.method(globalThis, 'fetch', async () => Response.json(data.shift()));
+  const read = () => workspaces.policyHistory(bearer, id, userId, id, signal);
+  assert.deepEqual(await read(), result);
+  await assert.rejects(read());
+  assert.deepEqual(
+    await workspaces.reviewLead(
+      bearer,
+      id,
+      { leadId: userId, review: 'verify-source', version: '' },
+      signal,
+    ),
+    ok,
+  );
 });

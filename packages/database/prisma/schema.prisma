@@ -4,6 +4,8 @@ datasource db {
 }
 
 model Workspace {
+  callStart        DateTime          @default(dbgenerated("'10:00:00'::time without time zone")) @map("call_start") @db.Time(0)
+  callEnd          DateTime          @default(dbgenerated("'18:00:00'::time without time zone")) @map("call_end") @db.Time(0)
   companies        Company[]
   leads            Lead[]
   controls         WalletControl?
@@ -322,22 +324,23 @@ model Company {
 }
 
 model Lead {
+  decisions   PolicyDecision[]
   consents    Consent[]
   suppression Suppression?
-  workspaceId String       @map("workspace_id") @db.Uuid
-  id          String       @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId String           @map("workspace_id") @db.Uuid
+  id          String           @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name        String
   email       String?
   phone       String?
-  companyId   String?      @map("company_id") @db.Uuid
-  ownerId     String?      @map("owner_id") @db.Uuid
-  stage       String       @default("New")
-  version     String       @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  createdAt   DateTime     @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
-  workspace   Workspace    @relation(fields: [workspaceId], references: [id], onUpdate: NoAction, onDelete: NoAction)
-  company     Company?     @relation(fields: [workspaceId, companyId], references: [workspaceId, id], onUpdate: NoAction, onDelete: NoAction)
+  companyId   String?          @map("company_id") @db.Uuid
+  ownerId     String?          @map("owner_id") @db.Uuid
+  stage       String           @default("New")
+  version     String           @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt   DateTime         @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  workspace   Workspace        @relation(fields: [workspaceId], references: [id], onUpdate: NoAction, onDelete: NoAction)
+  company     Company?         @relation(fields: [workspaceId, companyId], references: [workspaceId, id], onUpdate: NoAction, onDelete: NoAction)
   /// SQL clears only owner_id on membership removal.
-  owner       Membership?  @relation(fields: [workspaceId, ownerId], references: [workspaceId, userId], onUpdate: NoAction, onDelete: NoAction)
+  owner       Membership?      @relation(fields: [workspaceId, ownerId], references: [workspaceId, userId], onUpdate: NoAction, onDelete: NoAction)
   events      LeadEvent[]
 
   @@id([workspaceId, id])
@@ -364,20 +367,21 @@ model LeadEvent {
 }
 
 model Consent {
-  workspaceId String      @map("workspace_id") @db.Uuid
-  leadId      String      @map("lead_id") @db.Uuid
-  id          String      @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  actorId     String      @map("actor_id") @db.Uuid
+  decisions   PolicyDecision[]
+  workspaceId String           @map("workspace_id") @db.Uuid
+  leadId      String           @map("lead_id") @db.Uuid
+  id          String           @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actorId     String           @map("actor_id") @db.Uuid
   recipient   String
   purpose     String
   scope       String
   channel     String
   source      String
   reference   String
-  grantedAt   DateTime    @map("granted_at") @db.Timestamptz(6)
-  expiresAt   DateTime    @map("expires_at") @db.Timestamptz(6)
-  recordedAt  DateTime    @default(dbgenerated("clock_timestamp()")) @map("recorded_at") @db.Timestamptz(6)
-  lead        Lead        @relation(fields: [workspaceId, leadId], references: [workspaceId, id], onDelete: NoAction, onUpdate: NoAction)
+  grantedAt   DateTime         @map("granted_at") @db.Timestamptz(6)
+  expiresAt   DateTime         @map("expires_at") @db.Timestamptz(6)
+  recordedAt  DateTime         @default(dbgenerated("clock_timestamp()")) @map("recorded_at") @db.Timestamptz(6)
+  lead        Lead             @relation(fields: [workspaceId, leadId], references: [workspaceId, id], onDelete: NoAction, onUpdate: NoAction)
   withdrawal  Withdrawal?
 
   @@id([workspaceId, leadId, id])
@@ -407,4 +411,28 @@ model Suppression {
 
   @@id([workspaceId, leadId])
   @@map("suppressions")
+}
+
+model PolicyDecision {
+  sequenceNo  BigInt   @default(autoincrement()) @map("sequence_no")
+  workspaceId String   @map("workspace_id") @db.Uuid
+  leadId      String   @map("lead_id") @db.Uuid
+  id          String   @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actorId     String   @map("actor_id") @db.Uuid
+  kind        String
+  channel     String
+  purpose     String
+  scope       String
+  reasons     String[]
+  consentId   String?  @map("consent_id") @db.Uuid
+  timezone    String
+  windowStart String   @map("window_start")
+  windowEnd   String   @map("window_end")
+  createdAt   DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  lead        Lead     @relation(fields: [workspaceId, leadId], references: [workspaceId, id], onDelete: NoAction, onUpdate: NoAction)
+  consent     Consent? @relation(fields: [workspaceId, leadId, consentId], references: [workspaceId, leadId, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([workspaceId, leadId, id])
+  @@index([workspaceId, leadId, createdAt, id], map: "decision_order")
+  @@map("policy_decisions")
 }

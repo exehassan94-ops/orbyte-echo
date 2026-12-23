@@ -210,6 +210,7 @@ test('isolated migration, recovery, private storage, Redis fault and replay', as
     upgrade(migration('202612220006_controls'));
     upgrade(migration('202612220007_crm'));
     upgrade(migration('202612220008_permissions'));
+    upgrade(migration('202612220009_policy'));
     assert.equal(upgrade('SELECT count(*) FROM leads'), '0');
     assert.equal(upgrade('SELECT units FROM credit_buckets'), '10');
     assert.equal(upgrade('SELECT count(*) FROM invoices'), '1');
@@ -232,6 +233,18 @@ test('isolated migration, recovery, private storage, Redis fault and replay', as
     assert.equal(
       pg('psql', '-U', 'echo_admin', '-d', 'echo_restore', '-Atc', 'SELECT count(*) FROM leads'),
       '1004',
+    );
+    assert.equal(
+      pg(
+        'psql',
+        '-U',
+        'echo_admin',
+        '-d',
+        'echo_restore',
+        '-Atc',
+        "SELECT count(*) FROM policy_decisions WHERE kind='resolved'",
+      ),
+      '1',
     );
     for (const [table, total] of [
       ['consents', '4'],

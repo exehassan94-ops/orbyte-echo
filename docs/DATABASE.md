@@ -97,3 +97,7 @@ Migration 202612220007_crm adds companies, leads (contact and current deal) and 
 ## M05.2 · Contact permissions
 
 Migration 202612220008_permissions adds consents, withdrawals and suppressions. Workspace composite keys prevent foreign lead or consent references. The restricted role may insert and read scoped rows only. Row policies require an authorized actor and bind new evidence to active CRM recipients. Lead identifiers persist across duplicate imports. Restore all three tables with leads. Preserve stop records and keep delivery disabled on rollback.
+
+## M05.3 · Contact policy
+
+Migration 202612220009_policy adds workspace call_start and call_end plus append-only policy_decisions with scoped foreign keys and row policies. The API serializes review changes under the workspace lock. Sequence numbers determine the latest review. Audit pages combine original grants, withdrawals and suppressions with logged previews and review transitions. Roll back the application first, retaining decisions and keeping outreach disabled.
