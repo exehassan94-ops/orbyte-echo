@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-M00 approved including the M00.2 shell. M00.1–M00.3 passed locally. M00.4 passed hosted verification. M01 approved. M01.1 verified on draft PR #2. M01.2 is next. See the verification record below. [Specification](../README.md) · [Instructions](../AGENTS.md) · [Architecture](ARCHITECTURE.md) · [Testing](TESTING.md) · [Decisions](DECISIONS.md)
+M00 approved including the M00.2 shell. M00.1–M00.3 passed locally. M00.4 passed hosted verification. M01 approved. M01.1 verified on draft PR #2. M01.2 verified on [draft PR #3](https://github.com/exehassan94-ops/orbyte-echo/pull/3). M01.3 next. See the verification record below. [Specification](../README.md) · [Instructions](../AGENTS.md) · [Architecture](ARCHITECTURE.md) · [Testing](TESTING.md) · [Decisions](DECISIONS.md)
 
 Status key — [ ] Pending, [~] In progress, [x] Completed and verified, [!] Blocked, [F] Failed testing.
 
@@ -58,7 +58,12 @@ M00 verified through M00.4 on the review branch. Each milestone needs separate a
 
 - [x] Registration, password-bound verification, sign-in, privileged TOTP, session replacement, rotation, logout and password recovery. Initial HTTP test failed with 404, missing identity module confirmed. Token-only verification regression failed before password binding.
 - [x] [Hosted verification](https://github.com/exehassan94-ops/orbyte-echo/actions/runs/50790905640) passed all ten gates. 50 unit, 3 integration, 17 contract, 9 browser and 8 critical tests passed. Identity service coverage 100% lines and 96.23% branches. API contract suite coverage 97.67% lines and 92.52% branches. Local migrations and restricted-login denial verified. [Draft PR #2](https://github.com/exehassan94-ops/orbyte-echo/pull/2) stacks on the unmerged foundation. Simulated delivery and operator-provisioned MFA only.
-- [ ] M01.2 memberships and workspace roles, then M01.3 enforcement. No customer login UI in this API increment.
+
+### M01.2 — Workspaces and roles
+
+- [x] M01.2 workspaces, memberships, roles and invitations. Initial HTTP check returned 404 instead of 401. Independent review identified administrator invitation revocation that could report success without deleting the invite. Regression included. M01.3 enforcement remains pending.
+- [x] Initial CI caught OpenAPI name-schema drift. [Corrected run](https://github.com/exehassan94-ops/orbyte-echo/actions/runs/50793466131) passed all gates at 953a36e with 50 unit, 4 integration, 20 contract, 9 browser and 8 critical tests. Service integration coverage 100% lines and 97.48% branches. Applied additive local migrations and confirmed the restricted login reads no unscoped tenant rows in either target.
+- [ ] M01.3 covers wider authorization, storage and socket boundaries. Team UI and subscription integration remain future work. No customer login UI in this API increment.
 
 
 ### M00.4 — PASS on GitHub Actions

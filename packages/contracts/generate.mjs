@@ -4,7 +4,7 @@ import { argv } from 'node:process';
 
 const spec = JSON.parse(readFileSync('openapi.json', 'utf8'));
 const calls = Object.entries(spec.paths)
-  .filter(([, op]) => op.get)
+  .filter(([path]) => path.startsWith('/health/'))
   .map(([path, { get }]) => {
     const id = get.operationId;
     const responses = get.responses;
@@ -29,7 +29,7 @@ deepStrictEqual(
 const names = calls.map((call) => call.id).join(', ');
 const requests = calls.map(({ id, path }) => `    probe(signal, '${path}', '${id}'),`).join('\n');
 const methods = Object.entries(spec.paths)
-  .filter(([, op]) => op.post)
+  .filter(([path]) => path.startsWith('/api/v1/auth/'))
   .map(([path, { post }]) => {
     const id = post.operationId;
     deepStrictEqual(path, '/api/v1/auth/' + id);
@@ -63,8 +63,61 @@ const methods = Object.entries(spec.paths)
   });
 deepStrictEqual(methods.length, 7);
 
+const roles = spec.components.schemas.Role.enum;
+deepStrictEqual(roles, ['owner', 'administrator', 'manager', 'sales', 'analyst', 'billing']);
+deepStrictEqual(spec.components.schemas.AssignedRole.enum, roles.slice(1));
+const workspaceMethods = [];
+for (const [path, operations] of Object.entries(spec.paths)) {
+  if (!path.startsWith('/api/v1/workspaces')) continue;
+  for (const [method, op] of Object.entries(operations)) {
+    deepStrictEqual(op.security, [{ bearer: [] }]);
+    deepStrictEqual(Object.keys(op.responses), ['200', '400', '401', '403', '409', '429', '503']);
+    const params = ['bearer: string'];
+    let route = JSON.stringify(path);
+    for (const { name } of op.parameters) {
+      deepStrictEqual(route.includes('{' + name + '}'), true);
+      route = route.replace('{' + name + '}', '" + uuid(' + name + ') + "');
+      params.push(name + ': string');
+    }
+    if (op.requestBody) {
+      const input = op.requestBody.content['application/json'].schema;
+      deepStrictEqual(input.additionalProperties, false);
+      deepStrictEqual(input.required, Object.keys(input.properties));
+      params.push(
+        'body: { ' +
+          Object.entries(input.properties)
+            .map(
+              ([name, value]) =>
+                name + ': ' + (value.$ref.endsWith('/AssignedRole') ? 'AssignedRole' : 'string'),
+            )
+            .join('; ') +
+          ' }',
+      );
+    }
+    params.push('signal: AbortSignal');
+    const result = op.responses[200].content['application/json'].schema.$ref.split('/').at(-1);
+    workspaceMethods.push(
+      '  ' +
+        op.operationId +
+        '(' +
+        params.join(', ') +
+        ') {\n    return requestWorkspace("' +
+        method.toUpperCase() +
+        '", ' +
+        route.replace(/ \+ ""$/, '') +
+        ', bearer, signal, "' +
+        result +
+        '"' +
+        (op.requestBody ? ', body' : '') +
+        ');\n  },',
+    );
+  }
+}
+deepStrictEqual(workspaceMethods.length, 8);
+
 const client = `// Generated from openapi.json by pnpm generate.
 import { requestIdentity } from './identity.ts';
+import { requestWorkspace, uuid, type AssignedRole } from './workspaces.ts';
 import { probe } from './probe.ts';
 
 export async function checkHealth(signal: AbortSignal) {
@@ -76,6 +129,11 @@ ${requests}
 
 export const auth = {
 ${methods.join('\n')}
+};
+
+export const roles = ${JSON.stringify(roles)} as const;
+export const workspaces = {
+${workspaceMethods.join('\n')}
 };
 `;
 if (argv.includes('--write')) writeFileSync('src/index.ts', client);

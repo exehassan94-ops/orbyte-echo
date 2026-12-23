@@ -4,9 +4,12 @@ datasource db {
 }
 
 model Workspace {
-  id      String      @id @db.Uuid
-  name    String
-  effects JobEffect[]
+  id          String       @id @db.Uuid
+  name        String
+  effects     JobEffect[]
+  memberLimit Int          @default(1) @map("member_limit")
+  timezone    String       @default("Asia/Kolkata")
+  memberships Membership[]
 
   @@map("workspaces")
 }
@@ -22,14 +25,15 @@ model JobEffect {
 }
 
 model AuthUser {
-  id           String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  email        String      @unique
-  passwordHash String      @map("password_hash")
-  verified     Boolean     @default(false)
-  privileged   Boolean     @default(false)
-  mfaSecret    Bytes?      @map("mfa_secret")
-  lastStep     BigInt?     @map("last_step")
+  id           String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email        String       @unique
+  passwordHash String       @map("password_hash")
+  verified     Boolean      @default(false)
+  privileged   Boolean      @default(false)
+  mfaSecret    Bytes?       @map("mfa_secret")
+  lastStep     BigInt?      @map("last_step")
   tokens       AuthToken[]
+  memberships  Membership[]
 
   @@map("auth_users")
 }
@@ -44,4 +48,32 @@ model AuthToken {
   @@index([userId, kind])
   @@index([expiresAt])
   @@map("auth_tokens")
+}
+
+model Membership {
+  workspaceId String       @map("workspace_id") @db.Uuid
+  userId      String       @map("user_id") @db.Uuid
+  role        String
+  workspace   Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  user        AuthUser     @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  invitations Invitation[]
+
+  @@id([workspaceId, userId])
+  @@index([userId])
+  @@map("memberships")
+}
+
+model Invitation {
+  workspaceId String     @map("workspace_id") @db.Uuid
+  email       String
+  role        String
+  digest      String     @unique
+  expiresAt   DateTime   @map("expires_at") @db.Timestamptz(6)
+  invitedBy   String     @map("invited_by") @db.Uuid
+  inviter     Membership @relation(fields: [workspaceId, invitedBy], references: [workspaceId, userId], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([workspaceId, email])
+  @@index([workspaceId, invitedBy])
+  @@index([expiresAt])
+  @@map("invitations")
 }

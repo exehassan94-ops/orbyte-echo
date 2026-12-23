@@ -7,7 +7,7 @@ import { validateLocal } from '@orbyte-echo/config';
 import { hashPassword, matchesPassword, totpStep } from './credentials.js';
 import type { Handler, Input, Operation } from './auth.js';
 
-type Message = { email: string; kind: 'verify' | 'reset'; token: string };
+type Message = { email: string; kind: 'verify' | 'reset' | 'invite'; token: string };
 type Deliver = (message: Message) => Promise<void>;
 type Account = {
   id: string;
@@ -31,7 +31,7 @@ export function localMailbox(directory = join(homedir(), '.orbyte-echo', 'mail')
   };
 }
 
-export function identity(env: NodeJS.ProcessEnv, deliver: Deliver = localMailbox()): Handler {
+export function identityOptions(env: NodeJS.ProcessEnv) {
   const config = validateLocal(env);
   const key = env.ORBYTE_ECHO_SESSION_SECRET;
   if (
@@ -41,8 +41,9 @@ export function identity(env: NodeJS.ProcessEnv, deliver: Deliver = localMailbox
   )
     throw Error('Run pnpm env:init for local identity');
   const digest = (value: string) => createHmac('sha256', key).update(value).digest('hex');
-  return async (op, input) => {
-    const db = new Client({
+  return {
+    digest,
+    options: {
       host: '127.0.0.1',
       port: 5432,
       user: 'echo_identity_login',
@@ -51,7 +52,13 @@ export function identity(env: NodeJS.ProcessEnv, deliver: Deliver = localMailbox
       ssl: false,
       connectionTimeoutMillis: 3000,
       statement_timeout: 10000,
-    });
+    },
+  };
+}
+export function identity(env: NodeJS.ProcessEnv, deliver: Deliver = localMailbox()): Handler {
+  const { options, digest } = identityOptions(env);
+  return async (op, input) => {
+    const db = new Client(options);
     try {
       await db.connect();
       await db.query('BEGIN; SET LOCAL ROLE echo_identity');

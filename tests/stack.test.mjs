@@ -1,3 +1,4 @@
+import { exerciseWorkspaces } from './workspaces.mjs';
 import { exerciseAuth } from './identity.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -74,6 +75,9 @@ test('isolated migration, recovery, private storage, Redis fault and replay', as
       assert.deepEqual(
         tenants.rows.map((r) => r.id),
         workspaceIds,
+      );
+      await t.test('workspace membership and invitation isolation', () =>
+        exerciseWorkspaces(db, env),
       );
       await db.query("SELECT '[1,2]'::vector");
       await assert.rejects(
@@ -157,6 +161,7 @@ test('isolated migration, recovery, private storage, Redis fault and replay', as
     upgrade("INSERT INTO workspaces VALUES(gen_random_uuid(),'Synthetic upgrade')");
     upgrade(migration('202612210001_identity'));
     upgrade(migration('202612210002_identity_login'));
+    upgrade(migration('202612210003_workspaces'));
     assert.equal(upgrade('SELECT count(*) FROM workspaces'), '1');
     assert.equal(upgrade('SELECT count(*) FROM auth_users'), '0');
     pg('pg_dump', '-U', 'echo_admin', '-Fc', '-f', '/tmp/fixture.dump', 'orbyte_echo_test');

@@ -1,3 +1,4 @@
+import { WorkspaceController, workspaceService, type WorkspaceHandler } from './workspace-http.js';
 import { AuthController, identityService, type Handler } from './auth.js';
 import 'reflect-metadata';
 import { dependencyProbe } from './dependencies.js';
@@ -42,7 +43,7 @@ class HealthController {
   }
 }
 
-@Module({ controllers: [HealthController, AuthController] })
+@Module({ controllers: [HealthController, AuthController, WorkspaceController] })
 class ApiModule {}
 
 export function apiPort(origin = 'http://127.0.0.1:4000') {
@@ -56,11 +57,13 @@ export async function listen(
   port: number,
   check: Readiness = async () => true,
   auth: Handler = async () => null,
+  workspace: WorkspaceHandler = async () => 401,
 ) {
   const app = await NestFactory.create<NestFastifyApplication>(
     {
       module: ApiModule,
       providers: [
+        { provide: workspaceService, useValue: workspace },
         { provide: identityService, useValue: auth },
         { provide: readiness, useValue: check },
       ],
@@ -68,6 +71,11 @@ export async function listen(
     new FastifyAdapter(),
     { logger: ['error', 'warn'], abortOnError: false },
   );
+  if (workspace.close)
+    app
+      .getHttpAdapter()
+      .getInstance()
+      .addHook('onClose', async () => workspace.close!());
   app.enableShutdownHooks();
   await app.listen(port, '127.0.0.1');
   return app;
@@ -78,4 +86,5 @@ if (import.meta.main)
     apiPort(process.env.ORBYTE_ECHO_API_ORIGIN),
     dependencyProbe(process.env),
     (await import('./identity.js')).identity(process.env),
+    (await import('./workspaces.js')).workspaces(process.env),
   );

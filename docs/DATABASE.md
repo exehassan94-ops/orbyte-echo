@@ -6,7 +6,7 @@ The PostgreSQL initialization script creates orbyte_echo and orbyte_echo_test wi
 
 The initial migration installs vector and creates workspaces and job_effects. The seed command creates two synthetic workspaces only in orbyte_echo_test. A foreign key binds each sample result to its workspace. The composite workspace and job key prevents replayed deliveries from producing duplicate results. Only the fake provider drafts a response. No messages are sent.
 
-The local owner role is limited to this disposable stack. Membership, row policies and restricted customer runtime roles remain M01 work. Do not connect customer data.
+The local owner role is limited to this disposable stack. Use the restricted identity login for account and membership traffic. Broader resource isolation remains M01.3 work. Do not connect customer data.
 
 Stop local containers with docker compose down. Leave volumes intact. After a migration fault preserve the data, inspect Prisma migration history and use a reviewed forward repair. The integration suite rehearses pg_dump and pg_restore into a separate disposable database and checks restored row counts.
 
@@ -23,3 +23,17 @@ Use synthetic users only. A trusted operator must verify the account owner separ
 ### Recovery
 
 Roll the API back first, disable identity traffic and retain the additive tables and cluster role. For failed upgrades inspect Prisma history and apply a reviewed forward repair. Restore backups into a separate isolated database and validate row counts and privileges before switching. Provision the restricted role before restoring grants on a separate cluster. Revoke recovered sessions and recovery tokens before reopening access.
+
+## Workspaces and membership (M01.2)
+
+Migration `202612210003_workspaces` preserves existing workspace IDs and job effects. Existing workspaces initially have a one-member limit and Asia/Kolkata timezone. The migration grants no memberships to the synthetic workspaces. New workspaces require an owner membership in the same transaction as creation. The positive limit counts the owner. Serialize capacity decisions with a transaction advisory lock and recheck membership and limits after acquiring it.
+
+One membership per user and workspace carries one of owner, administrator, manager, sales, analyst or billing. A partial unique index permits at most one owner. The API must prevent removing the last owner. Invitations exclude owner and store only a token digest, expiry instant, target role, normalized recipient address and inviter membership reference. Replacing an invitation invalidates its earlier digest. Removing an inviter cascades to their invitations in that workspace. Recheck expiry and recipient while consuming an invitation in the membership transaction.
+
+### Row policies
+
+After authenticating, select `echo_identity` transaction-locally. Use parameterized `set_config` calls with the local flag true. Supply canonical `echo.user_id` and `echo.email` from the verified session. With no selected workspace, reads can discover only that user's memberships, their joined workspaces and invitations matching their address. Discovery grants no writes. Set `echo.workspace_id` only from verified membership, a newly generated workspace ID or a validated invitation. With an active scope, only that workspace's rows are visible and writable subject to table grants. The server remains responsible for role checks. Never accept arbitrary context values from requests. A missing or cleared context confers no access.
+
+### Upgrade and recovery
+
+Run `pnpm db:migrate` on marked targets. Verify workspace counts, defaults, owner uniqueness, invitation foreign keys and scope reset on a reused connection. The SQL migration owns check constraints, the partial owner index and policies beyond the Prisma models. Preserve these in future migrations. On rollback stop workspace writes and roll back the API. Retain existing rows and policies for a reviewed forward repair. Restore backups into an isolated cluster with the identity roles present and invalidate restored invitations before use.

@@ -57,3 +57,7 @@ Run `pnpm verify` with free local ports 3000, 4000, 5432, 6379 and 9000. Registe
 ## M01.1 identity checks
 
 API contracts exercise HTTP rejection, request limits, cache headers and sanitized failures. The disposable PostgreSQL suite executes the compiled identity service with independent coverage thresholds, simulated mail, competing rotations, reset replay, expiry, TOTP replay and database grant checks. Test the previous foundation migration with an existing workspace in an isolated upgrade database. Never use real credentials.
+
+## M01.2 workspace checks
+
+Run pnpm verify. The disposable suite uses synthetic sessions and the actual restricted login to check member visibility, conflicting last-seat claims, invitation replacement and expiration, role changes, revocation and owner protection. Reuse the same connection across transaction-local scopes and verify no rows leak after commit. Upgrade the earlier schema with existing data. The broader storage, socket and authorization matrix is M01.3.

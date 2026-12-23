@@ -1,5 +1,6 @@
 // Generated from openapi.json by pnpm generate.
 import { requestIdentity } from './identity.ts';
+import { requestWorkspace, uuid, type AssignedRole } from './workspaces.ts';
 import { probe } from './probe.ts';
 
 export async function checkHealth(signal: AbortSignal) {
@@ -31,5 +32,33 @@ export const auth = {
   },
   reset(body: { token: string; password: string }, signal: AbortSignal) {
     return requestIdentity('/api/v1/auth/reset', body, 'Accepted', signal);
+  },
+};
+
+export const roles = ["owner","administrator","manager","sales","analyst","billing"] as const;
+export const workspaces = {
+  list(bearer: string, signal: AbortSignal) {
+    return requestWorkspace("GET", "/api/v1/workspaces", bearer, signal, "WorkspaceList");
+  },
+  create(bearer: string, body: { name: string }, signal: AbortSignal) {
+    return requestWorkspace("POST", "/api/v1/workspaces", bearer, signal, "Workspace", body);
+  },
+  members(bearer: string, id: string, signal: AbortSignal) {
+    return requestWorkspace("GET", "/api/v1/workspaces/" + uuid(id) + "/members", bearer, signal, "MemberList");
+  },
+  invite(bearer: string, id: string, body: { email: string; role: AssignedRole }, signal: AbortSignal) {
+    return requestWorkspace("POST", "/api/v1/workspaces/" + uuid(id) + "/invitations", bearer, signal, "Accepted", body);
+  },
+  revoke(bearer: string, id: string, body: { email: string }, signal: AbortSignal) {
+    return requestWorkspace("DELETE", "/api/v1/workspaces/" + uuid(id) + "/invitations", bearer, signal, "Accepted", body);
+  },
+  accept(bearer: string, body: { token: string }, signal: AbortSignal) {
+    return requestWorkspace("POST", "/api/v1/workspaces/accept", bearer, signal, "Accepted", body);
+  },
+  remove(bearer: string, id: string, userId: string, signal: AbortSignal) {
+    return requestWorkspace("DELETE", "/api/v1/workspaces/" + uuid(id) + "/members/" + uuid(userId), bearer, signal, "Accepted");
+  },
+  changeRole(bearer: string, id: string, userId: string, body: { role: AssignedRole }, signal: AbortSignal) {
+    return requestWorkspace("PATCH", "/api/v1/workspaces/" + uuid(id) + "/members/" + uuid(userId), bearer, signal, "Accepted", body);
   },
 };
