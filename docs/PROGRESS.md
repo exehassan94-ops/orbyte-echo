@@ -187,3 +187,7 @@ The first hosted verification passed after the Redis change. GitGuardian continu
 - [x] Reproduced missing routes, policy module and review UI. Added exclusion reasons, simulated calling window, review holds and audit history. Focused API, critical, contract and UI suites passed. No delivery enabled.
 - [x] [Hosted verification](https://github.com/exehassan94-ops/orbyte-echo/actions/runs/51135532240) passed 122 unit, 4 integration, 34 contract, 22 browser and 15 critical tests. Integration coverage reached 99.67% lines and 95.13% branches. Review panel coverage reached 100% lines and 96.87% branches locally. Lint, types, builds, migration, restore and GitGuardian passed. Independent review prompted deterministic review ordering and rejection of 24:00. Fixed an ambiguous browser selector and inspected desktop and mobile screenshots. Verified the local preview, denial of unauthorized history requests and a rolled-back policy lifecycle.
 - [ ] M06.1 licensed discovery adapters, filters, saved searches, timestamps and budgets await explicit approval.
+
+### Pre-M06 stack synchronization
+
+[~] PRs #2–16 inherit the main Redis correction. Billing dates use the workspace timezone while stored instants remain UTC. Check the latest verification run on each PR before merging in ascending order. M06 remains pending.
