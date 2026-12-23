@@ -315,6 +315,72 @@ export async function exerciseWorkspaces(db, env) {
       assert.equal(crmLead.ownerId, owner.id);
       assert.equal(crmLead.stage, 'New');
       assert.equal(crmLead.contactAllowed, false);
+      const policy = (route, body, status = 200, user = owner, space = a) =>
+        send(user, 'POST', '/' + space.id + '/' + route, body, status);
+      const match = { leadId: crmLead.id, channel: 'voice', purpose: 'sales', scope: 'demo' };
+      const previewPolicy = (patch = {}, status = 200) =>
+        policy('eligibility/preview', { ...match, ...patch }, status);
+      const evidence = {
+        ...match,
+        source: 'signed-form',
+        reference: 'example-001',
+        grantedAt: new Date(Date.now() - 60000).toISOString(),
+        expiresAt: new Date(Date.now() + 3600000).toISOString(),
+      };
+      const grant = (patch = {}, status = 200) =>
+        policy('consents', { ...evidence, ...patch }, status);
+      const target = { leadId: crmLead.id };
+      assert.equal((await previewPolicy()).permissionActive, false);
+      await policy('consents', evidence, 403, active);
+      await policy('eligibility/preview', match, 409, admin, b);
+      await policy('suppressions', target, 409, admin, b);
+      await grant({ grantedAt: evidence.expiresAt }, 409);
+      await grant({ expiresAt: evidence.grantedAt }, 409);
+      await grant({ leadId: crmPage.leads.find((l) => !l.phone).id }, 409);
+      await Promise.all([grant(), grant()]);
+      const allowed = await previewPolicy();
+      assert.equal(allowed.contactAllowed, false);
+      assert.equal(allowed.permissionActive, true);
+      assert.equal(allowed.expiresAt, evidence.expiresAt);
+      assert.equal(allowed.suppressed, false);
+      assert.ok(allowed.consentId);
+      for (const patch of [{ channel: 'email' }, { scope: 'quote' }, { purpose: 'follow-up' }])
+        assert.equal((await previewPolicy(patch)).permissionActive, false);
+      await grant({ reference: 'conflicting-ref' }, 409);
+      await grant({ scope: 'quote' }, 409);
+      const retract = { ...target, consentId: allowed.consentId };
+      await policy('consents/withdrawals', retract, 409, admin, b);
+      await db.query(
+        "CREATE FUNCTION public.reject_withdrawal() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'synthetic failure'; END $$; CREATE TRIGGER reject_withdrawal BEFORE INSERT ON withdrawals FOR EACH ROW EXECUTE FUNCTION public.reject_withdrawal()",
+      );
+      try {
+        await policy('consents/withdrawals', retract, 503);
+      } finally {
+        await db.query(
+          'DROP TRIGGER reject_withdrawal ON withdrawals; DROP FUNCTION public.reject_withdrawal()',
+        );
+      }
+
+      await policy('consents/withdrawals', retract);
+      await policy('consents/withdrawals', retract);
+      assert.equal((await previewPolicy()).permissionActive, false);
+      await grant({ reference: 'stale-replay' }, 409);
+      await grant({ reference: 'example-002', channel: 'email' });
+      assert.equal((await previewPolicy({ channel: 'email' })).permissionActive, true);
+      await Promise.all([policy('suppressions', target), policy('suppressions', target)]);
+      assert.equal((await upload('commit')).imported, 0);
+      const blocked = await previewPolicy({ channel: 'email' });
+      assert.equal(blocked.suppressed, true);
+      assert.equal(blocked.permissionActive, false);
+      await grant({ scope: 'quote', reference: 'example-003' }, 409);
+      const stored = (
+        await db.query('SELECT recipient,source FROM consents WHERE workspace_id=$1 AND id=$2', [
+          a.id,
+          allowed.consentId,
+        ])
+      ).rows[0];
+      assert.deepEqual(stored, { recipient: '+919876543210', source: 'signed-form' });
+
       const update = { ownerId: admin.id, stage: 'Qualified', version: crmLead.version };
       await send(
         owner,
@@ -361,7 +427,14 @@ export async function exerciseWorkspaces(db, env) {
           "SELECT set_config('echo.workspace_id',$1,true),set_config('echo.user_id',$2,true)",
           [b.id, admin.id],
         );
-        for (const table of ['companies', 'leads', 'lead_events'])
+        for (const table of [
+          'companies',
+          'leads',
+          'lead_events',
+          'consents',
+          'withdrawals',
+          'suppressions',
+        ])
           assert.equal(
             (await db.query('SELECT FROM ' + table + ' WHERE workspace_id=$1', [a.id])).rowCount,
             0,
@@ -689,12 +762,36 @@ export async function exerciseWorkspaces(db, env) {
       assert.equal(list[0].startsAt, prior.endsAt);
       assert.equal(list[0].minutes, minutes);
       assert.equal(list[0].state, 'paid');
+      const policyPath = '/' + w.id + '/';
+      await send(owner, 'POST', policyPath + 'leads/imports', {
+        csv: 'name,email,phone,company\nRenew,renew@example.test,,Test',
+        mode: 'commit',
+      });
+      const leadId = (await send(owner, 'GET', policyPath + 'leads')).leads[0].id;
+      const policyMatch = { leadId, channel: 'email', purpose: 'sales', scope: 'demo' };
+      const permission = {
+        ...policyMatch,
+        reference: 'signed-1',
+        source: 'signed-form',
+        grantedAt: new Date(Date.now() - 60000).toISOString(),
+        expiresAt: new Date(Date.now() + 3600000).toISOString(),
+      };
+      await send(owner, 'POST', policyPath + 'consents', permission);
+      const { consentId } = await send(
+        owner,
+        'POST',
+        policyPath + 'eligibility/preview',
+        policyMatch,
+      );
       const refund = paymentEvent(w, list[0].invoiceId, 'refunded', price);
       await hook(refund);
       await hook(refund);
       await hook({ ...refund, eventId: randomUUID() });
       await gate(owner, w, 'crm', 403);
       assert.equal((await subscription(owner, w)).subscription, null);
+      await send(owner, 'POST', policyPath + 'consents', permission, 409);
+      await send(owner, 'POST', policyPath + 'consents/withdrawals', { leadId, consentId });
+      await send(owner, 'POST', policyPath + 'suppressions', { leadId });
 
       assert.equal((await history(owner, w))[0].state, 'refunded');
       await hook(paymentEvent(w, list[0].invoiceId, 'renewed', price), 409);

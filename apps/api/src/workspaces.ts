@@ -1,3 +1,4 @@
+import { permissions } from './consent.js';
 import { crm } from './crm.js';
 import { statement } from './statement.js';
 import { costs } from './costs.js';
@@ -185,6 +186,10 @@ async function execute(
   await context(c.id);
   const role = await membership();
   if (!role) return 403;
+  if (['eligibility', 'grantConsent', 'withdrawConsent', 'suppress'].includes(c.op))
+    return actor.privileged && ['owner', 'administrator'].includes(role)
+      ? permissions(db, c, actor.id)
+      : 403;
   if (['leads', 'importLeads', 'timeline', 'updateLead'].includes(c.op))
     return actor.privileged && ['owner', 'administrator'].includes(role)
       ? crm(db, c, actor.id)

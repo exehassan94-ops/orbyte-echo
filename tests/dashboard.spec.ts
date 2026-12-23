@@ -14,6 +14,8 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
     if (m.type() === 'error') errors.push(m.text());
   });
   const token = 'q'.repeat(43);
+  let granted = false;
+  let suppressed = false;
   let imported = false;
   let stage = 'New';
   let onboarded = false;
@@ -40,6 +42,34 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
     }
 
     const contact = { name: 'Sam', email: 'sam@example.test', company: 'Cedar', phone: '' };
+
+    if (path.endsWith('/consents') || path.endsWith('/consents/withdrawals')) {
+      granted = path.endsWith('/consents');
+      if (granted)
+        expect(r.postDataJSON()).toMatchObject({
+          source: 'signed-form',
+          channel: 'email',
+          scope: 'demo',
+          purpose: 'sales',
+          reference: 'receipt-1',
+          leadId: east.id,
+        });
+      else expect(r.postDataJSON()).toEqual({ leadId: east.id, consentId: west.id });
+      return send({ status: 'ok' });
+    }
+    if (path.endsWith('/eligibility/preview'))
+      return send({
+        permissionActive: granted,
+        contactAllowed: false,
+        suppressed,
+        consentId: granted ? west.id : null,
+        expiresAt: granted ? '2031-01-01T00:00:00.000Z' : null,
+        timezone: 'Asia/Kolkata',
+      });
+    if (path.endsWith('/suppressions')) {
+      suppressed = true;
+      return send({ status: 'ok' });
+    }
     if (path.endsWith('/leads'))
       return send({
         leads: imported
@@ -258,6 +288,38 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
   await button('Import ready rows').click();
   await button('Sam').press('Enter');
   await expect(page.getByLabel('Lead owner')).toBeFocused();
+
+  await button('Check permission').click();
+  await expect(page.getByText('No active permission on file.')).toBeVisible();
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: 850 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await page
+      .locator('.permissions')
+      .screenshot({ path: info.outputPath('public-permissions-' + width + '.png') });
+    const scan = await new AxeBuilder({ page }).include('.permissions').analyze();
+    expect(scan.violations.filter((v) => ['serious', 'critical'].includes(v.impact ?? ''))).toEqual(
+      [],
+    );
+  }
+
+  await expect(page.getByLabel('Granted at')).toHaveCSS('color-scheme', 'dark');
+  await page.getByLabel('Evidence source').selectOption('signed-form');
+  await page.getByLabel('Evidence reference').fill('bad reference');
+  await expect(page.getByLabel('Evidence reference')).toHaveJSProperty('willValidate', true);
+  await expect(page.locator('.permissions input[name="reference"]:invalid')).toHaveCount(1);
+  await page.getByLabel('Evidence reference').fill('receipt-1');
+  await page.getByLabel('Granted at').fill('2025-01-01T10:00');
+  await page.getByLabel('Expires at').fill('2031-01-01T10:00');
+  await button('Record permission').click();
+  await expect(page.getByText(/Permission on file until/)).toBeVisible();
+  await button('Withdraw this permission').click();
+  await expect(page.getByText('No active permission on file.')).toBeVisible();
+  await button('Opt out all channels').click();
+  await button('Confirm opt-out').press('Enter');
+  await expect(page.getByText('All channels suppressed.')).toBeVisible();
   await page.getByLabel('Deal stage').selectOption('Qualified');
   await button('Save lead').click();
   await expect(page.getByText('Qualified', { exact: true })).toBeVisible();

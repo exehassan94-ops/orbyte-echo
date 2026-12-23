@@ -146,3 +146,7 @@ Privileged owners can GET `/api/v1/workspaces/{id}/wallet/entries`. Use the last
 ## M05.1 · CRM
 
 Under `/api/v1/workspaces/{id}/leads`, GET lists 25 newest contacts with eligible owners, plan limit and usage. Pass the final ID as `?before=` for older records. POST `imports` accepts csv and mode (preview or commit). Preview writes nothing. Commit revalidates and stores only ready rows atomically. PATCH `{leadId}` requires stage, ownerId and version. GET `{leadId}/timeline` returns the latest 100 changes. Stale versions, invalid batches, unchanged updates and quota conflicts return 409. No import grants permission.
+
+## M05.2 · Contact permissions
+
+Privileged owners and administrators POST under `/api/v1/workspaces/{id}`. Use `/eligibility/preview` with leadId, channel, purpose and scope. The permissionActive field only describes matching evidence. contactAllowed is always false. POST `/consents` adds source, reference, grantedAt and expiresAt to that request. Use UTC ISO timestamps including milliseconds. The server derives the actual recipient. POST `/consents/withdrawals` with leadId and consentId, or `/suppressions` with leadId for all channels. These writes are idempotent and available even if CRM access expires. Unknown targets and conflicts return 409.

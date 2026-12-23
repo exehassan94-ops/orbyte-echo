@@ -3,6 +3,10 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { workspaces } from '@orbyte-echo/contracts';
 vi.mock('@orbyte-echo/contracts', () => ({
   workspaces: {
+    eligibility: vi.fn(),
+    grantConsent: vi.fn(),
+    withdrawConsent: vi.fn(),
+    suppress: vi.fn(),
     leads: vi.fn(),
     importLeads: vi.fn(),
     updateLead: vi.fn(),
@@ -313,6 +317,7 @@ it('previews a file, invalidates edits, imports, opens history and saves a deal'
   click('Sam');
   await screen.findByText('Timeline');
   expect(document.activeElement).toBe(screen.getByLabelText('Lead owner'));
+  await screen.findByText('Contact permissions');
   click('Close details');
   click('Sam');
   await screen.findByText('Timeline');
@@ -356,6 +361,78 @@ it('loads more leads, displays limits and handles restricted access', async () =
   expect(screen.queryByText('Sam')).toBeNull();
   click('Refresh leads');
   await waitFor(() => expect(expire).toHaveBeenCalled());
+});
+
+it('checks precise evidence, records, withdraws, cancels and confirms suppression', async () => {
+  const blocked = {
+    permissionActive: false,
+    contactAllowed: false as const,
+    suppressed: false,
+    timezone: 'Asia/Kolkata',
+    consentId: null,
+    expiresAt: null,
+  };
+  const active = {
+    ...blocked,
+    permissionActive: true,
+    consentId: 'receipt',
+    expiresAt: '2031-01-01T00:00:00.000Z',
+  };
+  vi.mocked(workspaces.leads).mockResolvedValue({
+    ...crmData,
+    leads: [{ ...sam, phone: '+919876543210' }],
+  });
+  vi.mocked(workspaces.timeline).mockResolvedValue({ events: [] });
+  vi.mocked(workspaces.eligibility)
+    .mockResolvedValueOnce(blocked)
+    .mockResolvedValueOnce(active)
+    .mockResolvedValueOnce(blocked)
+    .mockResolvedValueOnce({ ...blocked, suppressed: true });
+  view();
+  click('CRM');
+  await screen.findByText('Sam');
+  click('Sam');
+  await screen.findByText('Contact permissions');
+  const choose = (label: string, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  choose('Channel', 'email');
+  choose('Scope', 'quote');
+  choose('Purpose', 'follow-up');
+  click('Check permission');
+  await screen.findByText('No active permission on file.');
+  choose('Evidence source', 'signed-form');
+  choose('Evidence reference', 'receipt-1');
+  choose('Granted at', '2025-01-01T10:00');
+  choose('Expires at', '2031-01-01T10:00');
+  click('Record permission');
+  await screen.findByText(/Permission on file until/);
+  expect(workspaces.grantConsent).toHaveBeenCalledWith(
+    'synthetic',
+    'a',
+    expect.objectContaining({
+      leadId: 'lead',
+      scope: 'quote',
+      purpose: 'follow-up',
+      channel: 'email',
+      reference: 'receipt-1',
+    }),
+    expect.anything(),
+  );
+  click('Withdraw this permission');
+  await screen.findByText('No active permission on file.');
+  expect(workspaces.withdrawConsent).toHaveBeenCalledWith(
+    'synthetic',
+    'a',
+    { leadId: 'lead', consentId: 'receipt' },
+    expect.anything(),
+  );
+  click('Opt out all channels');
+  click('Cancel opt-out');
+  expect(workspaces.suppress).not.toHaveBeenCalled();
+  click('Opt out all channels');
+  click('Confirm opt-out');
+  await screen.findByText('All channels suppressed.');
+  expect(screen.queryByText('Record permission')).toBeNull();
 });
 
 vi.mock('../app/checkout', () => ({

@@ -149,6 +149,14 @@ function timeline(v: unknown) {
   );
 }
 type Results = {
+  Eligibility: {
+    permissionActive: boolean;
+    contactAllowed: false;
+    suppressed: boolean;
+    consentId: string | null;
+    expiresAt: string | null;
+    timezone: string;
+  };
   LeadPage: { leads: Lead[]; owners: Member[]; hasMore: boolean; limit: number; used: number };
   ImportReport: { rows: ImportRow[]; imported: number };
   LeadTimeline: { events: LeadEvent[] };
@@ -334,6 +342,14 @@ function validWallet(v: unknown) {
   );
 }
 const validate = {
+  Eligibility: (v: unknown) =>
+    closed(v, 6) &&
+    v.contactAllowed === false &&
+    typeof v.suppressed === 'boolean' &&
+    typeof v.timezone === 'string' &&
+    (v.permissionActive === true
+      ? !v.suppressed && isUuid(v.consentId) && iso(v.expiresAt)
+      : v.permissionActive === false && v.consentId === null && v.expiresAt === null),
   LeadPage: leadPage,
   ImportReport: importReport,
   LeadTimeline: timeline,

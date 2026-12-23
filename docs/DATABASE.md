@@ -93,3 +93,7 @@ The read-only statement groups ledger splits by original operation under workspa
 ## M05.1 · CRM
 
 Migration 202612220007_crm adds companies, leads (contact and current deal) and append-only lead_events with scoped keys and row policies. Email and phone are independently unique within a workspace. Updates rotate versions and journal stage and owner. Removing or restricting a member detaches assignments. Roll back the app first and preserve these tables for recovery.
+
+## M05.2 · Contact permissions
+
+Migration 202612220008_permissions adds consents, withdrawals and suppressions. Workspace composite keys prevent foreign lead or consent references. The restricted role may insert and read scoped rows only. Row policies require an authorized actor and bind new evidence to active CRM recipients. Lead identifiers persist across duplicate imports. Restore all three tables with leads. Preserve stop records and keep delivery disabled on rollback.

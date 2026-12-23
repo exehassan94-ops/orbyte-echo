@@ -443,3 +443,58 @@ test('CRM contracts reject outreach flags and malformed records', async (t) => {
     ok,
   );
 });
+
+test('permission preview rejects unsafe or contradictory responses', async (t) => {
+  const active = {
+    permissionActive: true,
+    contactAllowed: false,
+    suppressed: false,
+    consentId: id,
+    expiresAt: '2030-01-01T00:00:00.000Z',
+    timezone: 'Asia/Kolkata',
+  };
+  const blocked = {
+    ...active,
+    permissionActive: false,
+    suppressed: true,
+    consentId: null,
+    expiresAt: null,
+  };
+  const data = [
+    active,
+    blocked,
+    { ...active, contactAllowed: true },
+    { ...active, suppressed: true },
+    { ...active, expiresAt: 'invalid' },
+    { ...blocked, consentId: id },
+    ok,
+    ok,
+    ok,
+  ];
+  t.mock.method(globalThis, 'fetch', async () => Response.json(data.shift()));
+  const match = { leadId: userId, channel: 'voice', scope: 'demo', purpose: 'sales' } as const;
+  const read = () => workspaces.eligibility(bearer, id, match, signal);
+  assert.deepEqual(await read(), active);
+  assert.deepEqual(await read(), blocked);
+  for (let i = 0; i < 4; i++) await assert.rejects(read());
+  assert.deepEqual(
+    await workspaces.grantConsent(
+      bearer,
+      id,
+      {
+        ...match,
+        reference: 'form-1',
+        source: 'signed-form',
+        grantedAt: '2029-01-01T00:00:00.000Z',
+        expiresAt: active.expiresAt,
+      },
+      signal,
+    ),
+    ok,
+  );
+  assert.deepEqual(
+    await workspaces.withdrawConsent(bearer, id, { leadId: userId, consentId: id }, signal),
+    ok,
+  );
+  assert.deepEqual(await workspaces.suppress(bearer, id, { leadId: userId }, signal), ok);
+});
