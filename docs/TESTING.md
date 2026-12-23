@@ -65,3 +65,7 @@ Run pnpm verify. The disposable suite uses synthetic sessions and the actual res
 ## M01 acceptance demo
 
 Run `pnpm verify` with Docker, Chromium and the local ports free. The integration gate migrates an earlier schema, exercises two workspaces on a single-connection pool and tests unauthorized reads, edits, searches and exports. It checks private storage access and cleanup, expiry, session invalidation, competing invitations, restricted worker writes and real Socket.IO clients. Observe one authorized member change, then removal, disconnect and rejected resubscription. The critical gate repeats socket routing and revocation checks with controlled authorization. All accounts and events are synthetic.
+
+## M02.2 customer dashboard
+
+Run pnpm verify. The dashboard browser suite checks unauthenticated access through the real nested proxy. Its interactive test intercepts requests with synthetic responses for repeatable onboarding, workspace changes, mobile navigation, accessibility, profile editing, notifications, sign-out and deep-link reauthentication. The separate database and API suites exercise actual authorization, invitations and role changes. Inspect the public-dashboard screenshots in the verification artifact. For local review, sign in at /login with a verified synthetic account. Owners require operator-enabled MFA. Other members join with a local invitation token. Use Ctrl+K or Command+K for commands. Reloading requires sign-in and discards profile drafts and notification history.

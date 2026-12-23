@@ -26,5 +26,10 @@
   "apps/web/test/demo.test.tsx",
   "apps/web/test/offer.test.tsx",
   "tests/public.spec.ts",
-  "apps/web/test/access.test.tsx"
+  "apps/web/test/access.test.tsx",
+  "apps/web/test/dashboard.test.tsx",
+  "apps/web/test/setup.test.tsx",
+  "apps/web/test/profile-editor.test.tsx",
+  "apps/web/test/team.test.tsx",
+  "tests/dashboard.spec.ts"
 ]

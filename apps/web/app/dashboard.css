@@ -1,0 +1,301 @@
+body:has(.desk) :is(.mast, .tail) {
+  display: none;
+}
+.desk {
+  --side: 17rem;
+  display: grid;
+  grid-template-columns: var(--side) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  min-height: 100svh;
+  color: var(--color-white);
+  background: var(--color-charcoal);
+}
+.desk :is(button, input, select, textarea) {
+  font: inherit;
+  min-height: 44px;
+}
+.desk :is(input, select, textarea) {
+  background: var(--color-charcoal);
+  color: inherit;
+  border: 1px solid var(--line);
+  padding: 0.7rem 0.85rem;
+  border-radius: 6px;
+  width: 100%;
+  min-width: 0;
+}
+.desk button {
+  transition:
+    background-color 0.16s,
+    color 0.16s;
+}
+.desk button:disabled {
+  opacity: 0.55;
+}
+.desk .action {
+  color: var(--color-charcoal);
+  font-weight: 700;
+}
+.desk .secondary {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.55rem 0.9rem;
+}
+.desk :is(.secondary, .desk-bar button, .checklist button, nav button, dialog button):hover {
+  color: var(--color-lime);
+}
+.desk p {
+  color: var(--muted);
+  line-height: 1.6;
+}
+.desk-bar {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 2vw, 32px);
+  padding: 0.8rem clamp(16px, 2vw, 36px);
+  border-bottom: 1px solid var(--line);
+  font-size: 0.88rem;
+}
+.desk-bar strong {
+  margin-right: auto;
+  font-size: clamp(0.96rem, 1.4vw, 1.28rem);
+  letter-spacing: -0.04em;
+}
+.desk-bar strong span {
+  color: var(--color-lime);
+  margin-right: 0.3em;
+}
+.desk kbd {
+  padding: 0.28rem 0.46rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  margin-left: 0.5rem;
+}
+.menu-key {
+  display: none;
+}
+.desk aside {
+  position: relative;
+  min-width: 0;
+  border-right: 1px solid var(--line);
+  padding: 2rem 1.1rem;
+}
+.workspace-picker span,
+.desk .fold,
+.add-space {
+  color: var(--muted);
+}
+.workspace-picker span {
+  display: block;
+  font: 600 0.74rem var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 1em;
+}
+.desk .fold {
+  position: absolute;
+  right: 0.75rem;
+  top: 1rem;
+  width: 44px;
+  font-size: 1.3rem;
+}
+.desk .add-space {
+  font-size: 0.89rem;
+}
+.desk nav {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 1.4rem;
+}
+.desk nav button {
+  display: flex;
+  gap: 0.78rem;
+  align-items: center;
+  padding: 0.8rem;
+  border-radius: 6px;
+  text-align: left;
+}
+.desk nav button[aria-current] {
+  color: var(--color-lime);
+  background: color-mix(in srgb, var(--color-lime) 9%, transparent);
+}
+.desk nav b {
+  margin-left: auto;
+  background: var(--color-lime);
+  color: var(--color-charcoal);
+  font-size: 0.75rem;
+  border-radius: 99px;
+  padding: 0.15rem 0.42rem;
+}
+.desk-view {
+  width: 100%;
+  max-width: 76rem;
+  margin-inline: auto;
+  padding: clamp(2rem, 5vw, 5rem) clamp(20px, 5vw, 6rem);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.desk h1 {
+  font-size: clamp(2rem, 4.1vw, 4rem);
+  line-height: 1.06;
+  letter-spacing: -0.055em;
+  margin: 0.28em 0 0.8em;
+  font-weight: 600;
+  outline: none;
+}
+.desk h2 {
+  letter-spacing: -0.035em;
+  font-weight: 600;
+}
+.quiet {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: clamp(1.4rem, 3vw, 3rem);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.quiet::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(var(--line) 0.8px, transparent 1px);
+  background-size: 18px 18px;
+  mask-image: linear-gradient(90deg, transparent 20%, black);
+}
+.quiet h2 {
+  font-size: clamp(1.9rem, 3.4vw, 3.6rem);
+  margin: 0.38em 0 0.2em;
+}
+.quiet p {
+  max-width: 34ch;
+  margin: 0;
+}
+.orbit {
+  color: var(--color-lime);
+  width: 40%;
+  max-width: 24rem;
+}
+.checklist {
+  margin-top: 3rem;
+}
+.checklist button {
+  width: 100%;
+  display: flex;
+  gap: 1.1rem;
+  align-items: center;
+  text-align: left;
+  padding: 1.3rem 0;
+  border-top: 1px solid var(--line);
+}
+.checklist span,
+.checklist small {
+  color: var(--muted);
+}
+.checklist small {
+  margin-left: auto;
+}
+.inbox ol {
+  padding: 0;
+  list-style: none;
+}
+.inbox li {
+  border-top: 1px solid var(--line);
+  padding: 1.2rem 0;
+}
+.inbox b {
+  margin-right: 0.8rem;
+}
+.desk dialog {
+  background: var(--color-charcoal);
+  color: var(--color-white);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  width: min(30rem, 90vw);
+}
+.desk dialog::backdrop {
+  background: color-mix(in srgb, var(--color-charcoal) 80%, transparent);
+}
+.desk dialog div {
+  display: grid;
+  gap: 0.5rem;
+}
+.desk dialog button {
+  text-align: left;
+}
+.desk dialog .secondary {
+  justify-self: end;
+}
+.checking {
+  padding: 2rem;
+  border: 1px dashed var(--line);
+}
+@media (min-width: 901px) {
+  .desk[data-mini='true'] {
+    --side: 5.3rem;
+  }
+  .desk[data-mini='true'] :is(nav span, nav b, .workspace-picker, .add-space) {
+    display: none;
+  }
+  .desk[data-mini='true'] .fold {
+    right: calc(50% - 22px);
+  }
+  .desk[data-mini='true'] nav {
+    margin-top: 3rem;
+  }
+  .desk[data-mini='true'] nav button {
+    justify-content: center;
+  }
+}
+@media (max-width: 900px) {
+  .desk {
+    display: block;
+  }
+  .desk aside {
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+    padding: 1.25rem;
+  }
+  .desk[data-menu='false'] aside,
+  .desk .fold,
+  .desk kbd {
+    display: none;
+  }
+  .menu-key {
+    display: block;
+  }
+  .desk-bar {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 620px) {
+  .desk-bar .cmd {
+    display: none;
+  }
+  .quiet {
+    flex-direction: column-reverse;
+    align-items: start;
+  }
+  .orbit {
+    width: 70%;
+    align-self: center;
+  }
+  .checklist button {
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .checklist small,
+  .checklist span {
+    display: none;
+  }
+}
+
+.desk[data-setup='true'] .desk-view {
+  grid-column: 1/-1;
+}
