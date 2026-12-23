@@ -396,13 +396,11 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
   await page.getByLabel('Service', { exact: true }).fill('Consultation');
   await page.getByLabel('Price (INR)').fill('150.25');
   await page.getByLabel('Minimum (INR)').fill('125');
-  await page
-    .getByLabel(/Import text/)
-    .setInputFiles({
-      name: 'guide.txt',
-      mimeType: 'text/plain',
-      buffer: Buffer.from('Approved guide'),
-    });
+  await page.getByLabel(/Import text/).setInputFiles({
+    name: 'guide.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('Approved guide'),
+  });
   await expect(page.getByLabel('Title 1')).toHaveValue('guide.txt');
   for (const width of [375, 1280]) {
     await page.setViewportSize({ width, height: 850 });
