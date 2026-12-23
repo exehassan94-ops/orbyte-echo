@@ -15,3 +15,7 @@ Discovery reports now explain evidence coverage, save editable workspace recomme
 ## M07.1 · Assistant publishing
 
 Added the Assistants dashboard, versioned publication, plan limits, approved prices, language and handoff settings, text attachments and FAQs. No outbound activity.
+
+## M07.2 · Published knowledge search
+
+Added source-attributed keyword search over published documents and FAQs. Republishing removes superseded passages from search and replaces their source IDs.

@@ -159,3 +159,72 @@ it('caps attachments and FAQs', async () => {
   expect(screen.queryByText('Add document')).toBeNull();
   expect(screen.queryByText('Add FAQ')).toBeNull();
 });
+
+it('looks up attributed text, clears stale results and surfaces safe next steps', async () => {
+  vi.spyOn(workspaces, 'assistants').mockResolvedValue({ limit: 5, assistants: [snapshot] });
+  const search = vi
+    .spyOn(workspaces, 'retrieve')
+    .mockResolvedValueOnce({
+      outcome: 'matches',
+      passages: [{ sourceId: 'abc', kind: 'document', title: 'Guide', text: 'Open Mondays' }],
+    })
+    .mockResolvedValueOnce({ outcome: 'clarify', passages: [] })
+    .mockResolvedValueOnce({ outcome: 'handoff', passages: [] })
+    .mockRejectedValueOnce(Error())
+    .mockRejectedValueOnce({ status: 409 })
+    .mockRejectedValueOnce({ status: 401 });
+  view();
+  await screen.findByText('Edit Mira');
+  fill('Search published knowledge', 'Mondays');
+  await click('Find passages');
+  await screen.findByText('Open Mondays');
+  expect(search.mock.calls[0]![3]).toEqual({ query: 'Mondays', version: 'b' });
+  fill('Search published knowledge', 'Unknown');
+  expect(screen.queryByText('Open Mondays')).toBeNull();
+  for (const text of [
+    /Ask for clarification/,
+    /Refer to a person/,
+    /Search failed/,
+    /Reload assistants/,
+  ]) {
+    await click('Find passages');
+    await screen.findByText(text);
+  }
+  expire.mockClear();
+  await click('Find passages');
+  await waitFor(() => expect(expire).toHaveBeenCalled());
+});
+it('clears FAQ sources when access is revoked', async () => {
+  vi.spyOn(workspaces, 'assistants')
+    .mockResolvedValueOnce({ limit: 1, assistants: [snapshot] })
+    .mockRejectedValueOnce({ status: 403 });
+  vi.spyOn(workspaces, 'retrieve')
+    .mockResolvedValueOnce({
+      outcome: 'matches',
+      passages: [{ sourceId: 'sample', kind: 'faq', title: 'Where?', text: 'Pune' }],
+    })
+    .mockRejectedValueOnce({ status: 403 });
+  view();
+  await screen.findByText('Edit Mira');
+  fill('Search published knowledge', 'Where');
+  await click('Find passages');
+  await screen.findByText('FAQ · Where?');
+  await click('Find passages');
+  await screen.findByText(/active plan/);
+  expect(screen.queryByText('Edit Mira')).toBeNull();
+});
+it('cancels pending retrieval when leaving a workspace', async () => {
+  const pending = Promise.withResolvers<never>();
+  vi.spyOn(workspaces, 'assistants').mockResolvedValue({ limit: 1, assistants: [snapshot] });
+  const search = vi.spyOn(workspaces, 'retrieve').mockReturnValue(pending.promise);
+  expire.mockClear();
+  const current = view();
+  await screen.findByText('Edit Mira');
+  fill('Search published knowledge', 'Where');
+  await click('Find passages');
+  current.unmount();
+  expect(search.mock.calls[0]![4].aborted).toBe(true);
+  pending.reject({ status: 401 });
+  await pending.promise.catch(() => undefined);
+  expect(expire).not.toHaveBeenCalled();
+});

@@ -159,7 +159,7 @@ for (const [path, operations] of Object.entries(spec.paths)) {
     );
   }
 }
-deepStrictEqual(workspaceMethods.length, 41);
+deepStrictEqual(workspaceMethods.length, 42);
 
 const client = `// Generated from openapi.json by pnpm generate.
 import type { AssistantProfile } from './assistant.ts';

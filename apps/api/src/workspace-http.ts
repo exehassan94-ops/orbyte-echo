@@ -16,6 +16,7 @@ import {
 type Operation =
   | 'assistants'
   | 'publishAssistant'
+  | 'retrieve'
   | 'assistantVersion'
   | 'saveRecommendation'
   | 'website'
@@ -57,6 +58,7 @@ type Operation =
   | 'changeRole';
 export type Command = {
   assistantId?: string;
+  query?: string;
   revision?: string;
   profile?: AssistantProfile;
   note?: string;
@@ -121,6 +123,7 @@ const matchFields = ['leadId', 'channel', 'purpose', 'scope'];
 const fields = {
   assistants: [],
   publishAssistant: ['version', 'profile'],
+  retrieve: ['version', 'query'],
   assistantVersion: ['revision'],
   saveRecommendation: ['requestId', 'position', 'note', 'focus', 'version'],
   website: ['requestId', 'position', 'operation'],
@@ -241,6 +244,12 @@ function parse(op: Operation, req: Request): Command {
     )
       reject(400);
     if (field === 'focus' && !['booking', 'follow-up', 'tour'].includes(value)) reject(400);
+    if (
+      field === 'query' &&
+      (!/[\p{L}\p{N}]/u.test(value) || /[\p{Cc}\p{Cs}]/u.test(value) || [...value].length > 120)
+    )
+      reject(400);
+    if (field === 'version' && op === 'retrieve' && !uuid.test(value)) reject(400);
     if (field === 'revision' && !/^[1-9]\d{0,8}$/.test(value)) reject(400);
     if (field === 'position' && !/^[0-5]$/.test(value)) reject(400);
     if (field === 'city' && !['All', 'Delhi', 'Pune', 'Mumbai'].includes(value)) reject(400);
@@ -284,6 +293,7 @@ function parse(op: Operation, req: Request): Command {
     op,
     ...(assistantId ? { assistantId } : {}),
     ...(op === 'publishAssistant' ? { profile: profile as AssistantProfile } : {}),
+    ...(op === 'retrieve' ? { query: data.query! } : {}),
     ...(op === 'assistantVersion' ? { revision: data.revision! } : {}),
     ...(op === 'saveRecommendation'
       ? { position: data.position!, note: data.note!, focus: data.focus! }
@@ -349,6 +359,12 @@ export class WorkspaceController {
     return typeof result === 'number' ? reject(result) : result;
   }
 
+  @Post(':id/assistants/:assistantId/retrieve')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  retrieve(@Req() req: Request) {
+    return this.dispatch('retrieve', req);
+  }
   @Get(':id/assistants')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')

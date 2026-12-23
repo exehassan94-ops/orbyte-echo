@@ -188,7 +188,12 @@ async function execute(
   await context(c.id);
   const role = await membership();
   if (!role) return 403;
-  if (c.op === 'assistants' || c.op === 'publishAssistant' || c.op === 'assistantVersion')
+  if (
+    c.op === 'retrieve' ||
+    c.op === 'assistants' ||
+    c.op === 'publishAssistant' ||
+    c.op === 'assistantVersion'
+  )
     return actor.privileged && ['owner', 'administrator'].includes(role)
       ? assistants(db, c, actor.id)
       : 403;

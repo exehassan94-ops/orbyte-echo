@@ -1,3 +1,13 @@
+.assistants .passage-search {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+.assistants .passage-search label {
+  flex: 1 1 16rem;
+}
+.assistants .passage-search .policy p {
+  white-space: pre-wrap;
+}
 .assistants fieldset {
   width: 100%;
   box-sizing: border-box;

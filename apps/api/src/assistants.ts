@@ -9,6 +9,24 @@ export async function assistants(db: PoolClient, c: Command, actor: string) {
   const limit: number | null = (await db.query('SELECT public.assistant_limit() AS capacity'))
     .rows[0].capacity;
   if (!limit) return 403;
+  if (c.op === 'retrieve') {
+    const current = (
+      await db.query(
+        `SELECT revision,version,profile->>'escalation' AS fallback FROM assistant_versions
+WHERE workspace_id=$1 AND assistant_id=$2 ORDER BY revision DESC LIMIT 1`,
+        [c.id, c.assistantId],
+      )
+    ).rows[0];
+    if (current?.version !== c.version.toLowerCase()) return 409;
+    const { rows: passages } = await db.query(
+      `SELECT source_id AS "sourceId",kind,title,content AS text FROM assistant_passages
+ WHERE workspace_id=$1 AND assistant_id=$2 AND revision=$3
+ AND terms @> public.passage_terms($4) AND cardinality(public.passage_terms($4))>0
+ ORDER BY strpos(lower(content),lower($4))>0 DESC, cardinality(terms),source_id LIMIT 3`,
+      [c.id, c.assistantId, current.revision, c.query],
+    );
+    return { outcome: passages.length ? 'matches' : current.fallback, passages };
+  }
   if (c.op === 'assistantVersion') {
     return (
       (

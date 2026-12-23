@@ -1,4 +1,27 @@
 import { validProfile, type AssistantVersion } from './assistant.ts';
+type Passage = { sourceId: string; kind: 'document' | 'faq'; title: string; text: string };
+function validPassage(v: unknown) {
+  return (
+    closed(v, 4) &&
+    isUuid(v.sourceId) &&
+    (v.kind === 'document' || v.kind === 'faq') &&
+    typeof v.title === 'string' &&
+    !!v.title.trim() &&
+    [...v.title].length <= 160 &&
+    typeof v.text === 'string' &&
+    !!v.text.trim() &&
+    [...v.text].length <= 600
+  );
+}
+function validRetrieval(v: unknown) {
+  return (
+    closed(v, 2) &&
+    Array.isArray(v.passages) &&
+    (v.outcome === 'matches'
+      ? v.passages.length > 0 && v.passages.length <= 3 && v.passages.every(validPassage)
+      : (v.outcome === 'clarify' || v.outcome === 'handoff') && v.passages.length === 0)
+  );
+}
 function validAssistant(v: unknown) {
   return (
     closed(v, 5) &&
@@ -329,6 +352,7 @@ function validRun(v: unknown) {
   return v.used === used && used <= Number(v.budget);
 }
 type Results = {
+  Retrieval: { outcome: 'matches' | 'clarify' | 'handoff'; passages: Passage[] };
   AssistantVersion: AssistantVersion;
   AssistantList: { limit: number; assistants: AssistantVersion[] };
   Recommendation: Recommendation;
@@ -534,6 +558,7 @@ function validWallet(v: unknown) {
   );
 }
 const validate = {
+  Retrieval: validRetrieval,
   AssistantVersion: validAssistant,
   AssistantList: (v: unknown) =>
     closed(v, 2) &&

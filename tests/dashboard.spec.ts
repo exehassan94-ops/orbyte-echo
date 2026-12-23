@@ -45,6 +45,15 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
     }
 
     if (path.endsWith('/assistants')) return send({ limit: 1, assistants: [] });
+    if (path.endsWith('/retrieve')) {
+      expect(r.postDataJSON()).toEqual({ query: 'guide', version: west.id });
+      return send({
+        outcome: 'matches',
+        passages: [
+          { kind: 'document', title: 'guide.txt', text: 'Approved guide', sourceId: east.id },
+        ],
+      });
+    }
     if (path.endsWith('/publish')) {
       const { profile, version } = r.postDataJSON();
       expect(version).toBe('');
@@ -417,6 +426,23 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
   );
   await button('Publish version').press('Enter');
   await expect(page.getByText('Mira · v1')).toBeVisible();
+  await button('Back to list').click();
+  await page.getByLabel('Search published knowledge').fill('guide');
+  await button('Find passages').press('Enter');
+  await expect(page.getByText(east.id, { exact: false })).toBeVisible();
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: 850 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+    await page
+      .locator('.assistants')
+      .screenshot({ path: info.outputPath('public-passages-' + width + '.png') });
+  }
+  const passageScan = await new AxeBuilder({ page }).include('.assistants').analyze();
+  expect(
+    passageScan.violations.filter((v) => ['critical', 'serious'].includes(v.impact ?? '')),
+  ).toEqual([]);
   await button('Discovery').press('Enter');
   await page.getByRole('combobox', { name: 'City', exact: true }).selectOption('Delhi');
   await page.getByRole('combobox', { name: 'Sector', exact: true }).selectOption('Retail');

@@ -706,3 +706,24 @@ test('published assistant snapshots validate policy and closed content', async (
   data = { limit: 1, assistants: [snapshot] };
   assert.deepEqual(await workspaces.assistants(bearer, id, signal), data);
 });
+
+test('retrieval only accepts attributed passages or a safe fallback', async (t) => {
+  const passage = { sourceId: id, title: 'Prices', text: 'Studio', kind: 'document' };
+  let data: unknown = { outcome: 'matches', passages: [passage] };
+  t.mock.method(globalThis, 'fetch', async () => Response.json(data));
+  const search = () =>
+    workspaces.retrieve(bearer, id, id, { version: id, query: 'Studio' }, signal);
+  assert.deepEqual(await search(), data);
+  for (const outcome of ['clarify', 'handoff']) {
+    data = { outcome, passages: [] };
+    assert.deepEqual(await search(), data);
+  }
+  for (data of [
+    { outcome: 'matches', passages: [] },
+    { outcome: 'handoff', passages: [passage] },
+    ...[{ sourceId: '' }, { kind: 'tool' }, { title: '' }, { text: '' }, { grant: true }].map(
+      (p) => ({ outcome: 'matches', passages: [{ ...passage, ...p }] }),
+    ),
+  ])
+    await assert.rejects(search(), /Invalid workspace/);
+});

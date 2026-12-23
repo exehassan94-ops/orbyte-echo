@@ -163,4 +163,7 @@ export const workspaces = {
   assistantVersion(bearer: string, id: string, assistantId: string, body: { revision: string }, signal: AbortSignal) {
     return requestWorkspace("POST", "/api/v1/workspaces/" + uuid(id) + "/assistants/" + uuid(assistantId) + "/history", bearer, signal, "AssistantVersion", body);
   },
+  retrieve(bearer: string, id: string, assistantId: string, body: { version: string; query: string }, signal: AbortSignal) {
+    return requestWorkspace("POST", "/api/v1/workspaces/" + uuid(id) + "/assistants/" + uuid(assistantId) + "/retrieve", bearer, signal, "Retrieval", body);
+  },
 };

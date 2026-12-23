@@ -215,6 +215,11 @@ test('isolated migration, recovery, private storage, Redis fault and replay', as
     upgrade(migration('202612230002_website'));
     upgrade(migration('202612230003_recommendations'));
     upgrade(migration('202612230004_assistants'));
+    upgrade(
+      `INSERT INTO assistant_versions(workspace_id,assistant_id,actor_id,revision,profile) SELECT id,id,id,n,jsonb_build_object('name','Sample','language','Hindi','service','Studio','pricePaise','200','minimumPaise','100','escalation','handoff','documents',jsonb_build_array(jsonb_build_object('title','Guide','text','revision '||n)),'faqs','[]'::jsonb) FROM workspaces CROSS JOIN generate_series(1,2) n`,
+    );
+    upgrade(migration('202612230005_passages'));
+    assert.equal(upgrade('SELECT content FROM assistant_passages'), 'revision 2');
     assert.equal(upgrade('SELECT count(*) FROM leads'), '0');
     assert.equal(upgrade('SELECT units FROM credit_buckets'), '10');
     assert.equal(upgrade('SELECT count(*) FROM invoices'), '1');
@@ -255,6 +260,7 @@ test('isolated migration, recovery, private storage, Redis fault and replay', as
       ['website_evidence', '5'],
       ['recommendations', '1'],
       ['assistant_versions', '3'],
+      ['assistant_passages', '5'],
       ['consents', '4'],
       ['withdrawals', '3'],
       ['suppressions', '3'],

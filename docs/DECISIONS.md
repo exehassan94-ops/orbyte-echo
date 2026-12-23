@@ -125,3 +125,7 @@ The score represents evidence coverage, never lead quality or likelihood of purc
 ## M07.1 · Assistant publishing
 
 Start with one service per assistant and positive integer paise represented as decimal strings. The minimum cannot exceed the list price. Unknown answers either trigger immediate handoff or one clarification before handoff. Store up to three approved UTF-8 text documents (4,000 characters each) and eight FAQ pairs inline per revision. Treat content as inert text. Removing it from the next publication preserves historical snapshots. Retrieval must exclude removed material independently of snapshot retention. No vectors, planner or campaign execution in this step.
+
+## M07.2 · Published knowledge search
+
+For the bounded M07.1 plain-text input, use synchronous PostgreSQL extraction and lexical search. A single transaction prevents a queue delay from exposing removed content. Match every normalized keyword within one passage, including FAQ questions and answers. Prefer contiguous text matches then shorter passages. Use 600-character windows with 160 characters of overlap and exclude broken edge words. This supports Hindi, English and mixed queries without provider calls. Semantic similarity, binary file extraction and generated answers are outside this implementation.

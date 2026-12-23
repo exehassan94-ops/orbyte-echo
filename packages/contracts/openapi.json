@@ -3138,6 +3138,84 @@
           }
         }
       }
+    },
+    "/api/v1/workspaces/{id}/assistants/{assistantId}/retrieve": {
+      "post": {
+        "operationId": "retrieve",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "assistantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Retrieval"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "$ref": "#/components/schemas/Uuid"
+                  },
+                  "query": {
+                    "$ref": "#/components/schemas/PassageQuery"
+                  }
+                },
+                "required": ["version", "query"]
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4525,6 +4603,53 @@
           }
         },
         "required": ["limit", "assistants"]
+      },
+      "PassageQuery": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "Passage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sourceId": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["document", "faq"]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          }
+        },
+        "required": ["sourceId", "title", "kind", "text"]
+      },
+      "Retrieval": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": ["matches", "clarify", "handoff"]
+          },
+          "passages": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "$ref": "#/components/schemas/Passage"
+            }
+          }
+        },
+        "required": ["outcome", "passages"]
       }
     },
     "responses": {
