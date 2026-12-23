@@ -345,9 +345,9 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
   await page.setViewportSize({ width: 1280, height: 850 });
   await page.screenshot({ path: info.outputPath('public-subscription.png') });
   await button('Discovery').press('Enter');
-  await page.getByLabel('City', { exact: true }).selectOption('Delhi');
-  await page.getByLabel('Sector', { exact: true }).selectOption('Retail');
-  await page.getByLabel('Source budget').selectOption('2');
+  await page.getByRole('combobox', { name: 'City', exact: true }).selectOption('Delhi');
+  await page.getByRole('combobox', { name: 'Sector', exact: true }).selectOption('Retail');
+  await page.getByRole('combobox', { name: 'Source budget', exact: true }).selectOption('2');
   await button('Search and save').press('Enter');
   await expect(page.getByText('Cedar Demo Market')).toBeVisible();
   await expect(page.getByText(/Registry · Observed/)).toBeVisible();
