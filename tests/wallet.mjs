@@ -1,3 +1,4 @@
+import { reconcile } from '../apps/workers/src/reconcile.ts';
 import { spawnSync } from 'node:child_process';
 import { execPath } from 'node:process';
 import assert from 'node:assert/strict';
@@ -205,6 +206,124 @@ process.exit(answer.units===2?71:72);
     [admin.id, a.id],
   );
   for (const table of ['ledger_entries', 'wallet_operations', 'credit_buckets', 'wallet_balances'])
+    assert.equal((await db.query('SELECT FROM ' + table)).rowCount, 0);
+  await db.query('ROLLBACK');
+}
+
+export async function exerciseControls(
+  db,
+  env,
+  service,
+  owner,
+  admin,
+  create,
+  checkout,
+  send,
+  hook,
+  event,
+) {
+  const w = await create(owner, 'Costs'),
+    path = '/' + w.id + '/wallet';
+  const get = (user = owner, status = 200) => send(user, 'GET', path, undefined, status);
+  const buy = (requestId, status = 200) =>
+    send(owner, 'POST', path + '/top-ups', { requestId }, status);
+  const limits = (version, limitPaise, threshold = '9', status = 200) =>
+    send(owner, 'PATCH', path + '/limits', { limitPaise, threshold, version }, status);
+  const run = (a) => service.wallet(owner.bearer, w.id, a);
+  const reserve = () =>
+    run({ kind: 'hold', version: 2, durationMs: 60000, requestId: randomUUID() });
+  const notifications = async () =>
+    (
+      await db.query(
+        "SELECT FROM workspace_notifications WHERE workspace_id=$1 AND message LIKE 'Low balance%'",
+        [w.id],
+      )
+    ).rowCount;
+  await get(admin, 403);
+  await buy(randomUUID(), 409);
+  await checkout(owner, w, { plan: 'Basic', interval: 'month', requestId: randomUUID() });
+  assert.equal((await get()).available, 10);
+  await send(admin, 'POST', path + '/top-ups', { requestId: randomUUID() }, 403);
+  await send(
+    admin,
+    'PATCH',
+    path + '/limits',
+    { version: '', limitPaise: '0', threshold: '2' },
+    403,
+  );
+
+  const paused = await limits('', '0');
+  assert.equal(await reserve(), 409);
+  const settings = await limits(paused.version, '250');
+  await limits('', '1000', '9', 409);
+  const holds = [randomUUID(), randomUUID()];
+  const race = await Promise.all(
+    holds.map((requestId) => run({ kind: 'hold', requestId, version: 2, durationMs: 60000 })),
+  );
+  assert.equal(race.filter((v) => v === 409).length, 1);
+  const holdId = holds[race.findIndex((v) => v.units === 1)];
+  assert.equal((await get()).reservedPaise, 250);
+  assert.equal(await notifications(), 1);
+  await run({ kind: 'uncertain', requestId: randomUUID(), holdId });
+  await reconcile(env);
+  await reconcile(env);
+  assert.equal((await get()).reviewCount, 1);
+  assert.equal((await get()).held, 1);
+  await run({ kind: 'settle', holdId, requestId: randomUUID(), durationMs: 1000 });
+  await reconcile(env);
+  assert.equal((await get()).reviewCount, 0);
+  assert.equal((await get()).spentPaise, 250);
+  assert.equal(await reserve(), 409);
+  assert.equal(await notifications(), 1);
+  const requestId = randomUUID();
+  await db.query(`CREATE FUNCTION public.stop_pack() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'pack failure'; END $$;
+ CREATE TRIGGER stop_pack BEFORE INSERT ON credit_buckets FOR EACH ROW EXECUTE FUNCTION public.stop_pack()`);
+  try {
+    await buy(requestId, 503);
+  } finally {
+    await db.query('DROP TRIGGER stop_pack ON credit_buckets; DROP FUNCTION public.stop_pack()');
+  }
+  assert.equal((await get()).invoices.length, 0);
+  await Promise.all([buy(requestId), buy(requestId)]);
+  const paid = await get();
+  assert.equal(paid.available, 19);
+  assert.equal(paid.invoices.length, 1);
+  assert.equal(paid.invoices[0].requestId, requestId);
+  assert.equal(paid.invoices[0].amountPaise, 1000);
+  assert.equal(await reserve(), 409);
+  const raised = await limits(settings.version, '500', '18');
+  assert.equal(raised.limitPaise, 500);
+  assert.equal((await reserve()).units, 1);
+  assert.equal(await notifications(), 2);
+  await assert.rejects(db.query('DELETE FROM pack_invoices'), /immutable/);
+  const sub = (await db.query('SELECT invoice_id FROM invoices WHERE workspace_id=$1', [w.id]))
+    .rows;
+  assert.equal(sub.length, 1);
+  await hook(event(w, sub[0].invoice_id, 'refunded', 39900));
+  assert.equal((await get()).available, 10);
+  assert.equal((await get()).canBuy, false);
+
+  await buy(requestId);
+  await buy(randomUUID(), 409);
+
+  assert.equal(await reserve(), 403);
+  await checkout(owner, w, { plan: 'Basic', interval: 'month', requestId: randomUUID() });
+  const updated = await limits(raised.version, '1000', '19');
+  assert.equal(updated.available, 20);
+  assert.equal((await reserve()).units, 1);
+  assert.equal(await notifications(), 3);
+  for (let i = 0; i < 8; i++) await buy(randomUUID());
+  const outcomes = await Promise.all([buy(randomUUID(), 0), buy(randomUUID(), 0)]);
+  assert.deepEqual(outcomes.sort(), [200, 409]);
+  assert.equal((await get()).invoices.length, 10);
+  await buy(requestId);
+  assert.equal((await get()).canBuy, false);
+  await db.query('BEGIN;SET LOCAL ROLE echo_identity');
+  await db.query(
+    "SELECT set_config('echo.user_id',$1,true),set_config('echo.workspace_id',$2,true)",
+    [admin.id, w.id],
+  );
+  for (const table of ['pack_invoices', 'wallet_controls', 'wallet_reviews'])
     assert.equal((await db.query('SELECT FROM ' + table)).rowCount, 0);
   await db.query('ROLLBACK');
 }

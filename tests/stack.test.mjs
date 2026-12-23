@@ -207,6 +207,7 @@ test('isolated migration, recovery, private storage, Redis fault and replay', as
     upgrade(migration('202612220003_lifecycle'));
     upgrade(migration('202612220004_sandbox'));
     upgrade(migration('202612220005_wallet'));
+    upgrade(migration('202612220006_controls'));
     assert.equal(upgrade('SELECT units FROM credit_buckets'), '10');
     assert.equal(upgrade('SELECT count(*) FROM invoices'), '1');
     assert.equal(upgrade('SELECT minutes FROM monthly_grants'), '10');
@@ -235,7 +236,7 @@ test('isolated migration, recovery, private storage, Redis fault and replay', as
         '-Atc',
         'SELECT sum(consumed) FROM ledger_entries',
       ),
-      '3',
+      '4',
     );
     assert.equal(
       pg(

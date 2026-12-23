@@ -178,6 +178,105 @@ it('blocks unavailable orders and handles an expired test payment', async () => 
   await screen.findByText(/expired or cancelled/i);
 });
 
+const wallet = {
+  available: 1,
+  held: 0,
+  spentPaise: 300,
+  reservedPaise: 0,
+  limitPaise: 10000,
+  threshold: 2,
+  version: '',
+  canBuy: true,
+  reviewCount: 1,
+  invoices: [],
+};
+it('opens wallet, confirms one simulated pack and saves controls', async () => {
+  vi.spyOn(workspaces, 'subscription').mockResolvedValue({ members: 1, subscription: basic });
+  vi.spyOn(workspaces, 'walletSummary').mockResolvedValue(wallet);
+  const buy = vi
+    .spyOn(workspaces, 'topUp')
+    .mockImplementation(async (_bearer, _space, { requestId }) => ({
+      ...wallet,
+      available: 11,
+      invoices: [
+        {
+          invoiceId: crypto.randomUUID(),
+          requestId,
+          createdAt: basic.endsAt,
+          minutes: 10,
+          amountPaise: 1000,
+        },
+      ],
+    }));
+  const save = vi.spyOn(workspaces, 'saveLimits').mockResolvedValue({ ...wallet, limitPaise: 0 });
+  view();
+  await click('Open wallet');
+  await screen.findByText(/Low balance/);
+  await click('Add 10 minutes');
+  await click('Go back');
+  expect(buy).not.toHaveBeenCalled();
+  await click('Add 10 minutes');
+  await click('Confirm test top-up');
+  await screen.findByText(/11 minutes available/);
+  expect(buy).toHaveBeenCalledTimes(1);
+  fireEvent.change(screen.getByLabelText(/Monthly limit/), { target: { value: '0' } });
+  await click('Save limits');
+  await waitFor(() =>
+    expect(save).toHaveBeenCalledWith(
+      'synthetic',
+      'a',
+      { limitPaise: '0', threshold: '2', version: '' },
+      expect.anything(),
+    ),
+  );
+  await click('Close wallet');
+});
+
+it('recovers after an ambiguous top-up without charging twice', async () => {
+  vi.spyOn(workspaces, 'subscription').mockResolvedValue({ members: 1, subscription: basic });
+  let requestId = '';
+  vi.spyOn(workspaces, 'walletSummary')
+    .mockResolvedValueOnce(wallet)
+    .mockImplementation(async () => ({
+      ...wallet,
+      canBuy: false,
+      invoices: [
+        {
+          invoiceId: crypto.randomUUID(),
+          requestId,
+          createdAt: basic.endsAt,
+          minutes: 10,
+          amountPaise: 1000,
+        },
+      ],
+    }));
+  const buy = vi.spyOn(workspaces, 'topUp').mockImplementation(async (_b, _w, body) => {
+    requestId = body.requestId;
+    throw Error();
+  });
+  view();
+  await click('Open wallet');
+  await click('Add 10 minutes');
+  await click('Confirm test top-up');
+  await screen.findByText(/Unable to confirm wallet/);
+  await click('Refresh wallet');
+  await screen.findByText('Test top-up confirmed.');
+  expect(buy).toHaveBeenCalledTimes(1);
+});
+it('requires refresh after stale settings and expires on access loss', async () => {
+  vi.spyOn(workspaces, 'subscription').mockResolvedValue({ members: 1, subscription: basic });
+  vi.spyOn(workspaces, 'walletSummary')
+    .mockResolvedValueOnce(wallet)
+    .mockRejectedValue({ status: 403 });
+  vi.spyOn(workspaces, 'saveLimits').mockRejectedValue({ status: 409 });
+  view();
+  await click('Open wallet');
+  await click('Save limits');
+  await screen.findByText(/Wallet changed/);
+  await click('Refresh wallet');
+  await waitFor(() => expect(expire).toHaveBeenCalled());
+});
+
 it('shows the paid-through instant in the workspace timezone across midnight', async () => {
   vi.spyOn(workspaces, 'subscription').mockResolvedValue({ members: 1, subscription: basic });
   render(<Checkout id="a" bearer="synthetic" expire={expire} timezone="America/New_York" />);

@@ -30,7 +30,26 @@ type Invoice = Pick<FakeReceipt, 'plan' | 'amountPaise' | 'version' | 'endsAt'> 
   minutes: number;
   state: 'paid' | 'due' | 'expired' | 'renewed' | 'cancelled' | 'refunded' | 'grace';
 };
+
 type Results = {
+  WalletSummary: {
+    available: number;
+    held: number;
+    spentPaise: number;
+    reservedPaise: number;
+    limitPaise: number;
+    threshold: number;
+    reviewCount: number;
+    canBuy: boolean;
+    version: string;
+    invoices: {
+      requestId: string;
+      invoiceId: string;
+      amountPaise: number;
+      minutes: number;
+      createdAt: string;
+    }[];
+  };
   Invoices: { invoices: Invoice[] };
   FakeReceipt: FakeReceipt;
   Sandbox: { status: 'pending' | 'verified' | 'failed'; url?: string };
@@ -164,7 +183,37 @@ function validInvoice(v: unknown) {
     priced(v)
   );
 }
+
+function validPack(v: unknown) {
+  return (
+    closed(v, 5) &&
+    isUuid(v.invoiceId) &&
+    isUuid(v.requestId) &&
+    v.amountPaise === 1000 &&
+    v.minutes === 10 &&
+    iso(v.createdAt)
+  );
+}
+function validWallet(v: unknown) {
+  return (
+    closed(v, 10) &&
+    [
+      v.available,
+      v.held,
+      v.spentPaise,
+      v.reservedPaise,
+      v.limitPaise,
+      v.threshold,
+      v.reviewCount,
+    ].every((n) => n === 0 || positive(n)) &&
+    typeof v.canBuy === 'boolean' &&
+    (v.version === '' || isUuid(v.version)) &&
+    Array.isArray(v.invoices) &&
+    v.invoices.every(validPack)
+  );
+}
 const validate = {
+  WalletSummary: validWallet,
   Invoices: (value: unknown) =>
     closed(value, 1) && Array.isArray(value.invoices) && value.invoices.every(validInvoice),
   FakeReceipt: validReceipt,

@@ -13,6 +13,9 @@ import {
   HttpException,
 } from '@nestjs/common';
 type Operation =
+  | 'walletSummary'
+  | 'topUp'
+  | 'saveLimits'
   | 'startSandbox'
   | 'verifySandbox'
   | 'checkout'
@@ -35,6 +38,8 @@ type Operation =
   | 'changeRole';
 export type Command = {
   op: Operation;
+  limitPaise?: string;
+  threshold?: string;
   plan: string;
   requestId: string;
   feature: string;
@@ -69,6 +74,9 @@ type Request = {
 };
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const fields = {
+  walletSummary: [],
+  topUp: ['requestId'],
+  saveLimits: ['limitPaise', 'threshold', 'version'],
   startSandbox: ['plan', 'interval', 'requestId'],
   verifySandbox: [],
   checkout: ['plan', 'interval', 'requestId'],
@@ -134,6 +142,13 @@ function parse(op: Operation, req: Request): Command {
         /[\p{Cc}\p{Cs}]/u.test(value.replace(/[\r\n]/g, '')))
     )
       reject(400);
+
+    if (
+      (field === 'limitPaise' || field === 'threshold') &&
+      (!/^(0|[1-9]\d{0,8})$/.test(value) ||
+        Number(value) > (field === 'threshold' ? 1000000 : 100000000))
+    )
+      reject(400);
     if (field === 'plan' && value !== 'Basic' && value !== 'Premium') reject(400);
     if (field === 'interval' && value !== 'month') reject(400);
     if ((field === 'requestId' || field === 'invoiceId') && !uuid.test(value)) reject(400);
@@ -147,6 +162,8 @@ function parse(op: Operation, req: Request): Command {
   }
   return {
     op,
+    limitPaise: data.limitPaise ?? '',
+    threshold: data.threshold ?? '',
     plan: data.plan ?? '',
     requestId: data.requestId ?? data.invoiceId ?? '',
     feature: data.feature ?? '',
@@ -189,6 +206,23 @@ export class WorkspaceController {
     return typeof result === 'number' ? reject(result) : result;
   }
 
+  @Get(':id/wallet')
+  @Header('Cache-Control', 'no-store')
+  walletSummary(@Req() req: Request) {
+    return this.dispatch('walletSummary', req);
+  }
+  @Post(':id/wallet/top-ups')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  topUp(@Req() req: Request) {
+    return this.dispatch('topUp', req);
+  }
+  @Patch(':id/wallet/limits')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  saveLimits(@Req() req: Request) {
+    return this.dispatch('saveLimits', req);
+  }
   @Post(':id/sandbox')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')

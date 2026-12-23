@@ -36,3 +36,36 @@
 .checkout > button {
   margin: 0.35rem 0.25rem 0.35rem 0;
 }
+
+.checkout .wallet form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: end;
+  margin-block: 1.5rem;
+}
+.checkout .wallet label {
+  display: grid;
+  gap: 0.5rem;
+  font-weight: 600;
+  min-width: 0;
+}
+.checkout .wallet input {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 15rem;
+  min-height: 44px;
+  background: var(--color-charcoal);
+  color: var(--color-white);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.75rem;
+  font: inherit;
+}
+.checkout .wallet article {
+  border-top: 1px solid var(--line);
+  padding-block: 1rem;
+}
+.checkout .wallet .micro {
+  color: var(--color-lime);
+}

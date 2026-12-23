@@ -2,6 +2,7 @@
 import { billingTime } from './billing-time';
 import { useState, useRef, useEffect } from 'react';
 import { workspaces } from '@orbyte-echo/contracts';
+import Wallet from './wallet';
 import { plans } from './plans';
 import './checkout.css';
 type Plan = (typeof plans)[number];
@@ -280,6 +281,9 @@ export default function Checkout({
             </article>
           ))}
         </section>
+      )}
+      {!busy && !error && !selection && (
+        <Wallet timezone={timezone} id={id} bearer={bearer} expire={expire} />
       )}
     </section>
   );

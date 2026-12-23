@@ -1695,6 +1695,196 @@
           }
         }
       }
+    },
+    "/api/v1/workspaces/{id}/wallet": {
+      "get": {
+        "operationId": "walletSummary",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{id}/wallet/top-ups": {
+      "post": {
+        "operationId": "topUp",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["requestId"],
+                "properties": {
+                  "requestId": {
+                    "$ref": "#/components/schemas/Uuid"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{id}/wallet/limits": {
+      "patch": {
+        "operationId": "saveLimits",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["limitPaise", "threshold", "version"],
+                "properties": {
+                  "limitPaise": {
+                    "$ref": "#/components/schemas/LimitPaise"
+                  },
+                  "threshold": {
+                    "$ref": "#/components/schemas/AlertThreshold"
+                  },
+                  "version": {
+                    "$ref": "#/components/schemas/WalletVersion"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2111,6 +2301,105 @@
           "url": {
             "type": "string",
             "format": "uri"
+          }
+        }
+      },
+      "LimitPaise": {
+        "type": "string",
+        "pattern": "^(0|[1-9][0-9]{0,7}|100000000)$"
+      },
+      "AlertThreshold": {
+        "type": "string",
+        "pattern": "^(0|[1-9][0-9]{0,5}|1000000)$"
+      },
+      "WalletVersion": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          {
+            "type": "string",
+            "const": ""
+          }
+        ]
+      },
+      "WalletSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "available",
+          "held",
+          "spentPaise",
+          "reservedPaise",
+          "limitPaise",
+          "threshold",
+          "reviewCount",
+          "canBuy",
+          "version",
+          "invoices"
+        ],
+        "properties": {
+          "available": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "held": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "spentPaise": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reservedPaise": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "limitPaise": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "threshold": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reviewCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "canBuy": {
+            "type": "boolean"
+          },
+          "version": {
+            "$ref": "#/components/schemas/WalletVersion"
+          },
+          "invoices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["requestId", "invoiceId", "amountPaise", "minutes", "createdAt"],
+              "properties": {
+                "requestId": {
+                  "$ref": "#/components/schemas/Uuid"
+                },
+                "invoiceId": {
+                  "$ref": "#/components/schemas/Uuid"
+                },
+                "amountPaise": {
+                  "type": "integer",
+                  "const": 1000
+                },
+                "minutes": {
+                  "type": "integer",
+                  "const": 10
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
           }
         }
       }
