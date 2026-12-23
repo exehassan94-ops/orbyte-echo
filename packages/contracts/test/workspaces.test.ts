@@ -580,3 +580,56 @@ test('scoped policy history and review contracts', async (t) => {
     ok,
   );
 });
+
+test('website evidence cannot invent a finding from missing data or hide conflicts', async (t) => {
+  const body = { requestId: id, position: '0', operation: 'analyze' };
+  const capturedAt = '2026-02-12T00:00:00.000Z';
+  const item = {
+    page: 'https://cedar.example.test/book',
+    quote: 'Online booking available.',
+    observedAt: capturedAt,
+    availability: 'online',
+  };
+  const result = { capturedAt, status: 'known', reason: 'none', evidence: [item] };
+  let data: unknown = result;
+  t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+    assert.equal(url, '/api/v1/workspaces/' + id + '/discovery/website');
+    assert.deepEqual(JSON.parse(String(init.body)), body);
+    return Response.json(data);
+  });
+  const post = () => workspaces.website(bearer, id, body, signal);
+  assert.deepEqual(await post(), result);
+  const second = {
+    ...item,
+    availability: 'in-person',
+    page: 'https://cedar.example.test/faq',
+    quote: 'In-person booking only.',
+  };
+  for (data of [
+    { ...result, status: 'conflict', evidence: [item, second] },
+    ...['timeout', 'missing'].map((reason) => ({
+      ...result,
+      reason,
+      status: 'unknown',
+      evidence: [],
+    })),
+    { ...result, status: 'removed', reason: 'removed', evidence: [] },
+  ])
+    assert.deepEqual(await post(), data);
+  for (data of [
+    null,
+    { ...result, evidence: [{ ...item, availability: 'in-person' }] },
+    { ...result, evidence: [{ ...item, quote: 'Invented.' }] },
+    { ...result, status: 'unknown' },
+    { ...result, reason: 'timeout' },
+    { ...result, status: 'conflict' },
+    { ...result, evidence: [] },
+    { ...result, evidence: [item, second] },
+    { ...result, evidence: [{ ...item, page: 'javascript:bad' }] },
+    { ...result, evidence: [{ ...item, quote: '' }] },
+    { ...result, evidence: [{ ...item, observedAt: 'bad' }] },
+    { ...result, evidence: [{ ...item, availability: 'other' }] },
+    { ...result, status: 'removed', reason: 'removed' },
+  ])
+    await assert.rejects(post(), /Invalid workspace/);
+});

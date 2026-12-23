@@ -44,6 +44,33 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
       return send({ workspaces: onboarded ? [west, east] : [] });
     }
 
+    if (path.endsWith('/discovery/website')) {
+      const body = r.postDataJSON();
+      expect(body.position).toBe('0');
+      const capturedAt = '2026-01-14T05:00:00.000Z';
+      if (body.operation === 'remove')
+        return send({ capturedAt, status: 'removed', reason: 'removed', evidence: [] });
+      expect(body.operation).toBe('analyze');
+      return send({
+        capturedAt,
+        status: 'conflict',
+        reason: 'none',
+        evidence: [
+          {
+            page: 'https://cedar.example.test/book',
+            observedAt: capturedAt,
+            quote: 'Online booking available.',
+            availability: 'online',
+          },
+          {
+            page: 'https://cedar.example.test/faq',
+            observedAt: capturedAt,
+            quote: 'In-person booking only.',
+            availability: 'in-person',
+          },
+        ],
+      });
+    }
     if (path.endsWith('/discovery')) {
       if (r.method() === 'GET') return send({ searches: savedDiscovery });
       const body = r.postDataJSON();
@@ -355,6 +382,9 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
   await button('Discovery').click();
   await button('Delhi · Retail · 2 units').click();
   await expect(page.getByText('Cedar Demo Market')).toBeVisible();
+  await button('Analyze website').press('Enter');
+  await expect(page.getByText(/Conflicting evidence/)).toBeVisible();
+  await expect(page.getByText(/In-person booking only/)).toBeVisible();
   for (const width of [375, 1280]) {
     await page.setViewportSize({ width, height: 820 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -368,6 +398,10 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
   expect(
     scanDiscovery.violations.filter((v) => ['critical', 'serious'].includes(v.impact ?? '')),
   ).toEqual([]);
+  await button('Remove website evidence').click();
+  await button('Confirm removal').press('Enter');
+  await expect(page.getByText(/Website evidence removed/)).toBeVisible();
+  await expect(page.getByText(/In-person booking only/)).toHaveCount(0);
   await button('CRM').click();
   await page.getByLabel('CSV text').fill('name,email,phone,company\nSam,sam@example.test,,Cedar');
   await button('Preview CSV').click();

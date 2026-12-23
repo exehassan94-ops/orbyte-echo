@@ -99,3 +99,112 @@ it('renews the request ID after a definitive conflict', async () => {
   await screen.findByText('Cedar');
   expect(post.mock.calls[0]![2].requestId).not.toBe(post.mock.calls[1]![2].requestId);
 });
+
+it('displays conflicting evidence and confirms removal', async () => {
+  vi.spyOn(workspaces, 'savedSearches').mockResolvedValue({ searches: [run] });
+  const website = vi.spyOn(workspaces, 'website');
+  const source = {
+    page: 'https://cedar.example.test/book',
+    observedAt: createdAt,
+    quote: 'Online booking available.',
+    availability: 'online' as const,
+  };
+  website
+    .mockResolvedValueOnce({
+      status: 'conflict',
+      reason: 'none',
+      capturedAt: createdAt,
+      evidence: [
+        source,
+        {
+          ...source,
+          page: 'https://cedar.example.test/faq',
+          availability: 'in-person',
+          quote: 'In-person booking only.',
+        },
+      ],
+    })
+    .mockResolvedValue({
+      status: 'removed',
+      reason: 'removed',
+      capturedAt: createdAt,
+      evidence: [],
+    });
+  view();
+  await click('Delhi · Retail · 2 units');
+  await click('Analyze website');
+  await screen.findByText(/Conflicting evidence/);
+  expect(screen.getByText(/Online booking available/)).toBeTruthy();
+  await click('Remove website evidence');
+  await click('Keep evidence');
+  expect(website).toHaveBeenCalledTimes(1);
+  await click('Remove website evidence');
+  await click('Confirm removal');
+  await screen.findByText(/Website evidence removed/);
+  expect(screen.queryByText(/Online booking available/)).toBeNull();
+});
+it('reports unknown, restricted and unavailable website data', async () => {
+  vi.spyOn(workspaces, 'savedSearches').mockResolvedValue({ searches: [run] });
+  vi.spyOn(workspaces, 'website')
+    .mockRejectedValueOnce(Error())
+    .mockResolvedValueOnce({
+      status: 'unknown',
+      reason: 'timeout',
+      capturedAt: createdAt,
+      evidence: [],
+    })
+    .mockRejectedValueOnce({ status: 403 })
+    .mockRejectedValueOnce({ status: 401 });
+  view();
+  await click('Delhi · Retail · 2 units');
+  await click('Analyze website');
+  await screen.findByRole('alert');
+  await click('Analyze website');
+  await screen.findByText(/timed out/);
+  await click('Remove website evidence');
+  await click('Confirm removal');
+  await screen.findByText(/Access denied/);
+  await click('Analyze website');
+  await vi.waitFor(() => expect(expire).toHaveBeenCalled());
+});
+it('never treats missing observations as a negative and cancels an outstanding request', async () => {
+  vi.spyOn(workspaces, 'savedSearches').mockResolvedValue({ searches: [run] });
+  const api = vi.spyOn(workspaces, 'website').mockResolvedValueOnce({
+    status: 'unknown',
+    reason: 'missing',
+    capturedAt: createdAt,
+    evidence: [],
+  });
+  const first = view();
+  await click('Delhi · Retail · 2 units');
+  await click('Analyze website');
+  await screen.findByText(/no supported booking information/);
+  first.unmount();
+  api.mockResolvedValueOnce({
+    status: 'known',
+    reason: 'none',
+    capturedAt: createdAt,
+    evidence: [
+      {
+        page: 'https://grove.example.test/book',
+        quote: 'Online booking available.',
+        observedAt: createdAt,
+        availability: 'online',
+      },
+    ],
+  });
+  const next = view();
+  await click('Delhi · Retail · 2 units');
+  await click('Analyze website');
+  await screen.findByText('Booking information found');
+  next.unmount();
+  const late = Promise.withResolvers<Awaited<ReturnType<typeof workspaces.website>>>();
+  api.mockReturnValueOnce(late.promise);
+  const last = view();
+  await click('Delhi · Retail · 2 units');
+  await click('Analyze website');
+  last.unmount();
+  expect(api.mock.calls.at(-1)![3].aborted).toBe(true);
+  late.reject(Error());
+  await expect(late.promise).rejects.toThrow();
+});

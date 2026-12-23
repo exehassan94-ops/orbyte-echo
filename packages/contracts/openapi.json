@@ -2783,6 +2783,79 @@
           }
         }
       }
+    },
+    "/api/v1/workspaces/{id}/discovery/website": {
+      "post": {
+        "operationId": "website",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebsiteReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "requestId": {
+                    "$ref": "#/components/schemas/Uuid"
+                  },
+                  "position": {
+                    "$ref": "#/components/schemas/WebsitePosition"
+                  },
+                  "operation": {
+                    "$ref": "#/components/schemas/WebsiteOperation"
+                  }
+                },
+                "required": ["requestId", "position", "operation"]
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3958,6 +4031,61 @@
           }
         },
         "required": ["searches"]
+      },
+      "WebsitePosition": {
+        "type": "string",
+        "pattern": "^[0-5]$"
+      },
+      "WebsiteOperation": {
+        "type": "string",
+        "enum": ["analyze", "remove"]
+      },
+      "WebsiteReport": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "capturedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["known", "conflict", "unknown", "removed"]
+          },
+          "reason": {
+            "type": "string",
+            "enum": ["none", "missing", "timeout", "removed"]
+          },
+          "evidence": {
+            "type": "array",
+            "maxItems": 2,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "page": {
+                  "type": "string",
+                  "pattern": "^https://[a-z]+\\.example\\.test/[a-z]+$"
+                },
+                "observedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "quote": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "availability": {
+                  "type": "string",
+                  "enum": ["online", "in-person"]
+                }
+              },
+              "required": ["page", "observedAt", "quote", "availability"]
+            }
+          }
+        },
+        "required": ["capturedAt", "status", "reason", "evidence"]
       }
     },
     "responses": {

@@ -160,3 +160,9 @@ The eligibility preview now returns reasons, daily start and end (HH:mm in timez
 GET /api/v1/workspaces/{id}/discovery returns the latest 20 workspace searches, newest first. POST to the same path with requestId (UUID), city (All, Delhi, Mumbai or Pune), sector (All, Retail or Health) and budget (string 1–6). Both require a privileged owner or administrator with active Basic or Premium access. Repeating a request ID with identical filters and allowance returns the saved snapshot. A changed request returns HTTP 409.
 
 Each snapshot contains the request fields, createdAt, used and results. Each result contains name, city, sector and sources with source and observedAt. Times are UTC. A duplicate observation uses another unit but retains both timestamps under one business. No contact details or outreach permissions are returned.
+
+## M06.2 · Website evidence
+
+POST /api/v1/workspaces/{id}/discovery/website accepts the saved search requestId, a zero-based position string from 0 to 5 and operation analyze or remove. The API resolves the business from the workspace snapshot. URLs and other additional fields are rejected. Privileged owners and administrators with an active plan can use this route. Missing results and removal before capture return 409.
+
+The response includes capturedAt in UTC, status, reason and evidence. Known and conflicting outcomes include exact booking quotes, availability, page and observedAt. Unknown outcomes report missing or timeout with no evidence. Removed reports contain no evidence. Reopening or resubmitting after removal never recreates the report.

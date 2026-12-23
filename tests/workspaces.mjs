@@ -284,6 +284,53 @@ export async function exerciseWorkspaces(db, env) {
         assert.equal(limited.used, 1);
         assert.equal(limited.results.length, 1);
         assert.deepEqual(await send(admin, 'GET', otherPath), { searches: [limited] });
+        const inspect = (
+          person,
+          root,
+          position,
+          operation = 'analyze',
+          status = 200,
+          requestId = filters.requestId,
+        ) => send(person, 'POST', root + '/website', { requestId, position, operation }, status);
+        await inspect(owner, otherPath, '0', 'analyze', 403);
+        await inspect(active, path, '0', 'analyze', 403);
+        await inspect(owner, path, '0', 'analyze', 409, randomUUID());
+        await inspect(admin, otherPath, '1', 'analyze', 409);
+        await inspect(owner, path, '0', 'remove', 409);
+        const [report, replay] = await Promise.all([
+          inspect(owner, path, '0'),
+          inspect(admin, path, '0'),
+        ]);
+        assert.deepEqual(report, replay);
+        assert.equal(report.status, 'conflict');
+        assert.equal(report.evidence.length, 2);
+        assert.equal((await inspect(owner, path, '1')).reason, 'timeout');
+        assert.equal((await inspect(owner, path, '2')).reason, 'missing');
+        assert.equal((await inspect(owner, path, '3')).status, 'known');
+        await inspect(active, path, '0', 'remove', 403);
+        const removed = await inspect(admin, path, '0', 'remove');
+        assert.equal(removed.status, 'removed');
+        assert.deepEqual(removed.evidence, []);
+        assert.deepEqual(await inspect(owner, path, '0'), removed);
+        assert.deepEqual(await inspect(owner, path, '0', 'remove'), removed);
+        assert.equal((await inspect(admin, otherPath, '0')).status, 'conflict');
+        assert.deepEqual(await send(owner, 'GET', path), { searches: [one] });
+        const fresh = await send(owner, 'POST', path, {
+          ...filters,
+          requestId: randomUUID(),
+          city: 'Delhi',
+          budget: '1',
+        });
+        assert.deepEqual(await inspect(owner, path, '0', 'analyze', 200, fresh.requestId), removed);
+        assert.equal(
+          (
+            await db.query(
+              'SELECT count(*)::int AS total FROM website_evidence WHERE workspace_id=$1 AND evidence IS NULL',
+              [a.id],
+            )
+          ).rows[0].total,
+          1,
+        );
       }
       const leads = '/' + a.id + '/leads',
         basicLeads = '/' + b.id + '/leads';
@@ -511,6 +558,7 @@ export async function exerciseWorkspaces(db, env) {
           'suppressions',
           'policy_decisions',
           'discovery_runs',
+          'website_evidence',
         ])
           assert.equal(
             (await db.query('SELECT FROM ' + table + ' WHERE workspace_id=$1', [a.id])).rowCount,

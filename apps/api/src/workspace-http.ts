@@ -13,6 +13,7 @@ import {
   HttpException,
 } from '@nestjs/common';
 type Operation =
+  | 'website'
   | 'discover'
   | 'savedSearches'
   | 'policyHistory'
@@ -50,6 +51,8 @@ type Operation =
   | 'remove'
   | 'changeRole';
 export type Command = {
+  position?: string;
+  operation?: string;
   city?: string;
   sector?: string;
   budget?: string;
@@ -106,6 +109,7 @@ type Request = {
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const matchFields = ['leadId', 'channel', 'purpose', 'scope'];
 const fields = {
+  website: ['requestId', 'position', 'operation'],
   discover: ['requestId', 'city', 'sector', 'budget'],
   savedSearches: [],
   policyHistory: [],
@@ -206,6 +210,8 @@ function parse(op: Operation, req: Request): Command {
         Number(value) > (field === 'threshold' ? 1000000 : 100000000))
     )
       reject(400);
+    if (field === 'operation' && !['analyze', 'remove'].includes(value)) reject(400);
+    if (field === 'position' && !/^[0-5]$/.test(value)) reject(400);
     if (field === 'city' && !['All', 'Delhi', 'Pune', 'Mumbai'].includes(value)) reject(400);
     if (field === 'sector' && !['All', 'Retail', 'Health'].includes(value)) reject(400);
     if (field === 'budget' && !/^[1-6]$/.test(value)) reject(400);
@@ -245,6 +251,7 @@ function parse(op: Operation, req: Request): Command {
   }
   return {
     op,
+    ...(op === 'website' ? { position: data.position!, operation: data.operation! } : {}),
     ...(op === 'discover' ? { city: data.city!, sector: data.sector!, budget: data.budget! } : {}),
     leadId: req.params.leadId ?? data.leadId ?? '',
     channel: data.channel ?? '',
@@ -305,6 +312,12 @@ export class WorkspaceController {
     return typeof result === 'number' ? reject(result) : result;
   }
 
+  @Post(':id/discovery/website')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  website(@Req() req: Request) {
+    return this.dispatch('website', req);
+  }
   @Get(':id/discovery')
   @Header('Cache-Control', 'no-store')
   savedSearches(@Req() req: Request) {

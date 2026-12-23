@@ -10,4 +10,5 @@ export const fakeSales: SalesProvider = {
 
 export { razorpay, type SandboxProvider } from './razorpay.ts';
 
+export { analyzeWebsite } from './website.ts';
 export { discover } from './discovery.ts';

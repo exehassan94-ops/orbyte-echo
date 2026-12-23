@@ -145,4 +145,7 @@ export const workspaces = {
   discover(bearer: string, id: string, body: { requestId: string; city: string; sector: string; budget: string }, signal: AbortSignal) {
     return requestWorkspace("POST", "/api/v1/workspaces/" + uuid(id) + "/discovery", bearer, signal, "DiscoveryRun", body);
   },
+  website(bearer: string, id: string, body: { requestId: string; position: string; operation: string }, signal: AbortSignal) {
+    return requestWorkspace("POST", "/api/v1/workspaces/" + uuid(id) + "/discovery/website", bearer, signal, "WebsiteReport", body);
+  },
 };

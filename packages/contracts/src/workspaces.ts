@@ -208,6 +208,42 @@ function policyEvent(e: unknown) {
 function validTime(t: unknown) {
   return typeof t === 'string' && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(t);
 }
+type WebsiteReport = {
+  capturedAt: string;
+  status: 'known' | 'conflict' | 'unknown' | 'removed';
+  reason: 'none' | 'timeout' | 'missing' | 'removed';
+  evidence: {
+    page: string;
+    observedAt: string;
+    quote: string;
+    availability: 'online' | 'in-person';
+  }[];
+};
+function validWebsite(v: unknown) {
+  if (!closed(v, 4) || !iso(v.capturedAt) || !Array.isArray(v.evidence) || v.evidence.length > 2)
+    return false;
+  if (!v.evidence.length)
+    return (
+      (v.status === 'unknown' && (v.reason === 'missing' || v.reason === 'timeout')) ||
+      (v.status === 'removed' && v.reason === 'removed')
+    );
+  const claims = new Set();
+  for (const entry of v.evidence) {
+    if (
+      !closed(entry, 4) ||
+      typeof entry.page !== 'string' ||
+      !/^https:\/\/[a-z]+\.example\.test\/[a-z]+$/.test(entry.page) ||
+      !iso(entry.observedAt) ||
+      !(
+        (entry.availability === 'online' && entry.quote === 'Online booking available.') ||
+        (entry.availability === 'in-person' && entry.quote === 'In-person booking only.')
+      )
+    )
+      return false;
+    claims.add(entry.availability);
+  }
+  return v.reason === 'none' && v.status === (claims.size > 1 ? 'conflict' : 'known');
+}
 type DiscoveryRun = {
   requestId: string;
   city: string;
@@ -266,6 +302,7 @@ function validRun(v: unknown) {
   return v.used === used && used <= Number(v.budget);
 }
 type Results = {
+  WebsiteReport: WebsiteReport;
   DiscoveryRun: DiscoveryRun;
   SavedSearches: { searches: DiscoveryRun[] };
   PolicyHistory: { events: PolicyEvent[]; hasMore: boolean };
@@ -467,6 +504,7 @@ function validWallet(v: unknown) {
   );
 }
 const validate = {
+  WebsiteReport: validWebsite,
   DiscoveryRun: validRun,
   SavedSearches: (v: unknown) =>
     closed(v, 1) &&

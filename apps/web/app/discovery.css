@@ -16,6 +16,24 @@
   color: var(--color-white);
   opacity: 0.84;
 }
+.website {
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+.website blockquote {
+  margin: 1rem 0;
+  padding-inline-start: 1rem;
+  border-inline-start: 2px solid var(--color-lime);
+}
+.website > button {
+  display: block;
+  margin-top: 1rem;
+  max-width: 100%;
+  white-space: normal;
+}
+.website h4 {
+  margin-block: 1rem;
+}
 .discovery article h3 {
   margin-block: 0.8rem;
 }

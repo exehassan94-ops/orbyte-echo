@@ -13,3 +13,24 @@ test('licensed fixtures debit raw observations before merging independent proven
   assert.equal(discover('Delhi', 'Retail', 6).used, 2);
   for (const n of [0, -1, 1.2, NaN, 7]) assert.throws(() => discover('All', 'All', n));
 });
+
+test('website observations keep conflicting quotes, classify gaps and never fetch URLs', async () => {
+  const { analyzeWebsite } = await import('../src/index.ts');
+  const check = (name) => analyzeWebsite(name);
+  const cedar = check('Cedar Demo Market');
+  assert.equal(cedar.status, 'conflict');
+  assert.deepEqual(
+    cedar.evidence.map((e) => e.availability),
+    ['online', 'in-person'],
+  );
+  assert.equal(new Set(cedar.evidence.map((e) => e.page)).size, 2);
+  assert.ok(cedar.evidence.every((e) => e.quote && Date.parse(e.observedAt)));
+  assert.deepEqual(check('Lake Demo Health'), {
+    status: 'unknown',
+    reason: 'timeout',
+    evidence: [],
+  });
+  for (const key of ['https://example.test', 'River Demo Store', 'Bay Demo Care'])
+    assert.deepEqual(check(key), { status: 'unknown', reason: 'missing', evidence: [] });
+  assert.equal(check('Grove Demo Clinic').status, 'known');
+});
