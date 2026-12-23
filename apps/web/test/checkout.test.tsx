@@ -277,6 +277,43 @@ it('requires refresh after stale settings and expires on access loss', async () 
   await waitFor(() => expect(expire).toHaveBeenCalled());
 });
 
+it('opens the usage statement on demand', async () => {
+  vi.spyOn(workspaces, 'walletSummary').mockResolvedValue(wallet);
+  vi.spyOn(workspaces, 'subscription').mockResolvedValue({ members: 1, subscription: basic });
+  vi.spyOn(workspaces, 'walletEntries')
+    .mockRejectedValueOnce(Error('offline'))
+    .mockResolvedValueOnce({ entries: [], hasMore: false })
+    .mockResolvedValueOnce({
+      entries: [
+        {
+          kind: 'settle' as const,
+          cursor: 'one',
+          eventId: 'one',
+          holdId: 'one',
+          createdAt: '2030-01-01T00:00:00.000Z',
+          timezone: 'Asia/Kolkata',
+          units: 2,
+          released: 1,
+          version: 1,
+          ratePaise: 100,
+          balance: 8,
+        },
+      ],
+      hasMore: true,
+    })
+    .mockRejectedValueOnce({ status: 403 });
+  view();
+  await click('Open wallet');
+  await click('View usage statement');
+  await click('Retry statement');
+  await screen.findByText('No wallet events yet.');
+  await click('Hide statement');
+  await click('View usage statement');
+  await screen.findByText(/Tariff v1/);
+  await click('Load older events');
+  await waitFor(() => expect(expire).toHaveBeenCalled());
+});
+
 it('shows the paid-through instant in the workspace timezone across midnight', async () => {
   vi.spyOn(workspaces, 'subscription').mockResolvedValue({ members: 1, subscription: basic });
   render(<Checkout id="a" bearer="synthetic" expire={expire} timezone="America/New_York" />);

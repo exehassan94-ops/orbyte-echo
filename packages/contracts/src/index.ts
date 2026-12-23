@@ -106,4 +106,7 @@ export const workspaces = {
   saveLimits(bearer: string, id: string, body: { limitPaise: string; threshold: string; version: string }, signal: AbortSignal) {
     return requestWorkspace("PATCH", "/api/v1/workspaces/" + uuid(id) + "/wallet/limits", bearer, signal, "WalletSummary", body);
   },
+  walletEntries(bearer: string, id: string, before: string | null, signal: AbortSignal) {
+    return requestWorkspace("GET", "/api/v1/workspaces/" + uuid(id) + "/wallet/entries" + (before === null ? "" : "?before=" + uuid(before)), bearer, signal, "WalletStatement");
+  },
 };

@@ -1885,6 +1885,64 @@
           }
         }
       }
+    },
+    "/api/v1/workspaces/{id}/wallet/entries": {
+      "get": {
+        "operationId": "walletEntries",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletStatement"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2400,6 +2458,96 @@
                 }
               }
             }
+          }
+        }
+      },
+      "WalletStatement": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["entries", "hasMore"],
+        "properties": {
+          "entries": {
+            "type": "array",
+            "maxItems": 25,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "cursor",
+                "eventId",
+                "holdId",
+                "createdAt",
+                "timezone",
+                "units",
+                "released",
+                "ratePaise",
+                "version",
+                "balance"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "included",
+                    "purchased",
+                    "promotional",
+                    "hold",
+                    "settle",
+                    "release",
+                    "adjust",
+                    "expired",
+                    "refunded"
+                  ]
+                },
+                "cursor": {
+                  "$ref": "#/components/schemas/Uuid"
+                },
+                "eventId": {
+                  "$ref": "#/components/schemas/Uuid"
+                },
+                "holdId": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Uuid"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "timezone": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "units": {
+                  "type": "integer"
+                },
+                "released": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "ratePaise": {
+                  "type": ["integer", "null"],
+                  "minimum": 1
+                },
+                "version": {
+                  "type": ["integer", "null"],
+                  "minimum": 1
+                },
+                "balance": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "hasMore": {
+            "type": "boolean"
           }
         }
       }

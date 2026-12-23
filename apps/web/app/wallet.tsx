@@ -1,5 +1,6 @@
 'use client';
 import { billingTime } from './billing-time';
+import Statement from './statement';
 import { useEffect, useRef, useState } from 'react';
 import { workspaces } from '@orbyte-echo/contracts';
 type Summary = Awaited<ReturnType<typeof workspaces.walletSummary>>;
@@ -179,6 +180,7 @@ export default function Wallet({
                 )}
               </>
             )}
+            <Statement id={id} bearer={bearer} expire={expire} />
             <h3>Test top-up invoices</h3>
             {!data.invoices.length && <p>No top-ups yet.</p>}
             {data.invoices.map((i) => (

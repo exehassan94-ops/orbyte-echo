@@ -77,6 +77,17 @@ for (const [path, operations] of Object.entries(spec.paths)) {
     for (const parameter of op.parameters) {
       const { name } = parameter;
       if (parameter.in === 'query') {
+        if (name === 'before') {
+          deepStrictEqual(parameter, {
+            in: 'query',
+            name: 'before',
+            required: false,
+            schema: { $ref: '#/components/schemas/Uuid' },
+          });
+          params.push('before: string | null');
+          route += ' + (before === null ? "" : "?before=" + uuid(before))';
+          continue;
+        }
         deepStrictEqual(parameter, {
           in: 'query',
           name: 'role',
@@ -139,7 +150,7 @@ for (const [path, operations] of Object.entries(spec.paths)) {
     );
   }
 }
-deepStrictEqual(workspaceMethods.length, 23);
+deepStrictEqual(workspaceMethods.length, 24);
 
 const client = `// Generated from openapi.json by pnpm generate.
 import { requestIdentity } from './identity.ts';

@@ -69,3 +69,23 @@
 .checkout .wallet .micro {
   color: var(--color-lime);
 }
+
+.checkout .wallet details {
+  border-block-start: 1px solid var(--line);
+  padding-block: 0.5rem;
+  overflow-wrap: anywhere;
+}
+.checkout .wallet summary {
+  cursor: pointer;
+  padding-block: 0.85rem;
+  font-weight: 600;
+}
+.checkout .wallet summary span {
+  display: block;
+  color: var(--color-lime);
+  margin-top: 0.4rem;
+}
+.checkout .wallet summary:focus-visible {
+  outline: 2px solid var(--color-lime);
+  outline-offset: 2px;
+}

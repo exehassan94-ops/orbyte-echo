@@ -85,3 +85,7 @@ Apply pnpm db:migrate with wallet writers stopped. Wallet controls use one works
 Run pnpm reconcile for a single repeatable local sweep using the existing restricted worker login. Each workspace uses its own transaction and lock. The worker checks purchased units against invoices and ledger consumption against pinned costs. It flags unresolved provider responses and holds at least one hour old. Confirmed terminal actions close unconfirmed reviews on the next run. Discrepancies remain for investigation. A sweep never charges, grants, releases or redials. One workspace failure rolls back separately and causes a nonzero exit after processing the rest. Retry the command after fixing the cause.
 
 To roll back, stop top-ups and holds first. Older writers cannot enforce limits. Keep invoices, reviews and ledger data intact.
+
+## M04.3 · Usage statement
+
+The read-only statement groups ledger splits by original operation under workspace row policies. It removes only available units at refund or expiry and ignores later releases into closed buckets. Replay and review records do not move credit. No migration or backfill required.

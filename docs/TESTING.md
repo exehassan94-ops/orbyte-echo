@@ -101,3 +101,7 @@ Run pnpm verify. The critical suite checks rounding, invalid inputs, overflow an
 Run pnpm verify. Test two simultaneous reservations competing for one remaining unit of budget, a zero limit, stale edits, foreign access, threshold rearming, duplicate pack requests, checkout rollback and concurrent monthly cap exhaustion. Verify the worker retries safely, retains uncertain holds and closes resolved reviews. Restore checks include wallet consumption.
 
 For a local demo open Subscription → Open wallet as a privileged owner in a paid simulation workspace. Set a threshold, save limits, review the test pack terms, confirm and refresh. Check one invoice and ten added minutes without a subscription change. Run pnpm reconcile to refresh reviews. No additional secrets are needed.
+
+## M04.3 · Usage statement
+
+Open the owner wallet, select View usage statement and expand a row using Enter. Check the original event, tariff and remaining minutes. The ledger fixture checks replay, pagination, refunds, split holds and authorization. Browser coverage checks mobile overflow and accessibility.

@@ -501,6 +501,7 @@ export async function exerciseWorkspaces(db, env) {
       await gateway.close();
     }
     await history(admin, a, 403);
+    await send(admin, 'GET', '/' + a.id + '/wallet/entries', undefined, 403);
     const [current] = await history(owner, a);
     assert.equal(current.minutes, 25);
     await cancel(admin, a, current.invoiceId, 403);
@@ -605,7 +606,18 @@ export async function exerciseWorkspaces(db, env) {
     await hook(paymentEvent(b, old.invoiceId, 'renewed', 59900), 409);
     await hook(paymentEvent(a, current.invoiceId, 'renewed', 59900), 409);
     assert.equal((await history(owner, a)).length, 1);
-    await exerciseWallet(db, env, service, owner, admin, create, checkout, hook, paymentEvent);
+    await exerciseWallet(
+      db,
+      env,
+      service,
+      owner,
+      admin,
+      create,
+      checkout,
+      hook,
+      paymentEvent,
+      send,
+    );
     await exerciseControls(
       db,
       env,

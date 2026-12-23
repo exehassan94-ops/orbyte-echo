@@ -1,3 +1,4 @@
+import { statement } from './statement.js';
 import { costs } from './costs.js';
 import { wallet, type WalletAction } from './wallet.js';
 import { razorpay, type SandboxProvider } from '@orbyte-echo/providers';
@@ -183,6 +184,8 @@ async function execute(
   await context(c.id);
   const role = await membership();
   if (!role) return 403;
+  if (c.op === 'walletEntries')
+    return actor.privileged && role === 'owner' ? statement(db, c.id, c.before) : 403;
   if (c.op === 'walletSummary' || c.op === 'topUp' || c.op === 'saveLimits')
     return actor.privileged && role === 'owner' ? costs(db, c, actor.id, !enabled) : 403;
   if (action)
