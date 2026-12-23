@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { workspaces } from '@orbyte-echo/contracts';
+import Website from './website';
 import { billingTime } from './billing-time';
 import './crm.css';
 import './discovery.css';
@@ -154,8 +155,8 @@ export default function Discovery({ id, bearer, timezone, expire }: Props) {
                 · {current.used} of {current.budget} units used
               </h3>
               {!current.results.length && <p>No matches. Try a broader filter.</p>}
-              {current.results.map((row) => (
-                <article key={row.name}>
+              {current.results.map((row, position) => (
+                <article key={current.requestId + position}>
                   <div className="micro">
                     {row.city} / {row.sector}
                   </div>
@@ -167,6 +168,14 @@ export default function Discovery({ id, bearer, timezone, expire }: Props) {
                       {timezone}
                     </p>
                   ))}
+                  <Website
+                    id={id}
+                    bearer={bearer}
+                    requestId={current.requestId}
+                    position={position}
+                    timezone={timezone}
+                    expire={expire}
+                  />
                 </article>
               ))}
             </div>

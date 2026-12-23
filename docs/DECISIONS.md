@@ -113,3 +113,7 @@ Daily 10:00 inclusive to 18:00 exclusive in workspace time is a configurable dat
 ## M06.1 · Discovery
 
 Use two first-party synthetic source adapters under a static allowlist. The demo allowance is one to six observations per search. Charge zero paise and count raw observations before grouping by exact name, city and sector. The last 20 snapshots double as reusable filters. No external provider, paid tariff, wallet mutation, import, scoring or communication is enabled. Real sources require verified license terms, data retention rules and a separate metered workflow before use.
+
+## M06.2 · Website evidence
+
+Only local synthetic pages can be analyzed. Match complete supported booking sentences in bounded first-party text. Preserve both observations on conflict. Unavailable or inconclusive pages stay unknown. The adapter simulates timeout and performs no DNS, fetching, script execution, outreach or paid research. Reuse captures to avoid duplicate processing. Deletion applies to website evidence across an entire workspace. Live crawling, scoring and pitches remain outside this increment.

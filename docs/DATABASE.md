@@ -105,3 +105,7 @@ Migration 202612220009_policy adds workspace call_start and call_end plus append
 ## M06.1 · Discovery
 
 Migration 202612230001_discovery adds discovery_runs with a workspace and request primary key, actor, immutable filters, capped observations, source snapshots and an ordered history index. The identity role can read and insert under workspace, privilege and active-plan policies. Inserts additionally match the session actor. The workspace transaction lock serializes duplicate requests. The database checks raw source count against used and budget. On rollback restore the prior application and retain the additive table for replay. No migration deletes CRM or permission records.
+
+## M06.2 · Website evidence
+
+Migration 202612230002_website adds website_evidence under workspace row policies. Its key follows the exact discovery business name, city and sector within a workspace. The workspace lock serializes capture and removal. Removal clears the entire JSON payload, retaining the business key, actor IDs and timestamps to prevent recapture across searches. The runtime role cannot restore the payload or delete the marker. Directory observations and other workspaces remain intact. Existing backups are separate and may predate removal. Roll back the application while retaining the additive table and removal markers.

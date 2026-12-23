@@ -106,6 +106,18 @@ test('workspace HTTP contract rejects untrusted fields, missing credentials and 
   const path = '/' + id + '/discovery';
   const searchBody = { city: 'Delhi', sector: 'All', budget: '2', requestId: id };
   await send('GET', path, undefined, 200);
+  const websiteBody = { requestId: id, position: '0', operation: 'analyze' };
+  await send('POST', path + '/website', websiteBody, 200);
+  await send('POST', path + '/website', { ...websiteBody, operation: 'remove' }, 200);
+  for (const patch of [
+    { url: 'https://example.test' },
+    { position: '-1' },
+    { position: '6' },
+    { position: 0 },
+    { operation: 'live' },
+    { requestId: 'bad' },
+  ])
+    await send('POST', path + '/website', { ...websiteBody, ...patch }, 400);
   await send('POST', path, searchBody, 200);
   for (const change of [
     { city: 'unknown' },

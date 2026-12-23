@@ -121,3 +121,7 @@ In CRM open a lead, check permission, request a source or recipient review, insp
 ## M06.1 · Discovery
 
 Open Discovery as a privileged workspace owner on an active plan. Select Delhi, Retail and two units. Verify one business with two sources. Leave and reopen the saved snapshot. Lower the budget to one and verify only one observation. Pune and Retail should be empty. Test unauthorized roles, plan loss, cross-tenant reads, replay after timeout, conflicting request IDs, recovery from backup, reduced motion, keyboard controls and narrow screens.
+
+## M06.2 · Website evidence
+
+In Discovery, run an unfiltered six-unit search. Analyze Cedar for conflicting quotes, Lake for a timeout, River for a missing website, Grove for a supported finding and Bay for insufficient text. Verify keyboard controls, cancellation, confirmation and the removed state across a new matching search. Use disposable workspaces for deletion. Integration tests cover races, closed inputs, role and workspace boundaries, backup restoration and deletion replay.

@@ -4,6 +4,7 @@ datasource db {
 }
 
 model Workspace {
+  websiteEvidence  WebsiteEvidence[]
   discoveries      DiscoveryRun[]
   callStart        DateTime          @default(dbgenerated("'10:00:00'::time without time zone")) @map("call_start") @db.Time(0)
   callEnd          DateTime          @default(dbgenerated("'18:00:00'::time without time zone")) @map("call_end") @db.Time(0)
@@ -453,4 +454,20 @@ model DiscoveryRun {
   @@id([workspaceId, requestId])
   @@index([workspaceId, createdAt, requestId], map: "discovery_recent")
   @@map("discovery_runs")
+}
+
+model WebsiteEvidence {
+  workspaceId String    @map("workspace_id") @db.Uuid
+  business    String
+  city        String
+  sector      String
+  actorId     String    @map("actor_id") @db.Uuid
+  capturedAt  DateTime  @default(dbgenerated("clock_timestamp()")) @map("captured_at") @db.Timestamptz(6)
+  evidence    Json?
+  removedAt   DateTime? @map("removed_at") @db.Timestamptz(6)
+  removedBy   String?   @map("removed_by") @db.Uuid
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([workspaceId, business, city, sector])
+  @@map("website_evidence")
 }
