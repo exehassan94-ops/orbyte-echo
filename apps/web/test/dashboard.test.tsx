@@ -434,3 +434,18 @@ it('checks precise evidence, records, withdraws, cancels and confirms suppressio
   await screen.findByText('All channels suppressed.');
   expect(screen.queryByText('Record permission')).toBeNull();
 });
+
+vi.mock('../app/checkout', () => ({
+  default: ({ timezone }: { timezone?: string }) => <p>Checkout zone {timezone}</p>,
+}));
+it('waits for workspace data before showing billing after a failed read', async () => {
+  history.replaceState(null, '', '#billing/a');
+  vi.mocked(workspaces.dashboard)
+    .mockRejectedValueOnce(Error())
+    .mockResolvedValue({ ...blank, timezone: 'America/New_York' });
+  view();
+  await screen.findByRole('button', { name: 'Retry' });
+  expect(screen.queryByText(/Checkout zone/)).toBeNull();
+  click('Retry');
+  await screen.findByText('Checkout zone America/New_York');
+});
