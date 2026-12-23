@@ -207,7 +207,12 @@ async function execute(
        ORDER BY n.id DESC LIMIT 50`,
       [c.id, actor.id],
     );
-    return { profile: profile.rows[0] ?? null, notifications: notifications.rows };
+    const zone = await db.query('SELECT timezone FROM workspaces WHERE id=$1', [c.id]);
+    return {
+      timezone: zone.rows[0].timezone,
+      profile: profile.rows[0] ?? null,
+      notifications: notifications.rows,
+    };
   }
   if (c.op === 'updateNotifications') {
     // Never advance a cursor to a future or foreign workspace notification.

@@ -131,7 +131,7 @@ test('dashboard reads and versioned updates use scoped requests', async (t) => {
     version: userId,
   };
   const item = { id: 4, message: 'Business profile updated', read: false };
-  const data = { profile, notifications: [item] };
+  const data = { timezone: 'America/New_York', profile, notifications: [item] };
   const seen: unknown[] = [];
   let response: unknown = data;
   t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
@@ -156,6 +156,9 @@ test('dashboard reads and versioned updates use scoped requests', async (t) => {
   for (response of [
     null,
     { ...data, extra: 1 },
+    { ...data, timezone: 1 },
+    { ...data, timezone: 'Invalid/Zone' },
+    { profile: null, notifications: [], extra: 1 },
     { ...data, notifications: 1 },
     { ...data, notifications: Array(51).fill(item) },
     { ...data, notifications: [item, item] },
