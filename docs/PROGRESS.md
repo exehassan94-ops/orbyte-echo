@@ -118,6 +118,12 @@ M00 verified through M00.4 on the review branch. Each milestone needs separate a
 
 Documentation only. Initial presence check rejected the missing governance files as expected. No package manifest or repository checker exists. No application test, coverage, production build, migration or deployment evidence exists. This historical checkpoint predates M00.1.
 
+### PR #1 Redis review
+
+GitGuardian incident 43833206 identified a Compose variable expression on line 21 of 7b35ef8. No password literal was stored there. Redis now requires the generated 48-character lowercase hex value and consumes configuration through standard input. The original regression check failed on the command-line argument. Three infrastructure checks passed after correction. An isolated Docker run returned NOAUTH without credentials and PONG with credentials.
+
+The first hosted verification passed after the Redis change. GitGuardian continued to report the historical variable expression. Classified only incident 43833206 as a false positive in GitGuardian after verifying its original location. No scanner exclusions or branch rule changes were needed.
+
 ### M02.1 — Public website
 
 - [x] Responsive navigation, motion controls, public product story, simulated demo, pricing, FAQ, documentation, support, policies and synthetic account access. Health checks moved to /status. Production build passed locally. The first hosted run found chapter name mismatches and a duplicate footer locator. Updated the accessible names and scoped status checks to the visible landmark. Local browser checks reproduced a selector issue with a decorative arrow and verified the accessible button instead. Independent review led to POST-only forms disabled until hydration and local session cleanup on sign-out failure or expiry.

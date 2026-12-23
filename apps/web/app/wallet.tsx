@@ -1,4 +1,5 @@
 'use client';
+import { billingTime } from './billing-time';
 import Statement from './statement';
 import { useEffect, useRef, useState } from 'react';
 import { workspaces } from '@orbyte-echo/contracts';
@@ -7,10 +8,12 @@ const money = (paise: number) => '₹' + (paise / 100).toFixed(2);
 export default function Wallet({
   id,
   bearer,
+  timezone = 'Asia/Kolkata',
   expire,
 }: {
   id: string;
   bearer: string;
+  timezone?: string | undefined;
   expire: (reason?: string) => void;
 }) {
   const [data, setData] = useState<Summary>();
@@ -186,8 +189,7 @@ export default function Wallet({
                   {money(i.amountPaise)} · {i.minutes} minutes
                 </strong>
                 <p>
-                  {new Date(i.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
-                  · {i.invoiceId}
+                  {billingTime(i.createdAt, timezone)} {timezone}· {i.invoiceId}
                 </p>
               </article>
             ))}

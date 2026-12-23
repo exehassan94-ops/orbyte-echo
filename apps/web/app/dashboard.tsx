@@ -366,7 +366,14 @@ export default function Dashboard({
                 (active.role !== 'owner' ? (
                   <p>Only the workspace owner can manage a subscription.</p>
                 ) : (
-                  !state.offline && <Checkout id={active.id} bearer={bearer} expire={expire} />
+                  !state.offline && (
+                    <Checkout
+                      timezone={state.data?.timezone}
+                      id={active.id}
+                      bearer={bearer}
+                      expire={expire}
+                    />
+                  )
                 ))}
               {section === 'team' && !state.offline && (
                 <Team bearer={bearer} space={active} expire={expire} notify={state.refresh} />
