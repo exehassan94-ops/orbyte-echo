@@ -282,7 +282,9 @@ export default function Checkout({
           ))}
         </section>
       )}
-      {!busy && !error && !selection && <Wallet id={id} bearer={bearer} expire={expire} />}
+      {!busy && !error && !selection && (
+        <Wallet timezone={timezone} id={id} bearer={bearer} expire={expire} />
+      )}
     </section>
   );
 }
