@@ -1,6 +1,34 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { workspaces } from '../src/index.ts';
+test('discovery enforces observation accounting and timestamped source contracts', async (t) => {
+  const body = { requestId: id, city: 'Delhi', sector: 'Retail', budget: '2' };
+  const source = { source: 'Directory', observedAt: '2026-01-12T05:00:00.000Z' };
+  const row = { name: 'Cedar', city: 'Delhi', sector: 'Retail', sources: [source] };
+  const run = { ...body, used: 1, createdAt: source.observedAt, results: [row] };
+  let data: unknown = run;
+  t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+    assert.equal(url, '/api/v1/workspaces/' + id + '/discovery');
+    if (init.method === 'POST') assert.deepEqual(JSON.parse(String(init.body)), body);
+    return Response.json(data);
+  });
+  const post = () => workspaces.discover(bearer, id, body, signal);
+  assert.deepEqual(await post(), run);
+  data = { searches: [run] };
+  assert.deepEqual(await workspaces.savedSearches(bearer, id, signal), data);
+  for (data of [
+    null,
+    { ...run, city: 'Mars' },
+    { ...run, used: 2 },
+    { ...run, budget: '0' },
+    { ...run, used: 3 },
+    { ...run, results: [{ ...row, city: 'Mumbai' }] },
+    { ...run, results: [{ ...row, sources: [{ ...source, observedAt: 'bad' }] }] },
+    { ...run, results: [{ ...row, sources: [] }] },
+    { ...run, results: [{ ...row, sources: [source, source] }], used: 2 },
+  ])
+    await assert.rejects(post(), /Invalid workspace/);
+});
 const signal = new AbortController().signal;
 const bearer = 'b'.repeat(43);
 const token = 'a'.repeat(43);

@@ -1,3 +1,4 @@
+import { discovery } from './discovery.js';
 import { permissions } from './consent.js';
 import { crm } from './crm.js';
 import { statement } from './statement.js';
@@ -186,6 +187,10 @@ async function execute(
   await context(c.id);
   const role = await membership();
   if (!role) return 403;
+  if (c.op === 'discover' || c.op === 'savedSearches')
+    return actor.privileged && ['owner', 'administrator'].includes(role)
+      ? discovery(db, c, actor.id)
+      : 403;
   if (
     [
       'policyHistory',

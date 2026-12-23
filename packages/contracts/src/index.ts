@@ -139,4 +139,10 @@ export const workspaces = {
   policyHistory(bearer: string, id: string, leadId: string, before: string | null, signal: AbortSignal) {
     return requestWorkspace("GET", "/api/v1/workspaces/" + uuid(id) + "/leads/" + uuid(leadId) + "/policy-history" + (before === null ? "" : "?before=" + uuid(before)), bearer, signal, "PolicyHistory");
   },
+  savedSearches(bearer: string, id: string, signal: AbortSignal) {
+    return requestWorkspace("GET", "/api/v1/workspaces/" + uuid(id) + "/discovery", bearer, signal, "SavedSearches");
+  },
+  discover(bearer: string, id: string, body: { requestId: string; city: string; sector: string; budget: string }, signal: AbortSignal) {
+    return requestWorkspace("POST", "/api/v1/workspaces/" + uuid(id) + "/discovery", bearer, signal, "DiscoveryRun", body);
+  },
 };

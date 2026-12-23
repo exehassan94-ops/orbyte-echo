@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-M00 approved including the M00.2 shell. M00.1–M00.3 passed locally. M00.4 passed hosted verification. M01 approved. M01.1 verified on draft PR #2. M01.2 verified on [draft PR #3](https://github.com/exehassan94-ops/orbyte-echo/pull/3). M01.3 verified on [draft PR #4](https://github.com/exehassan94-ops/orbyte-echo/pull/4). M01 complete on the review branch. M02.1 verified on [draft PR #5](https://github.com/exehassan94-ops/orbyte-echo/pull/5). M02.2 reviewed on [draft PR #6](https://github.com/exehassan94-ops/orbyte-echo/pull/6). M02.3 on [draft PR #7](https://github.com/exehassan94-ops/orbyte-echo/pull/7). M03.1 verified on [draft PR #8](https://github.com/exehassan94-ops/orbyte-echo/pull/8). M03.2 verified on [draft PR #9](https://github.com/exehassan94-ops/orbyte-echo/pull/9). M03.3 verified in Razorpay Test Mode. M04.1 verified on [draft PR #11](https://github.com/exehassan94-ops/orbyte-echo/pull/11). M04 complete on [draft PR #13](https://github.com/exehassan94-ops/orbyte-echo/pull/13). M05 complete on [draft PR #16](https://github.com/exehassan94-ops/orbyte-echo/pull/16). M06.1 awaits approval. M05.2 verified on [draft PR #15](https://github.com/exehassan94-ops/orbyte-echo/pull/15). M05.1 verified on [draft PR #14](https://github.com/exehassan94-ops/orbyte-echo/pull/14). See the verification record below. [Specification](../README.md) · [Instructions](../AGENTS.md) · [Architecture](ARCHITECTURE.md) · [Testing](TESTING.md) · [Decisions](DECISIONS.md)
+M00 approved including the M00.2 shell. M00.1–M00.3 passed locally. M00.4 passed hosted verification. M01 approved. M01.1 verified on draft PR #2. M01.2 verified on [draft PR #3](https://github.com/exehassan94-ops/orbyte-echo/pull/3). M01.3 verified on [draft PR #4](https://github.com/exehassan94-ops/orbyte-echo/pull/4). M01 complete on the review branch. M02.1 verified on [draft PR #5](https://github.com/exehassan94-ops/orbyte-echo/pull/5). M02.2 reviewed on [draft PR #6](https://github.com/exehassan94-ops/orbyte-echo/pull/6). M02.3 on [draft PR #7](https://github.com/exehassan94-ops/orbyte-echo/pull/7). M03.1 verified on [draft PR #8](https://github.com/exehassan94-ops/orbyte-echo/pull/8). M03.2 verified on [draft PR #9](https://github.com/exehassan94-ops/orbyte-echo/pull/9). M03.3 verified in Razorpay Test Mode. M04.1 verified on [draft PR #11](https://github.com/exehassan94-ops/orbyte-echo/pull/11). M04 complete on [draft PR #13](https://github.com/exehassan94-ops/orbyte-echo/pull/13). M05 complete on [draft PR #16](https://github.com/exehassan94-ops/orbyte-echo/pull/16). M06.1 is in verification. M05.2 verified on [draft PR #15](https://github.com/exehassan94-ops/orbyte-echo/pull/15). M05.1 verified on [draft PR #14](https://github.com/exehassan94-ops/orbyte-echo/pull/14). See the verification record below. [Specification](../README.md) · [Instructions](../AGENTS.md) · [Architecture](ARCHITECTURE.md) · [Testing](TESTING.md) · [Decisions](DECISIONS.md)
 
 Status key — [ ] Pending, [~] In progress, [x] Completed and verified, [!] Blocked, [F] Failed testing.
 
@@ -38,7 +38,7 @@ M00 verified through M00.4 on the review branch. Each milestone needs separate a
 - [x] M03 · Subscriptions and payments
 - [x] M04 · Wallet and cost controls
 - [x] M05 · CRM and contact permissions
-- [ ] M06 · Discovery and business research
+- [~] M06 · Discovery and business research
 - [ ] M07 · Assistant builder and grounded responses
 - [ ] M08 · Browser voice playground
 - [ ] M09 · Telephony and campaign execution
@@ -186,11 +186,16 @@ The first hosted verification passed after the Redis change. GitGuardian continu
 
 - [x] Reproduced missing routes, policy module and review UI. Added exclusion reasons, simulated calling window, review holds and audit history. Focused API, critical, contract and UI suites passed. No delivery enabled.
 - [x] [Hosted verification](https://github.com/exehassan94-ops/orbyte-echo/actions/runs/51135532240) passed 122 unit, 4 integration, 34 contract, 22 browser and 15 critical tests. Integration coverage reached 99.67% lines and 95.13% branches. Review panel coverage reached 100% lines and 96.87% branches locally. Lint, types, builds, migration, restore and GitGuardian passed. Independent review prompted deterministic review ordering and rejection of 24:00. Fixed an ambiguous browser selector and inspected desktop and mobile screenshots. Verified the local preview, denial of unauthorized history requests and a rolled-back policy lifecycle.
-- [ ] M06.1 licensed discovery adapters, filters, saved searches, timestamps and budgets await explicit approval.
+- [~] M06.1 approved. See the current verification record below.
 
 ### Pre-M06 stack synchronization
 
 - [x] PR #2 targets main. PRs #3–16 each include and target their predecessor. All 15 heads passed hosted verification and GitGuardian through [8eb3270](https://github.com/exehassan94-ops/orbyte-echo/actions/runs/51280967986). Main remains at 954bd09.
 - [x] Redis authentication checks propagated from main. [PR #8 recovery verification](https://github.com/exehassan94-ops/orbyte-echo/actions/runs/51280972889) passed after replacing the stopped test container while retaining its volume.
 - [x] Billing waits for workspace data and displays stored UTC instants in the workspace timezone. Deploy the updated dashboard client before the API because older clients reject extra fields. Local regression suites passed 14 checkout, 17 dashboard and 15 contract tests.
-- [ ] Await owner approval before merging in ascending order using merge commits. Recheck each base and CI after every merge. M06 remains pending.
+- [x] PRs #2–16 merged sequentially. All 15 main checks passed through 18ba5fa.
+
+### M06.1 · Discovery
+
+- [~] Two synthetic sources, capped filters, saved snapshots, timestamped provenance and a dashboard view. Initial tests reproduced missing adapter, client, route, table and UI. Independent review found a conflict retry loop. Reproduced and corrected it. Provider coverage reached 100% lines and branches. Six local UI tests passed with 100% lines and 90% branches. Full verification pending. No external licensing or paid use enabled.
+- [ ] M06.2 awaits approval.

@@ -4,6 +4,7 @@ datasource db {
 }
 
 model Workspace {
+  discoveries      DiscoveryRun[]
   callStart        DateTime          @default(dbgenerated("'10:00:00'::time without time zone")) @map("call_start") @db.Time(0)
   callEnd          DateTime          @default(dbgenerated("'18:00:00'::time without time zone")) @map("call_end") @db.Time(0)
   companies        Company[]
@@ -435,4 +436,21 @@ model PolicyDecision {
   @@id([workspaceId, leadId, id])
   @@index([workspaceId, leadId, createdAt, id], map: "decision_order")
   @@map("policy_decisions")
+}
+
+model DiscoveryRun {
+  workspaceId String    @map("workspace_id") @db.Uuid
+  requestId   String    @map("request_id") @db.Uuid
+  actorId     String    @map("actor_id") @db.Uuid
+  city        String
+  sector      String
+  budget      Int
+  used        Int
+  results     Json
+  createdAt   DateTime  @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([workspaceId, requestId])
+  @@index([workspaceId, createdAt, requestId], map: "discovery_recent")
+  @@map("discovery_runs")
 }

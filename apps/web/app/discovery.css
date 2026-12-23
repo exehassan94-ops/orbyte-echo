@@ -1,0 +1,21 @@
+.discovery {
+  max-width: 62rem;
+}
+.discovery label {
+  flex: 1 1 9rem;
+}
+.discovery .crm-bar {
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+.discovery .action {
+  max-width: 100%;
+}
+.discovery article p,
+.discovery small {
+  color: var(--color-white);
+  opacity: 0.84;
+}
+.discovery article h3 {
+  margin-block: 0.8rem;
+}

@@ -13,6 +13,8 @@ import {
   HttpException,
 } from '@nestjs/common';
 type Operation =
+  | 'discover'
+  | 'savedSearches'
   | 'policyHistory'
   | 'reviewLead'
   | 'eligibility'
@@ -48,6 +50,9 @@ type Operation =
   | 'remove'
   | 'changeRole';
 export type Command = {
+  city?: string;
+  sector?: string;
+  budget?: string;
   review?: string;
   channel?: string;
   purpose?: string;
@@ -101,6 +106,8 @@ type Request = {
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const matchFields = ['leadId', 'channel', 'purpose', 'scope'];
 const fields = {
+  discover: ['requestId', 'city', 'sector', 'budget'],
+  savedSearches: [],
   policyHistory: [],
   reviewLead: ['leadId', 'review', 'version'],
   eligibility: matchFields,
@@ -199,6 +206,9 @@ function parse(op: Operation, req: Request): Command {
         Number(value) > (field === 'threshold' ? 1000000 : 100000000))
     )
       reject(400);
+    if (field === 'city' && !['All', 'Delhi', 'Pune', 'Mumbai'].includes(value)) reject(400);
+    if (field === 'sector' && !['All', 'Retail', 'Health'].includes(value)) reject(400);
+    if (field === 'budget' && !/^[1-6]$/.test(value)) reject(400);
     if (field === 'csv' && (!value.trim() || Buffer.byteLength(value) > 32768)) reject(400);
     if (field === 'mode' && !['preview', 'commit'].includes(value)) reject(400);
 
@@ -235,6 +245,7 @@ function parse(op: Operation, req: Request): Command {
   }
   return {
     op,
+    ...(op === 'discover' ? { city: data.city!, sector: data.sector!, budget: data.budget! } : {}),
     leadId: req.params.leadId ?? data.leadId ?? '',
     channel: data.channel ?? '',
     purpose: data.purpose ?? '',
@@ -294,6 +305,17 @@ export class WorkspaceController {
     return typeof result === 'number' ? reject(result) : result;
   }
 
+  @Get(':id/discovery')
+  @Header('Cache-Control', 'no-store')
+  savedSearches(@Req() req: Request) {
+    return this.dispatch('savedSearches', req);
+  }
+  @Post(':id/discovery')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  discover(@Req() req: Request) {
+    return this.dispatch('discover', req);
+  }
   @Get(':id/leads/:leadId/policy-history')
   @Header('Cache-Control', 'no-store')
   policyHistory(@Req() req: Request) {

@@ -14,6 +14,7 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
     if (m.type() === 'error') errors.push(m.text());
   });
   const token = 'q'.repeat(43);
+  let savedDiscovery: object[] = [];
   let held = false;
   let reviewVersion = '';
   let granted = false;
@@ -43,6 +44,27 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
       return send({ workspaces: onboarded ? [west, east] : [] });
     }
 
+    if (path.endsWith('/discovery')) {
+      if (r.method() === 'GET') return send({ searches: savedDiscovery });
+      const body = r.postDataJSON();
+      expect(body).toMatchObject({ city: 'Delhi', sector: 'Retail', budget: '2' });
+      const createdAt = '2026-01-12T05:00:00.000Z';
+      const snapshot = {
+        ...body,
+        used: 2,
+        createdAt,
+        results: [
+          {
+            name: 'Cedar Demo Market',
+            city: 'Delhi',
+            sector: 'Retail',
+            sources: ['Directory', 'Registry'].map((source) => ({ source, observedAt: createdAt })),
+          },
+        ],
+      };
+      savedDiscovery = [snapshot];
+      return send(snapshot);
+    }
     const contact = { name: 'Sam', email: 'sam@example.test', company: 'Cedar', phone: '' };
 
     if (path.endsWith('/consents') || path.endsWith('/consents/withdrawals')) {
@@ -322,6 +344,30 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
   await button('Close wallet').click();
   await page.setViewportSize({ width: 1280, height: 850 });
   await page.screenshot({ path: info.outputPath('public-subscription.png') });
+  await button('Discovery').press('Enter');
+  await page.getByLabel('City', { exact: true }).selectOption('Delhi');
+  await page.getByLabel('Sector', { exact: true }).selectOption('Retail');
+  await page.getByLabel('Source budget').selectOption('2');
+  await button('Search and save').press('Enter');
+  await expect(page.getByText('Cedar Demo Market')).toBeVisible();
+  await expect(page.getByText(/Registry · Observed/)).toBeVisible();
+  await button('Overview').click();
+  await button('Discovery').click();
+  await button('Delhi · Retail · 2 units').click();
+  await expect(page.getByText('Cedar Demo Market')).toBeVisible();
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: 820 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await page
+      .locator('.discovery')
+      .screenshot({ path: info.outputPath('public-discovery-' + width + '.png') });
+  }
+  const scanDiscovery = await new AxeBuilder({ page }).include('.discovery').analyze();
+  expect(
+    scanDiscovery.violations.filter((v) => ['critical', 'serious'].includes(v.impact ?? '')),
+  ).toEqual([]);
   await button('CRM').click();
   await page.getByLabel('CSV text').fill('name,email,phone,company\nSam,sam@example.test,,Cedar');
   await button('Preview CSV').click();
