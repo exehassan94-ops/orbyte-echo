@@ -17,7 +17,7 @@ async function connect(base, actor, workspaceId, denied = false) {
   if (denied) socket.disconnect();
   return socket;
 }
-import { randomBytes, createHmac } from 'node:crypto';
+import { randomBytes, createHmac, randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { listen } from '../apps/api/dist/main.js';
 import { workspaces } from '../apps/api/dist/workspaces.js';
@@ -91,7 +91,118 @@ export async function exerciseWorkspaces(db, env) {
     await send(admin, 'GET', members, undefined, 403);
     assert.deepEqual((await send(admin, 'GET', '')).workspaces, [b]);
     await invite(owner, admin, 'administrator', 409);
-    await db.query('UPDATE workspaces SET member_limit=3 WHERE id=$1', [a.id]);
+    const requestId = randomUUID();
+    const basic = { requestId, plan: 'Basic', interval: 'month' };
+    const premium = { ...basic, plan: 'Premium' };
+    const checkout = (user, workspace, body, status = 200) =>
+      send(user, 'POST', '/' + workspace.id + '/checkout', body, status);
+    const gate = (user, workspace, feature, status = 200) =>
+      send(user, 'POST', '/' + workspace.id + '/entitlements', { feature }, status);
+    const subscription = (user, workspace, status = 200) =>
+      send(user, 'GET', '/' + workspace.id + '/subscription', undefined, status);
+    const count = async () =>
+      (await db.query('SELECT count(*)::int AS total FROM fake_checkouts')).rows[0].total;
+    assert.deepEqual(await subscription(owner, a), { subscription: null, members: 1 });
+    await gate(owner, a, 'crm', 403);
+    await checkout(owner, b, basic, 403);
+    for (const invalid of [{ plan: 'Free' }, { interval: 'year' }, { amountPaise: 1 }])
+      await checkout(owner, a, { ...basic, ...invalid }, 400);
+    assert.equal(await count(), 0);
+    await assert.rejects(
+      db.query("UPDATE plan_versions SET members=10 WHERE plan='Basic'"),
+      /immutable/,
+    );
+    await assert.rejects(db.query("DELETE FROM plan_versions WHERE plan='Premium'"), /immutable/);
+    const { plans } = await import('../apps/web/app/plans.ts');
+    assert.deepEqual(
+      (
+        await db.query(
+          "SELECT plan AS name,amount_paise/100 AS price,'month' AS interval,assistants,leads,campaigns,members,minutes,advanced FROM plan_versions WHERE version=1 ORDER BY plan",
+        )
+      ).rows,
+      plans,
+    );
+    // Roll back a failed simulated payment, then retry with exactly the same key.
+    await db.query(`CREATE FUNCTION public.fail_test_payment() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN RAISE EXCEPTION 'simulated decline'; END $$;
+      CREATE TRIGGER fail_test_payment AFTER INSERT ON fake_checkouts FOR EACH ROW EXECUTE FUNCTION public.fail_test_payment()`);
+    try {
+      await checkout(owner, a, premium, 503);
+    } finally {
+      await db.query(
+        'DROP TRIGGER fail_test_payment ON fake_checkouts; DROP FUNCTION public.fail_test_payment()',
+      );
+    }
+    assert.equal(await count(), 0);
+    await gate(owner, a, 'workflows', 403);
+    const [receipt, duplicate] = await Promise.all([
+      checkout(owner, a, premium),
+      checkout(owner, a, premium),
+    ]);
+    assert.deepEqual(receipt, duplicate);
+    assert.equal(receipt.amountPaise, 59900);
+    assert.equal(receipt.memberLimit, 3);
+    assert.equal(receipt.simulated, true);
+    assert.equal(receipt.interval, 'month');
+    assert.equal(receipt.version, 1);
+    assert.equal((await subscription(owner, a)).subscription.endsAt, receipt.endsAt);
+    await checkout(owner, a, basic, 409);
+    await checkout(owner, a, { ...premium, requestId: randomUUID() }, 409);
+    assert.equal(await count(), 1);
+    await gate(owner, a, 'workflows');
+    // A historical Premium period leaves an existing second member in place on downgrade.
+    const retained = await account('retained@example.org');
+    await db.query("INSERT INTO memberships(workspace_id,user_id,role) VALUES($1,$2,'sales')", [
+      b.id,
+      retained.id,
+    ]);
+    await db.query(
+      "INSERT INTO fake_checkouts(workspace_id,request_id,plan,version,started_at) VALUES($1,$2,'Premium',1,now()-interval '2 months')",
+      [b.id, randomUUID()],
+    );
+    await gate(admin, b, 'workflows', 403);
+    await checkout(retained, b, basic, 403);
+    await subscription(retained, b, 403);
+    const outcomes = await Promise.all([
+      checkout(admin, b, basic, 0),
+      checkout(admin, b, { ...basic, requestId: randomUUID() }, 0),
+    ]);
+    assert.deepEqual(outcomes.sort(), [200, 409]);
+    const status = await subscription(admin, b);
+    assert.equal(status.members, 2);
+    assert.equal(status.subscription.amountPaise, 39900);
+    assert.equal(await count(), 3);
+    await gate(admin, b, 'workflows', 403);
+    await gate(retained, b, 'csv');
+    await send(
+      admin,
+      'POST',
+      '/' + b.id + '/invitations',
+      { email: 'blocked@example.org', role: 'sales' },
+      409,
+    );
+    assert.equal((await send(admin, 'GET', '/' + b.id + '/members')).members.length, 2);
+    await assert.rejects(db.query('DELETE FROM fake_checkouts'), /immutable/);
+    await db.query('BEGIN; SET LOCAL ROLE echo_identity');
+    await db.query(
+      "SELECT set_config('echo.user_id',$1,true),set_config('echo.workspace_id',$2,true)",
+      [retained.id, b.id],
+    );
+    assert.equal((await db.query('SELECT * FROM fake_checkouts')).rowCount, 0);
+    assert.deepEqual((await db.query('SELECT * FROM public.active_limits()')).rows, [
+      { members: 1, advanced: false },
+    ]);
+    await db.query("SELECT set_config('echo.workspace_id',$1,true)", [a.id]);
+    assert.equal((await db.query('SELECT * FROM public.active_limits()')).rowCount, 0);
+    await db.query("SELECT set_config('echo.user_id',$1,true)", [owner.id]);
+    await assert.rejects(
+      db.query(
+        "INSERT INTO fake_checkouts(workspace_id,request_id,plan,version) VALUES($1,$2,'Premium',1)",
+        [a.id, randomUUID()],
+      ),
+      { code: '23P01' },
+    );
+    await db.query('ROLLBACK');
     await invite(owner, owner, 'manager', 409);
     await invite(owner, { email: 'offline@example.org' }, 'manager', 503);
     assert.equal((await db.query('SELECT * FROM invitations')).rowCount, 0);
@@ -148,7 +259,11 @@ export async function exerciseWorkspaces(db, env) {
         { action, through: String(through) },
         status,
       );
-    assert.deepEqual(await dashboard(admin, b.id), { profile: null, notifications: [] });
+    assert.deepEqual(await dashboard(admin, b.id), {
+      timezone: 'Asia/Kolkata',
+      profile: null,
+      notifications: [],
+    });
     await dashboard(owner, b.id, 403);
     await save(active, profile, 403);
     await save(owner, profile);
@@ -184,7 +299,11 @@ export async function exerciseWorkspaces(db, env) {
     await mark(owner, 'read', revised.notifications[0].id);
     await mark(owner, 'read', cursor);
     assert.equal((await dashboard(owner)).notifications[0].read, true);
-    assert.deepEqual(await dashboard(admin, b.id), { profile: null, notifications: [] });
+    assert.deepEqual(await dashboard(admin, b.id), {
+      timezone: 'Asia/Kolkata',
+      profile: null,
+      notifications: [],
+    });
 
     // Exercise the application role directly, independently of endpoint checks.
     await db.query('BEGIN; SET LOCAL ROLE echo_identity');
@@ -206,7 +325,12 @@ export async function exerciseWorkspaces(db, env) {
     );
     await db.query('ROLLBACK TO denied');
     await db.query("SELECT set_config('echo.workspace_id',$1,true)", [b.id]);
-    for (const table of ['workspace_profiles', 'workspace_notifications', 'notification_state']) {
+    for (const table of [
+      'fake_checkouts',
+      'workspace_profiles',
+      'workspace_notifications',
+      'notification_state',
+    ]) {
       assert.equal((await db.query('SELECT * FROM ' + table)).rowCount, 0);
     }
     await db.query('ROLLBACK');

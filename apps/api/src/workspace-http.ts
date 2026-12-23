@@ -1,3 +1,4 @@
+import { features } from './quotas.js';
 import {
   Controller,
   Get,
@@ -11,6 +12,9 @@ import {
   HttpException,
 } from '@nestjs/common';
 type Operation =
+  | 'checkout'
+  | 'subscription'
+  | 'entitlement'
   | 'dashboard'
   | 'saveProfile'
   | 'updateNotifications'
@@ -26,6 +30,9 @@ type Operation =
   | 'changeRole';
 export type Command = {
   op: Operation;
+  plan: string;
+  requestId: string;
+  feature: string;
   bearer: string;
   id: string;
   userId: string;
@@ -55,6 +62,9 @@ type Request = {
 };
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const fields = {
+  checkout: ['plan', 'interval', 'requestId'],
+  subscription: [],
+  entitlement: ['feature'],
   dashboard: [],
   saveProfile: ['name', 'industry', 'language', 'description', 'version'],
   updateNotifications: ['action', 'through'],
@@ -113,6 +123,10 @@ function parse(op: Operation, req: Request): Command {
         /[\p{Cc}\p{Cs}]/u.test(value.replace(/[\r\n]/g, '')))
     )
       reject(400);
+    if (field === 'plan' && value !== 'Basic' && value !== 'Premium') reject(400);
+    if (field === 'interval' && value !== 'month') reject(400);
+    if (field === 'requestId' && !uuid.test(value)) reject(400);
+    if (field === 'feature' && !features.includes(value)) reject(400);
     if (field === 'language' && !['English', 'Hindi', 'Hinglish'].includes(value)) reject(400);
     if (field === 'version' && value !== '' && !uuid.test(value)) reject(400);
     if (field === 'action' && value !== 'read' && value !== 'clear') reject(400);
@@ -122,6 +136,9 @@ function parse(op: Operation, req: Request): Command {
   }
   return {
     op,
+    plan: data.plan ?? '',
+    requestId: data.requestId ?? '',
+    feature: data.feature ?? '',
     bearer,
     id: id.toLowerCase(),
     userId: userId.toLowerCase(),
@@ -159,6 +176,23 @@ export class WorkspaceController {
       reject(503);
     }
     return typeof result === 'number' ? reject(result) : result;
+  }
+  @Post(':id/checkout')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  checkout(@Req() req: Request) {
+    return this.dispatch('checkout', req);
+  }
+  @Post(':id/entitlements')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  entitlement(@Req() req: Request) {
+    return this.dispatch('entitlement', req);
+  }
+  @Get(':id/subscription')
+  @Header('Cache-Control', 'no-store')
+  subscription(@Req() req: Request) {
+    return this.dispatch('subscription', req);
   }
   @Get(':id/dashboard')
   @Header('Cache-Control', 'no-store')

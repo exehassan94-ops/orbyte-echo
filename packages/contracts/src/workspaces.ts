@@ -4,6 +4,7 @@ export type AssignedRole = Exclude<Role, 'owner'>;
 type Workspace = { id: string; name: string; role: Role };
 type Member = { userId: string; role: Role };
 type Dashboard = {
+  timezone?: string;
   profile: null | {
     name: string;
     industry: string;
@@ -13,7 +14,18 @@ type Dashboard = {
   };
   notifications: { id: number; message: string; read: boolean }[];
 };
+type FakeReceipt = {
+  memberLimit: number;
+  plan: 'Basic' | 'Premium';
+  version: number;
+  amountPaise: number;
+  interval: 'month';
+  simulated: true;
+  endsAt: string;
+};
 type Results = {
+  FakeReceipt: FakeReceipt;
+  Subscription: { members: number; subscription: FakeReceipt | null };
   Dashboard: Dashboard;
   Workspace: Workspace;
   WorkspaceList: { workspaces: Workspace[] };
@@ -58,7 +70,15 @@ function validText(value: unknown, limit: number, multiline = false) {
   return !/[\p{Cc}\p{Cs}]/u.test(multiline ? value.replace(/[\r\n]/g, '') : value);
 }
 function validDashboard(value: unknown) {
-  if (!closed(value, 2)) return false;
+  if (!closed(value, 2) && !closed(value, 3)) return false;
+  if ('timezone' in value) {
+    if (typeof value.timezone !== 'string') return false;
+    try {
+      new Intl.DateTimeFormat('en-IN', { timeZone: value.timezone });
+    } catch {
+      return false;
+    }
+  } else if (!closed(value, 2)) return false;
   const { profile, notifications } = value;
   if (
     profile !== null &&
@@ -89,7 +109,32 @@ function validDashboard(value: unknown) {
   }
   return true;
 }
+function validReceipt(value: unknown) {
+  return (
+    closed(value, 7) &&
+    typeof value.memberLimit === 'number' &&
+    Number.isSafeInteger(value.memberLimit) &&
+    value.memberLimit > 0 &&
+    value.simulated === true &&
+    value.interval === 'month' &&
+    typeof value.version === 'number' &&
+    Number.isSafeInteger(value.version) &&
+    value.version > 0 &&
+    typeof value.endsAt === 'string' &&
+    Number.isFinite(Date.parse(value.endsAt)) &&
+    new Date(value.endsAt).toISOString() === value.endsAt &&
+    ((value.plan === 'Basic' && value.amountPaise === 39900) ||
+      (value.plan === 'Premium' && value.amountPaise === 59900))
+  );
+}
 const validate = {
+  FakeReceipt: validReceipt,
+  Subscription: (value: unknown) =>
+    closed(value, 2) &&
+    typeof value.members === 'number' &&
+    Number.isSafeInteger(value.members) &&
+    value.members > 0 &&
+    (value.subscription === null || validReceipt(value.subscription)),
   Dashboard: validDashboard,
   Workspace: validWorkspace,
   WorkspaceList: (data: unknown) =>

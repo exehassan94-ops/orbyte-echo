@@ -73,3 +73,7 @@ Run pnpm verify. The dashboard browser suite checks unauthenticated access throu
 ## M02.3 reconnect and persistence
 
 Run pnpm verify. Exercise the real restricted database login, concurrent edits, foreign workspace rejection, per-member read positions and notification isolation. The controlled browser scenario simulates offline and online events followed by a malformed response, retries the read and verifies exactly one profile write. It also reloads the saved profile after signing in again. Component tests cover conflicts, stale form versions, access loss and clean versus dirty edits. Manual check with two privileged sessions in one synthetic workspace: edit the same starting profile, save in one tab and submit in the other. Copy any unsaved text before choosing Reload profile.
+
+## M03.1 billing checks
+
+Run pnpm verify. The isolated PostgreSQL suite compares launch records with public prices, rejects unsupported inputs and cross-tenant billing, injects a simulated failure, races duplicate and distinct keys, and checks expiry, retained members, irreversible history and invitation capacity. Critical tests exercise both tiers at and beyond every quota boundary and check the feature matrix. Browser tests use synthetic responses for the owner confirmation and non-owner restriction. To verify manually, sign in as a synthetic workspace owner, open Subscription, choose a plan and inspect the confirmation before simulating one month. Refresh status and verify that a second checkout is unavailable.

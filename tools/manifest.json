@@ -31,5 +31,6 @@
   "apps/web/test/setup.test.tsx",
   "apps/web/test/profile-editor.test.tsx",
   "apps/web/test/team.test.tsx",
-  "tests/dashboard.spec.ts"
+  "tests/dashboard.spec.ts",
+  "apps/web/test/checkout.test.tsx"
 ]

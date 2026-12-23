@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-M00 approved including the M00.2 shell. M00.1–M00.3 passed locally. M00.4 passed hosted verification. M01 approved. M01.1 verified on draft PR #2. M01.2 verified on [draft PR #3](https://github.com/exehassan94-ops/orbyte-echo/pull/3). M01.3 verified on [draft PR #4](https://github.com/exehassan94-ops/orbyte-echo/pull/4). M01 complete on the review branch. M02.1 verified on [draft PR #5](https://github.com/exehassan94-ops/orbyte-echo/pull/5). M02.2 reviewed on [draft PR #6](https://github.com/exehassan94-ops/orbyte-echo/pull/6). M02.3 on [draft PR #7](https://github.com/exehassan94-ops/orbyte-echo/pull/7). M03 requires approval. See the verification record below. [Specification](../README.md) · [Instructions](../AGENTS.md) · [Architecture](ARCHITECTURE.md) · [Testing](TESTING.md) · [Decisions](DECISIONS.md)
+M00 approved including the M00.2 shell. M00.1–M00.3 passed locally. M00.4 passed hosted verification. M01 approved. M01.1 verified on draft PR #2. M01.2 verified on [draft PR #3](https://github.com/exehassan94-ops/orbyte-echo/pull/3). M01.3 verified on [draft PR #4](https://github.com/exehassan94-ops/orbyte-echo/pull/4). M01 complete on the review branch. M02.1 verified on [draft PR #5](https://github.com/exehassan94-ops/orbyte-echo/pull/5). M02.2 reviewed on [draft PR #6](https://github.com/exehassan94-ops/orbyte-echo/pull/6). M02.3 on [draft PR #7](https://github.com/exehassan94-ops/orbyte-echo/pull/7). M03.1 approved on [draft PR #8](https://github.com/exehassan94-ops/orbyte-echo/pull/8). See the verification record below. [Specification](../README.md) · [Instructions](../AGENTS.md) · [Architecture](ARCHITECTURE.md) · [Testing](TESTING.md) · [Decisions](DECISIONS.md)
 
 Status key — [ ] Pending, [~] In progress, [x] Completed and verified, [!] Blocked, [F] Failed testing.
 
@@ -35,7 +35,7 @@ M00 verified through M00.4 on the review branch. Each milestone needs separate a
 - [x] M00 · Reproducible foundation
 - [x] M01 · Identity and tenant isolation
 - [x] M02 · Website and customer dashboard
-- [ ] M03 · Subscriptions and payments
+- [~] M03 · Subscriptions and payments
 - [ ] M04 · Wallet and cost controls
 - [ ] M05 · CRM and contact permissions
 - [ ] M06 · Discovery and business research
@@ -140,4 +140,9 @@ The first hosted verification passed after the Redis change. GitGuardian continu
 
 - [x] Versioned business profiles, workspace notification history and member-specific read and clear positions. Reads recover on reconnect or explicit retry. Demo data is marked as local preview. Authentication remains in memory.
 - [x] [Initial hosted verification](https://github.com/exehassan94-ops/orbyte-echo/actions/runs/51004322427) passed the ten gates including 102 unit, 4 integration, 25 contract, 21 browser and 11 critical checks. Web coverage reached 98.85% lines and 92.88% branches. Local migration applied. Review reproduced stale fields after a version change. The editor now refreshes clean fields and preserves the original version of unsaved edits. See PR #7 for the final regression run.
-- [ ] M03.1 subscription enforcement awaits approval. No billing or live outreach enabled.
+
+### M03.1 · Versioned plans and simulated checkout
+
+- [x] Immutable monthly plans, simulated owner checkout, replay protection, feature checks and seat enforcement. The receipt uses the purchased plan version for seat capacity. Other resource quotas remain policy checks until their respective features exist.
+- [x] [Hosted verification](https://github.com/exehassan94-ops/orbyte-echo/actions/runs/51035979740) passed all ten gates after suite registration and formatting corrections. 107 unit, 4 integration, 26 contract, 21 browser and 12 critical tests passed. Web coverage reached 98.92% lines and 92.10% branches. GitGuardian passed. Local migration applied, API ready (200), anonymous subscription request denied (401).
+- [ ] M03.2 awaits approval. No live payments.

@@ -131,7 +131,7 @@ test('dashboard reads and versioned updates use scoped requests', async (t) => {
     version: userId,
   };
   const item = { id: 4, message: 'Business profile updated', read: false };
-  const data = { profile, notifications: [item] };
+  const data = { timezone: 'America/New_York', profile, notifications: [item] };
   const seen: unknown[] = [];
   let response: unknown = data;
   t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
@@ -156,6 +156,9 @@ test('dashboard reads and versioned updates use scoped requests', async (t) => {
   for (response of [
     null,
     { ...data, extra: 1 },
+    { ...data, timezone: 1 },
+    { ...data, timezone: 'Invalid/Zone' },
+    { profile: null, notifications: [], extra: 1 },
     { ...data, notifications: 1 },
     { ...data, notifications: Array(51).fill(item) },
     { ...data, notifications: [item, item] },
@@ -181,4 +184,55 @@ test('dashboard reads and versioned updates use scoped requests', async (t) => {
   ]) {
     await assert.rejects(workspaces.dashboard(bearer, id, signal), /Invalid workspace response/);
   }
+});
+
+test('checkout and quota contracts reject malformed receipts', async (t) => {
+  const receipt = {
+    plan: 'Basic',
+    version: 1,
+    amountPaise: 39900,
+    memberLimit: 1,
+    interval: 'month',
+    simulated: true,
+    endsAt: '2027-03-01T00:00:00.000Z',
+  };
+  const body = { plan: 'Basic' as const, interval: 'month' as const, requestId: userId };
+  let result: unknown = receipt;
+  const paths: string[] = [];
+  t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+    paths.push(init.method + ' ' + url.split('/').at(-1));
+    return Response.json(result);
+  });
+  const checkout = () => workspaces.checkout(bearer, id, body, signal);
+  assert.deepEqual(await checkout(), receipt);
+  result = { subscription: receipt, members: 1 };
+  assert.deepEqual(await workspaces.subscription(bearer, id, signal), result);
+  result = { status: 'ok' };
+  await workspaces.entitlement(bearer, id, { feature: 'api' }, signal);
+  assert.deepEqual(paths, ['POST checkout', 'GET subscription', 'POST entitlements']);
+  for (const invalid of [
+    { plan: 'X' },
+    { version: 0 },
+    { memberLimit: 0 },
+    { amountPaise: 59900 },
+    { interval: 'year' },
+    { simulated: false },
+    { endsAt: 'never' },
+    { extra: 1 },
+  ]) {
+    result = { ...receipt, ...invalid };
+    await assert.rejects(checkout);
+  }
+  result = { ...receipt, plan: 'Premium', memberLimit: 3, amountPaise: 59900 };
+  assert.deepEqual(await checkout(), result);
+  for (const invalid of [
+    { members: 0, subscription: null },
+    { members: 1, subscription: {} },
+    null,
+  ]) {
+    result = invalid;
+    await assert.rejects(workspaces.subscription(bearer, id, signal));
+  }
+  result = { members: 1, subscription: null };
+  assert.deepEqual(await workspaces.subscription(bearer, id, signal), result);
 });

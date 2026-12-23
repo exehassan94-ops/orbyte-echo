@@ -4,11 +4,12 @@ datasource db {
 }
 
 model Workspace {
-  id          String       @id @db.Uuid
+  checkouts   FakeCheckout[]
+  id          String         @id @db.Uuid
   name        String
   effects     JobEffect[]
-  memberLimit Int          @default(1) @map("member_limit")
-  timezone    String       @default("Asia/Kolkata")
+  memberLimit Int            @default(1) @map("member_limit")
+  timezone    String         @default("Asia/Kolkata")
   memberships Membership[]
 
   profile       WorkspaceProfile?
@@ -113,4 +114,35 @@ model NotificationState {
 
   @@id([workspaceId, userId])
   @@map("notification_state")
+}
+
+model PlanVersion {
+  plan        String
+  version     Int
+  amountPaise Int            @map("amount_paise")
+  assistants  Int
+  leads       Int
+  campaigns   Int
+  members     Int
+  minutes     Int
+  advanced    Boolean
+  checkouts   FakeCheckout[]
+
+  @@id([plan, version])
+  @@map("plan_versions")
+}
+
+model FakeCheckout {
+  workspaceId String      @map("workspace_id") @db.Uuid
+  requestId   String      @map("request_id") @db.Uuid
+  plan        String
+  version     Int
+  startedAt   DateTime    @default(dbgenerated("clock_timestamp()")) @map("started_at") @db.Timestamptz(6)
+  endsAt      DateTime    @default(dbgenerated()) @map("ends_at") @db.Timestamptz(6)
+  workspace   Workspace   @relation(fields: [workspaceId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  terms       PlanVersion @relation(fields: [plan, version], references: [plan, version], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([workspaceId, requestId])
+  @@index([workspaceId, endsAt])
+  @@map("fake_checkouts")
 }

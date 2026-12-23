@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Orbyte Echo API",
-    "version": "1.3.0"
+    "version": "1.4.0"
   },
   "paths": {
     "/health/live": {
@@ -1196,6 +1196,196 @@
           }
         }
       }
+    },
+    "/api/v1/workspaces/{id}/checkout": {
+      "post": {
+        "operationId": "checkout",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FakeReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["plan", "interval", "requestId"],
+                "properties": {
+                  "plan": {
+                    "$ref": "#/components/schemas/MonthlyPlan"
+                  },
+                  "interval": {
+                    "$ref": "#/components/schemas/MonthlyInterval"
+                  },
+                  "requestId": {
+                    "$ref": "#/components/schemas/Uuid"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{id}/subscription": {
+      "get": {
+        "operationId": "subscription",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Subscription"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{id}/entitlements": {
+      "post": {
+        "operationId": "entitlement",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Accepted"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["feature"],
+                "properties": {
+                  "feature": {
+                    "$ref": "#/components/schemas/PlanFeature"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1422,6 +1612,7 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "timezone": { "type": "string", "minLength": 1 },
           "profile": {
             "oneOf": [
               {
@@ -1442,6 +1633,92 @@
           }
         },
         "required": ["profile", "notifications"]
+      },
+      "MonthlyPlan": {
+        "type": "string",
+        "enum": ["Basic", "Premium"]
+      },
+      "MonthlyInterval": {
+        "type": "string",
+        "enum": ["month"]
+      },
+      "PlanFeature": {
+        "type": "string",
+        "enum": [
+          "crm",
+          "discovery",
+          "hinglish",
+          "calendar",
+          "email",
+          "csv",
+          "advancedReporting",
+          "workflows",
+          "whatsapp",
+          "api",
+          "webhooks"
+        ]
+      },
+      "FakeReceipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "plan",
+          "interval",
+          "version",
+          "amountPaise",
+          "simulated",
+          "endsAt",
+          "memberLimit"
+        ],
+        "properties": {
+          "plan": {
+            "$ref": "#/components/schemas/MonthlyPlan"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/MonthlyInterval"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "amountPaise": {
+            "type": "integer",
+            "enum": [39900, 59900]
+          },
+          "simulated": {
+            "type": "boolean",
+            "const": true
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "memberLimit": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "Subscription": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["members", "subscription"],
+        "properties": {
+          "members": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "subscription": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FakeReceipt"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
       }
     },
     "responses": {

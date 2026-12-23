@@ -77,3 +77,17 @@ These authenticated routes are relative to `/api/v1/workspaces/{id}`. The genera
 The profile is null until first saved. A privileged owner or administrator sends the complete profile with an empty version string on creation and the returned UUID version on edits. Names and industries allow 1–100 Unicode characters each. Descriptions allow 1–500 including line breaks. Trim fields and select English, Hindi or Hinglish. On HTTP 409 fetch the current version and resolve the conflict before resubmitting.
 
 Notifications contain a positive integer id, message and boolean read flag. The response includes up to 50 uncleared entries in descending ID order. To mark items read or clear them, send `action` as `read` or `clear` and `through` as the decimal string of the newest displayed notification ID. State is per member per workspace. Later arrivals remain untouched. Refresh after a successful mutation and verify state before retrying a request with an uncertain outcome.
+
+## M03.1 simulated checkout
+
+All routes are relative to /api/v1/workspaces/{id}. Send a bearer session. The privileged workspace owner can use the first two routes.
+
+| Method and suffix | Client | Request | Result |
+| --- | --- | --- | --- |
+| POST /checkout | workspaces.checkout | plan (Basic or Premium), interval (month), requestId (UUID) | Simulated receipt with plan, version, interval, amountPaise, memberLimit, endsAt and simulated=true |
+| GET /subscription | workspaces.subscription | None | Current subscription receipt or null and the member count including owner |
+| POST /entitlements | workspaces.entitlement | feature | Active member access check, 200 with status ok or 403 |
+
+Reject unknown fields, supplied prices, unsupported plans and intervals with 400 before checkout. Reuse the same requestId after an uncertain result. A repeated request returns its original receipt even after expiration. A changed plan on the same key or an overlapping month returns 409. Refresh subscription status to check current access. A 503 does not establish payment success.
+
+The common feature keys are crm, discovery, hinglish, calendar, email and csv. Premium adds advancedReporting, workflows, whatsapp, api and webhooks. The check grants no credentials or permission to execute an operation. Each implementing route must independently enforce role, subscription, quota, consent and spending rules. No real funds, automatic renewal, usage credits or payment events are involved.

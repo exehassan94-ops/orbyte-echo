@@ -67,3 +67,7 @@ Keep bearer sessions in memory. The login and registration routes mount the dash
 ## M02.3 dashboard persistence
 
 Supersedes the M02.2 session-only profile and inbox decision. PostgreSQL holds workspace data, with member-specific notification cursors. The editor retains its initial version while dirty, so conflicting updates are rejected. A fresh read follows each confirmed change. Reconnection uses browser connectivity events and explicit retries. Never replay writes automatically. This dashboard does not subscribe to continuous background updates. Refresh the inbox for changes from another session. Authentication remains in memory.
+
+## M03.1 simulated monthly access
+
+Supersedes the M01 manual seat fixture. PostgreSQL supplies authoritative versioned limits. The fake provider records a successful simulated charge in the workspace transaction. No external side effect is possible. One non-overlapping term per workspace avoids granting overlapping access on retries. Existing records survive expiry. M03.2 owns signed events, actual subscription transitions, renewals, allowance grants, grace, cancellation, refunds and invoices. Keep real payments disabled. Assistant, lead and campaign quotas are policy functions until the corresponding resources exist.

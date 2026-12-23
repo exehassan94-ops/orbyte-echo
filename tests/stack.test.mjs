@@ -136,7 +136,8 @@ test('isolated migration, recovery, private storage, Redis fault and replay', as
         compose('stop', 'redis');
         assert.equal(await probe('ready'), 503);
         assert.equal(await probe('live'), 200);
-        compose('up', '-d', '--wait', 'redis');
+        // Replace the stopped container, retaining its volume, so Compose waits on the new process.
+        compose('up', '-d', '--force-recreate', '--wait', 'redis');
         assert.equal(await probe('ready'), 200);
       } finally {
         await app.close();
@@ -197,6 +198,8 @@ test('isolated migration, recovery, private storage, Redis fault and replay', as
     upgrade(migration('202612210003_workspaces'));
     upgrade(migration('202612210004_isolation'));
     upgrade(migration('202612220001_dashboard'));
+    upgrade(migration('202612220002_checkout'));
+    assert.equal(upgrade('SELECT count(*) FROM plan_versions'), '2');
     assert.equal(upgrade('SELECT count(*) FROM workspace_profiles'), '0');
     assert.equal(upgrade('SELECT count(*) FROM workspaces'), '1');
     assert.equal(upgrade('SELECT count(*) FROM auth_users'), '0');
