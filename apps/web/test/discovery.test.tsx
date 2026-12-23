@@ -169,14 +169,12 @@ it('reports unknown, restricted and unavailable website data', async () => {
 });
 it('never treats missing observations as a negative and cancels an outstanding request', async () => {
   vi.spyOn(workspaces, 'savedSearches').mockResolvedValue({ searches: [run] });
-  const api = vi
-    .spyOn(workspaces, 'website')
-    .mockResolvedValueOnce({
-      status: 'unknown',
-      reason: 'missing',
-      capturedAt: createdAt,
-      evidence: [],
-    });
+  const api = vi.spyOn(workspaces, 'website').mockResolvedValueOnce({
+    status: 'unknown',
+    reason: 'missing',
+    capturedAt: createdAt,
+    evidence: [],
+  });
   const first = view();
   await click('Delhi · Retail · 2 units');
   await click('Analyze website');
