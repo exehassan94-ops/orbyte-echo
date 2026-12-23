@@ -114,25 +114,27 @@ for (const [path, operations] of Object.entries(spec.paths)) {
               ([name, value]) =>
                 name +
                 ': ' +
-                (value.$ref.endsWith('/AssignedRole')
-                  ? 'AssignedRole'
-                  : [
-                        'ReviewAction',
-                        'ContactChannel',
-                        'ContactPurpose',
-                        'ContactScope',
-                        'ConsentSource',
-                        'Stage',
-                        'ImportMode',
-                        'NotificationAction',
-                        'MonthlyPlan',
-                        'MonthlyInterval',
-                        'PlanFeature',
-                      ].includes(value.$ref.split('/').at(-1))
-                    ? spec.components.schemas[value.$ref.split('/').at(-1)].enum
-                        .map((v) => JSON.stringify(v))
-                        .join(' | ')
-                    : 'string'),
+                (value.$ref.endsWith('/AssistantProfile')
+                  ? 'AssistantProfile'
+                  : value.$ref.endsWith('/AssignedRole')
+                    ? 'AssignedRole'
+                    : [
+                          'ReviewAction',
+                          'ContactChannel',
+                          'ContactPurpose',
+                          'ContactScope',
+                          'ConsentSource',
+                          'Stage',
+                          'ImportMode',
+                          'NotificationAction',
+                          'MonthlyPlan',
+                          'MonthlyInterval',
+                          'PlanFeature',
+                        ].includes(value.$ref.split('/').at(-1))
+                      ? spec.components.schemas[value.$ref.split('/').at(-1)].enum
+                          .map((v) => JSON.stringify(v))
+                          .join(' | ')
+                      : 'string'),
             )
             .join('; ') +
           ' }',
@@ -157,9 +159,12 @@ for (const [path, operations] of Object.entries(spec.paths)) {
     );
   }
 }
-deepStrictEqual(workspaceMethods.length, 38);
+deepStrictEqual(workspaceMethods.length, 41);
 
 const client = `// Generated from openapi.json by pnpm generate.
+import type { AssistantProfile } from './assistant.ts';
+export type { AssistantProfile, AssistantVersion } from './assistant.ts';
+export { validProfile } from './assistant.ts';
 import { requestIdentity } from './identity.ts';
 import { requestWorkspace, roleQuery, uuid, type AssignedRole } from './workspaces.ts';
 import { probe } from './probe.ts';

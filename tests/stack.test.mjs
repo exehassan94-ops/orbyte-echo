@@ -214,6 +214,7 @@ test('isolated migration, recovery, private storage, Redis fault and replay', as
     upgrade(migration('202612230001_discovery'));
     upgrade(migration('202612230002_website'));
     upgrade(migration('202612230003_recommendations'));
+    upgrade(migration('202612230004_assistants'));
     assert.equal(upgrade('SELECT count(*) FROM leads'), '0');
     assert.equal(upgrade('SELECT units FROM credit_buckets'), '10');
     assert.equal(upgrade('SELECT count(*) FROM invoices'), '1');
@@ -253,6 +254,7 @@ test('isolated migration, recovery, private storage, Redis fault and replay', as
       ['discovery_runs', '3'],
       ['website_evidence', '5'],
       ['recommendations', '1'],
+      ['assistant_versions', '3'],
       ['consents', '4'],
       ['withdrawals', '3'],
       ['suppressions', '3'],

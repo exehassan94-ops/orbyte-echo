@@ -1,3 +1,14 @@
+import { validProfile, type AssistantVersion } from './assistant.ts';
+function validAssistant(v: unknown) {
+  return (
+    closed(v, 5) &&
+    isUuid(v.assistantId) &&
+    isUuid(v.version) &&
+    positive(v.revision) &&
+    iso(v.publishedAt) &&
+    validProfile(v.profile)
+  );
+}
 import { roles } from './index.ts';
 type Role = (typeof roles)[number];
 export type AssignedRole = Exclude<Role, 'owner'>;
@@ -318,6 +329,8 @@ function validRun(v: unknown) {
   return v.used === used && used <= Number(v.budget);
 }
 type Results = {
+  AssistantVersion: AssistantVersion;
+  AssistantList: { limit: number; assistants: AssistantVersion[] };
   Recommendation: Recommendation;
   WebsiteReport: WebsiteReport;
   DiscoveryRun: DiscoveryRun;
@@ -521,6 +534,12 @@ function validWallet(v: unknown) {
   );
 }
 const validate = {
+  AssistantVersion: validAssistant,
+  AssistantList: (v: unknown) =>
+    closed(v, 2) &&
+    positive(v.limit) &&
+    Array.isArray(v.assistants) &&
+    v.assistants.every(validAssistant),
   Recommendation: validRecommendation,
   WebsiteReport: validWebsite,
   DiscoveryRun: validRun,

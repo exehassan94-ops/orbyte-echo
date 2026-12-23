@@ -172,3 +172,7 @@ The response includes capturedAt in UTC, status, reason and evidence. Known and 
 POST /api/v1/workspaces/{id}/discovery/recommendation uses the same verified workspace and active-plan checks as website analysis. Supply the saved requestId, zero-based position string, note (1–300 trimmed characters, no controls), focus (booking, follow-up or tour) and version (empty on creation, previous UUID on edit). Success returns note, focus and a new version. A missing, removed or concurrently edited report returns 409. Analyze again to load the optional recommendation on the website report. Older strict clients should be updated before enabling saves.
 
 The preview is local. No score, pitch, contact identifier, permission or delivery request is accepted by this endpoint.
+
+## M07.1 · Assistant publishing
+
+Under /api/v1/workspaces/{id}, authenticated privileged owners and administrators with current plan access can GET /assistants for the published heads and plan limit. POST /assistants/{assistantId}/publish with a client-generated UUID, an empty version for creation or the current version UUID for revision, and an approved profile. POST /assistants/{assistantId}/history takes a positive revision string. A successful response includes the immutable version UUID, revision, publication time and profile. Reload after 409 (stale version, unavailable revision or quota). A retry with the original version cannot append twice. Responses use no-store. See the AssistantProfile schema in OpenAPI.

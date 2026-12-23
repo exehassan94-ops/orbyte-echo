@@ -129,3 +129,7 @@ In Discovery, run an unfiltered six-unit search. Analyze Cedar for conflicting q
 ## M06.3 · Recommendations and pitch previews
 
 Use Discovery with six units and analyze Cedar (2/4, conflict), Lake (1/4, timeout) and Grove (3/4, supported online booking). Edit the internal recommendation and change the pitch focus. Check the score stays fixed, the pitch uses the selected question, and unsupported note text stays internal. Save, reopen and check the version. Test racing edits, removal during save, unauthorized access, workspace separation and rollback of a failed save. Delete evidence only on disposable records and verify no draft survives.
+
+## M07.1 · Assistant publishing
+
+Run pnpm verify against isolated test infrastructure. Workspace integration covers no plan, denied roles, scoped reads, concurrent publication and Basic quota races, immutable history and restore. Client and editor tests exercise invalid profiles, upload failures, conflicts, expiry and unmount. The dashboard browser flow imports a local text file, publishes with the keyboard and checks accessibility and overflow at 375 and 1280 pixels.

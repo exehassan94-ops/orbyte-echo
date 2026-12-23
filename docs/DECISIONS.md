@@ -121,3 +121,7 @@ Only local synthetic pages can be analyzed. Match complete supported booking sen
 ## M06.3 · Recommendations and pitch previews
 
 The score represents evidence coverage, never lead quality or likelihood of purchase. Give one point per distinct directory (up to two) and two points for consistent booking evidence. Missing pages, timeouts and conflicts add zero website points. The customer can change the workspace note and pitch focus independently. Only validated booking categories can select a factual opener. Conflicting or absent information produces questions. Never interpolate notes, raw page text or identifiers into the preview. No contact status changes, provider requests, charging or delivery.
+
+## M07.1 · Assistant publishing
+
+Start with one service per assistant and positive integer paise represented as decimal strings. The minimum cannot exceed the list price. Unknown answers either trigger immediate handoff or one clarification before handoff. Store up to three approved UTF-8 text documents (4,000 characters each) and eight FAQ pairs inline per revision. Treat content as inert text. Removing it from the next publication preserves historical snapshots. Retrieval must exclude removed material independently of snapshot retention. No vectors, planner or campaign execution in this step.

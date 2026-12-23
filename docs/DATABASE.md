@@ -113,3 +113,7 @@ Migration 202612230002_website adds website_evidence under workspace row policie
 ## M06.3 · Recommendations and pitch previews
 
 Migration 202612230003_recommendations links one current recommendation to each website report by workspace, business, city and sector. Restricted-role access requires visible, active evidence. The workspace lock, unique key and version check reject racing writers. Saves record the editor and timestamp. A trigger purges the recommendation before the website removal marker is written. Retain the additive migration during application rollback to preserve deletion behavior.
+
+## M07.1 · Assistant publishing
+
+Migration 202612230004_assistants adds assistant_limit() and assistant_versions. Workspace, assistant UUID and revision identify a publication. The version UUID is unique per workspace and assistant. The API holds the workspace lock while comparing versions and counting distinct published assistants. Current terms and management rights gate row access. The identity role can only read and append, with the current actor recorded. JSONB stores the approved snapshot. Roll back the application first and retain data. Restore a tested backup in isolation if schema recovery is required.

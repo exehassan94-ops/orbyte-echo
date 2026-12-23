@@ -3,7 +3,23 @@ datasource db {
   url      = env("ORBYTE_ECHO_MIGRATION_URL")
 }
 
+model AssistantVersion {
+  workspaceId String @map("workspace_id") @db.Uuid
+  assistantId String @map("assistant_id") @db.Uuid
+  revision Int
+  version String @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profile Json
+  actorId String @map("actor_id") @db.Uuid
+  publishedAt DateTime @default(dbgenerated("clock_timestamp()")) @map("published_at") @db.Timestamptz(6)
+  workspace Workspace @relation(fields:[workspaceId], references:[id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([workspaceId, assistantId, revision])
+  @@unique([workspaceId, assistantId, version])
+  @@map("assistant_versions")
+}
+
 model Workspace {
+  assistantVersions AssistantVersion[]
   websiteEvidence  WebsiteEvidence[]
   discoveries      DiscoveryRun[]
   callStart        DateTime          @default(dbgenerated("'10:00:00'::time without time zone")) @map("call_start") @db.Time(0)
