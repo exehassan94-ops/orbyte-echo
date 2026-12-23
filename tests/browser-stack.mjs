@@ -15,6 +15,8 @@ export function runBrowserStack(spawn = spawnSync, parent = process.env) {
     ORBYTE_ECHO_APP_ENV: 'test',
     ORBYTE_ECHO_BROWSER_STACK: 'compose',
     ORBYTE_ECHO_DB_PASSWORD: secret(),
+    ORBYTE_ECHO_SESSION_SECRET: secret(),
+    ORBYTE_ECHO_IDENTITY_PASSWORD: secret(),
     ORBYTE_ECHO_REDIS_PASSWORD: secret(),
     ORBYTE_ECHO_STORAGE_SECRET: secret(),
   };
