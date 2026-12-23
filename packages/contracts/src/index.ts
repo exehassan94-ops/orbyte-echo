@@ -109,4 +109,16 @@ export const workspaces = {
   walletEntries(bearer: string, id: string, before: string | null, signal: AbortSignal) {
     return requestWorkspace("GET", "/api/v1/workspaces/" + uuid(id) + "/wallet/entries" + (before === null ? "" : "?before=" + uuid(before)), bearer, signal, "WalletStatement");
   },
+  leads(bearer: string, id: string, before: string | null, signal: AbortSignal) {
+    return requestWorkspace("GET", "/api/v1/workspaces/" + uuid(id) + "/leads" + (before === null ? "" : "?before=" + uuid(before)), bearer, signal, "LeadPage");
+  },
+  importLeads(bearer: string, id: string, body: { csv: string; mode: "preview" | "commit" }, signal: AbortSignal) {
+    return requestWorkspace("POST", "/api/v1/workspaces/" + uuid(id) + "/leads/imports", bearer, signal, "ImportReport", body);
+  },
+  updateLead(bearer: string, id: string, leadId: string, body: { stage: "New" | "Qualified" | "Proposal" | "Won" | "Lost"; ownerId: string; version: string }, signal: AbortSignal) {
+    return requestWorkspace("PATCH", "/api/v1/workspaces/" + uuid(id) + "/leads/" + uuid(leadId), bearer, signal, "Accepted", body);
+  },
+  timeline(bearer: string, id: string, leadId: string, signal: AbortSignal) {
+    return requestWorkspace("GET", "/api/v1/workspaces/" + uuid(id) + "/leads/" + uuid(leadId) + "/timeline", bearer, signal, "LeadTimeline");
+  },
 };

@@ -3,6 +3,10 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { workspaces } from '@orbyte-echo/contracts';
 vi.mock('@orbyte-echo/contracts', () => ({
   workspaces: {
+    leads: vi.fn(),
+    importLeads: vi.fn(),
+    updateLead: vi.fn(),
+    timeline: vi.fn(),
     list: vi.fn(),
     dashboard: vi.fn(),
     saveProfile: vi.fn(),
@@ -218,6 +222,140 @@ it('keeps the active draft on conflict and reloads the server version on request
   vi.mocked(workspaces.dashboard).mockResolvedValue({ profile: westProfile, notifications: [] });
   click('Reload profile');
   await screen.findByText('Private note');
+});
+
+it('opens a workspace CRM without enabling outreach', async () => {
+  vi.mocked(workspaces.leads).mockResolvedValue({
+    leads: [],
+    owners: [],
+    used: 0,
+    limit: 1000,
+    hasMore: false,
+  });
+  view();
+  click('CRM');
+  await screen.findByText('No leads yet.');
+});
+const sam = {
+  id: 'lead',
+  version: 'version',
+  ownerId: 'user',
+  name: 'Sam',
+  email: 'sam@example.test',
+  phone: '',
+  company: 'Cedar',
+  stage: 'New',
+  contactAllowed: false,
+} as const;
+const crmData = {
+  leads: [sam],
+  owners: [{ userId: 'user', role: 'owner' as const }],
+  used: 1,
+  limit: 1000,
+  hasMore: false,
+};
+const report = {
+  rows: [
+    {
+      row: 2,
+      status: 'ready' as const,
+      name: 'Sam',
+      email: sam.email,
+      phone: '',
+      company: 'Cedar',
+      error: '',
+    },
+  ],
+  imported: 0,
+};
+it('previews a file, invalidates edits, imports, opens history and saves a deal', async () => {
+  vi.mocked(workspaces.leads)
+    .mockResolvedValue(crmData)
+    .mockResolvedValueOnce({ ...crmData, leads: [], hasMore: true });
+  vi.mocked(workspaces.importLeads)
+    .mockResolvedValueOnce(report)
+    .mockResolvedValueOnce(report)
+    .mockResolvedValue({ ...report, imported: 1 });
+  vi.mocked(workspaces.timeline).mockResolvedValue({
+    events: [
+      {
+        kind: 'Imported',
+        stage: 'New',
+        version: 'v',
+        actorId: 'user',
+        ownerId: null,
+        createdAt: '2030-01-01T00:00:00.000Z',
+        timezone: 'Asia/Kolkata',
+      },
+    ],
+  });
+  vi.mocked(workspaces.updateLead).mockResolvedValue({ status: 'ok' });
+  view();
+  click('CRM');
+  await screen.findByText('No leads yet.');
+  const input = screen.getByLabelText('Choose CSV');
+  fireEvent.change(input, { target: { files: [{ size: 40000 }] } });
+  await screen.findByText(/Choose a file/);
+  await waitFor(() =>
+    expect((input.closest('fieldset') as HTMLFieldSetElement).disabled).toBe(false),
+  );
+  fireEvent.change(input, { target: { files: [{ size: 20, text: async () => 'CSV' }] } });
+  await screen.findByDisplayValue('CSV');
+  click('Preview CSV');
+  await screen.findByText(/Row 2/);
+  fireEvent.change(screen.getByLabelText('CSV text'), { target: { value: 'changed' } });
+  expect(screen.queryByText('Import ready rows')).toBeNull();
+  click('Preview CSV');
+  await screen.findByText(/Row 2/);
+  click('Import ready rows');
+  await screen.findByText('Imported 1 leads.');
+  await screen.findByText('Sam');
+  click('Sam');
+  await screen.findByText('Timeline');
+  expect(document.activeElement).toBe(screen.getByLabelText('Lead owner'));
+  click('Close details');
+  click('Sam');
+  await screen.findByText('Timeline');
+  fireEvent.change(screen.getByLabelText('Deal stage'), { target: { value: 'Won' } });
+  click('Save lead');
+  await screen.findByText('Lead updated.');
+  expect(workspaces.updateLead).toHaveBeenCalledWith(
+    'synthetic',
+    'a',
+    'lead',
+    { version: 'version', stage: 'Won', ownerId: 'user' },
+    expect.anything(),
+  );
+});
+it('loads more leads, displays limits and handles restricted access', async () => {
+  vi.mocked(workspaces.leads)
+    .mockResolvedValueOnce({ ...crmData, hasMore: true })
+    .mockResolvedValueOnce({
+      ...crmData,
+      limit: 2,
+      used: 2,
+      leads: [{ ...sam, id: 'next', name: 'Ben', ownerId: null, company: '' }],
+    })
+    .mockRejectedValueOnce({ status: 409 })
+    .mockRejectedValueOnce(Error())
+    .mockRejectedValueOnce({ status: 403 })
+    .mockRejectedValueOnce({ status: 401 });
+  vi.mocked(workspaces.importLeads).mockResolvedValue(report);
+  view();
+  click('CRM');
+  await screen.findByText('Sam');
+  click('Load more leads');
+  await screen.findByText('Ben');
+  fireEvent.change(screen.getByLabelText('CSV text'), { target: { value: 'csv' } });
+  click('Preview CSV');
+  await screen.findByText('Lead limit exceeded.');
+  for (const text of [/Check the CSV/, /Could not confirm/, /An active plan/]) {
+    click('Refresh leads');
+    await screen.findByText(text);
+  }
+  expect(screen.queryByText('Sam')).toBeNull();
+  click('Refresh leads');
+  await waitFor(() => expect(expire).toHaveBeenCalled());
 });
 
 vi.mock('../app/checkout', () => ({

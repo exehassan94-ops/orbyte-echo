@@ -105,3 +105,7 @@ For a local demo open Subscription → Open wallet as a privileged owner in a pa
 ## M04.3 · Usage statement
 
 Open the owner wallet, select View usage statement and expand a row using Enter. Check the original event, tariff and remaining minutes. The ledger fixture checks replay, pagination, refunds, split holds and authorization. Browser coverage checks mobile overflow and accessibility.
+
+## M05.1 · CRM
+
+In CRM, preview a synthetic CSV with the header name,email,phone,company and a row Sam,sam@example.test,,Cedar. Import, repeat, open Sam and update the stage. Verify the timeline and blocked outreach. Regression fixtures cover row numbers, broken quotes, concurrent commits, access, demotion, stale saves, quota, PostgreSQL isolation, mobile overflow and keyboard navigation.

@@ -104,6 +104,7 @@ export async function exerciseWorkspaces(db, env) {
     const count = async () =>
       (await db.query('SELECT count(*)::int AS total FROM fake_checkouts')).rows[0].total;
     assert.deepEqual(await subscription(owner, a), { subscription: null, members: 1 });
+    await send(owner, 'GET', '/' + a.id + '/leads', undefined, 403);
     await gate(owner, a, 'crm', 403);
     await checkout(owner, b, basic, 403);
     for (const invalid of [{ plan: 'Free' }, { interval: 'year' }, { amountPaise: 1 }])
@@ -259,6 +260,116 @@ export async function exerciseWorkspaces(db, env) {
     roster.find((m) => m.userId === active.id).role = 'analyst';
     await invite(active, other, 'sales', 403);
     await send(active, 'GET', '/' + b.id + '/members', undefined, 403);
+    {
+      const leads = '/' + a.id + '/leads',
+        basicLeads = '/' + b.id + '/leads';
+      const csv =
+        '\uFEFFName,email,phone,company\r\n"Sam, A", SAM@example.test,98765 43210,"Cedar, Inc"\r\nBad,bad,,Co\r\nSam,,+91-9876543210,Cedar\r\nJane,sam@example.test,,Co\r\nBen,ben@example.test,,"CEDAR,  INC"\r\n';
+      const upload = (mode, text = csv, status = 200) =>
+        send(owner, 'POST', leads + '/imports', { csv: text, mode }, status);
+      await send(active, 'GET', leads, undefined, 403);
+      await send(retained, 'GET', basicLeads, undefined, 403);
+      const preview = await upload('preview');
+      assert.deepEqual(
+        preview.rows.map((r) => [r.row, r.status]),
+        [
+          [2, 'ready'],
+          [3, 'invalid'],
+          [4, 'duplicate'],
+          [5, 'duplicate'],
+          [6, 'ready'],
+        ],
+      );
+      assert.equal(preview.rows[0].phone, '+919876543210');
+      assert.equal((await send(owner, 'GET', leads)).used, 0);
+      for (const invalid of [
+        'no,headers',
+        'name,email,phone,company',
+        'name,email,phone,company\n' + 'x,,,\n'.repeat(101),
+      ])
+        await upload('preview', invalid, 409);
+      const errors = await upload(
+        'preview',
+        'name,email,phone,company\nNul,a\0@example.test,,X\nBad,a..b@-x.test,,X\nBad,,123,X\nNo,,,Y\n,ok@example.test,,Z\nx,y\n"oops,,,X',
+      );
+      assert.ok(errors.rows.every((r) => r.status === 'invalid'));
+      const quoted = await upload(
+        'preview',
+        'name,email,phone,company\n\n"Sam ""S""",,919876543210,Co',
+      );
+      assert.deepEqual(
+        [quoted.rows[0].name, quoted.rows[0].row, quoted.rows[0].phone],
+        ['Sam "S"', 3, '+919876543210'],
+      );
+      const race = await Promise.all([upload('commit'), upload('commit')]);
+      assert.deepEqual(race.map((p) => p.imported).sort(), [0, 2]);
+      const crmPage = await send(admin, 'GET', leads);
+      assert.equal(crmPage.used, 2);
+      assert.equal(crmPage.limit, 10000);
+      assert.equal(
+        (await db.query('SELECT FROM companies WHERE workspace_id=$1', [a.id])).rowCount,
+        1,
+      );
+      const crmLead = crmPage.leads.find((l) => l.email === 'sam@example.test');
+      assert.equal(crmLead.name, 'Sam, A');
+      assert.equal(crmLead.ownerId, owner.id);
+      assert.equal(crmLead.stage, 'New');
+      assert.equal(crmLead.contactAllowed, false);
+      const update = { ownerId: admin.id, stage: 'Qualified', version: crmLead.version };
+      await send(
+        owner,
+        'PATCH',
+        leads + '/' + crmLead.id,
+        { ...update, ownerId: retained.id },
+        409,
+      );
+      await send(owner, 'PATCH', leads + '/' + crmLead.id, update);
+      await send(owner, 'PATCH', leads + '/' + crmLead.id, update, 409);
+      const timeline = '/' + crmLead.id + '/timeline';
+      const events = (await send(owner, 'GET', leads + timeline)).events;
+      assert.deepEqual(
+        events.map((e) => e.stage),
+        ['Qualified', 'New'],
+      );
+      assert.equal(events[0].ownerId, admin.id);
+      await send(admin, 'GET', basicLeads + timeline, undefined, 409);
+      await send(admin, 'PATCH', basicLeads + '/' + crmLead.id, update, 409);
+      assert.equal(
+        (await send(admin, 'POST', basicLeads + '/imports', { mode: 'commit', csv })).imported,
+        2,
+      );
+      await db.query(
+        "INSERT INTO leads(workspace_id,name,email) SELECT $1,'Test',n||'@example.test' FROM generate_series(1,998) n",
+        [b.id],
+      );
+      await send(
+        admin,
+        'POST',
+        basicLeads + '/imports',
+        { mode: 'commit', csv: 'name,email,phone,company\nTest,extra@example.test,,X' },
+        409,
+      );
+      const full = await send(admin, 'GET', basicLeads);
+      assert.equal(full.used, 1000);
+      assert.equal(full.hasMore, true);
+      const secondPage = await send(admin, 'GET', basicLeads + '?before=' + full.leads.at(-1).id);
+      assert.equal(new Set([...full.leads, ...secondPage.leads].map((l) => l.id)).size, 50);
+      await db.query('BEGIN');
+      try {
+        await db.query('SET LOCAL ROLE echo_identity');
+        await db.query(
+          "SELECT set_config('echo.workspace_id',$1,true),set_config('echo.user_id',$2,true)",
+          [b.id, admin.id],
+        );
+        for (const table of ['companies', 'leads', 'lead_events'])
+          assert.equal(
+            (await db.query('SELECT FROM ' + table + ' WHERE workspace_id=$1', [a.id])).rowCount,
+            0,
+          );
+      } finally {
+        await db.query('ROLLBACK');
+      }
+    }
     const dashboard = (actor, id = a.id, status = 200) =>
       send(actor, 'GET', '/' + id + '/dashboard', undefined, status);
     const profile = {
@@ -401,6 +512,14 @@ export async function exerciseWorkspaces(db, env) {
 
     const pending = await invite(admin, sales, 'sales');
     await change(owner, admin, 'billing');
+    const detached = (await send(owner, 'GET', '/' + a.id + '/leads')).leads.find(
+      (l) => l.name === 'Sam, A',
+    );
+    assert.equal(detached.ownerId, null);
+    assert.equal(
+      (await send(owner, 'GET', '/' + a.id + '/leads/' + detached.id + '/timeline')).events[0].kind,
+      'Unassigned',
+    );
     await accept(sales, pending, 403);
     await send(admin, 'GET', members);
 

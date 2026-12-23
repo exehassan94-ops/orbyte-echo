@@ -70,7 +70,88 @@ function validEntry(e: unknown) {
     [e.ratePaise, e.version].every((n) => n === null || positive(n))
   );
 }
+const stages = ['New', 'Qualified', 'Proposal', 'Won', 'Lost'] as const;
+type Stage = (typeof stages)[number];
+type Contact = { name: string; email: string; phone: string; company: string };
+type Lead = Contact & {
+  id: string;
+  ownerId: string | null;
+  version: string;
+  stage: Stage;
+  contactAllowed: false;
+};
+type ImportRow = Contact & {
+  row: number;
+  status: 'ready' | 'invalid' | 'duplicate';
+  error: string;
+};
+type LeadEvent = Pick<Lead, 'stage' | 'version' | 'ownerId'> & {
+  kind: 'Imported' | 'Updated' | 'Unassigned';
+  actorId: string | null;
+  createdAt: string;
+  timezone: string;
+};
+function contact(v: Record<string, unknown>) {
+  return [v.name, v.company, v.email, v.phone].every((field) => typeof field === 'string');
+}
+function deal(v: Record<string, unknown>) {
+  return (
+    isUuid(v.version) &&
+    (v.ownerId === null || isUuid(v.ownerId)) &&
+    stages.some((s) => s === v.stage)
+  );
+}
+function leadPage(v: unknown) {
+  return (
+    closed(v, 5) &&
+    typeof v.hasMore === 'boolean' &&
+    positive(v.limit) &&
+    (v.used === 0 || positive(v.used)) &&
+    Array.isArray(v.owners) &&
+    v.owners.every(validMember) &&
+    Array.isArray(v.leads) &&
+    v.leads.length <= 25 &&
+    v.leads.every(
+      (l) => closed(l, 9) && contact(l) && deal(l) && isUuid(l.id) && l.contactAllowed === false,
+    )
+  );
+}
+function importReport(v: unknown) {
+  return (
+    closed(v, 2) &&
+    (v.imported === 0 || positive(v.imported)) &&
+    Array.isArray(v.rows) &&
+    v.rows.length <= 100 &&
+    v.rows.every(
+      (r) =>
+        closed(r, 7) &&
+        contact(r) &&
+        positive(r.row) &&
+        typeof r.error === 'string' &&
+        (r.status === 'ready' || r.status === 'invalid' || r.status === 'duplicate'),
+    )
+  );
+}
+function timeline(v: unknown) {
+  return (
+    closed(v, 1) &&
+    Array.isArray(v.events) &&
+    v.events.length <= 100 &&
+    v.events.every(
+      (e) =>
+        closed(e, 7) &&
+        deal(e) &&
+        iso(e.createdAt) &&
+        typeof e.timezone === 'string' &&
+        (e.actorId === null || isUuid(e.actorId)) &&
+        (e.kind === 'Imported' || e.kind === 'Updated' || e.kind === 'Unassigned'),
+    )
+  );
+}
 type Results = {
+  LeadPage: { leads: Lead[]; owners: Member[]; hasMore: boolean; limit: number; used: number };
+  ImportReport: { rows: ImportRow[]; imported: number };
+  LeadTimeline: { events: LeadEvent[] };
   WalletStatement: { entries: StatementEntry[]; hasMore: boolean };
   WalletSummary: {
     available: number;
@@ -253,6 +334,9 @@ function validWallet(v: unknown) {
   );
 }
 const validate = {
+  LeadPage: leadPage,
+  ImportReport: importReport,
+  LeadTimeline: timeline,
   WalletStatement: (v: unknown) =>
     closed(v, 2) &&
     typeof v.hasMore === 'boolean' &&

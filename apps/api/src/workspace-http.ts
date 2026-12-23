@@ -13,6 +13,10 @@ import {
   HttpException,
 } from '@nestjs/common';
 type Operation =
+  | 'leads'
+  | 'timeline'
+  | 'importLeads'
+  | 'updateLead'
   | 'walletEntries'
   | 'walletSummary'
   | 'topUp'
@@ -38,6 +42,11 @@ type Operation =
   | 'remove'
   | 'changeRole';
 export type Command = {
+  csv?: string;
+  mode?: string;
+  ownerId?: string;
+  stage?: string;
+  leadId?: string;
   before?: string;
   op: Operation;
   limitPaise?: string;
@@ -69,13 +78,17 @@ export type WorkspaceHandler = ((command: Command) => Promise<object | 401 | 403
 export const workspaceService = Symbol('workspaces');
 type Request = {
   query: Record<string, unknown>;
-  params: { id?: string; userId?: string };
+  params: { leadId?: string; id?: string; userId?: string };
   body?: unknown;
   headers: { authorization?: string };
   ip: string;
 };
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const fields = {
+  leads: [],
+  timeline: [],
+  importLeads: ['csv', 'mode'],
+  updateLead: ['ownerId', 'stage', 'version'],
   walletEntries: [],
   walletSummary: [],
   topUp: ['requestId'],
@@ -109,11 +122,12 @@ function parse(op: Operation, req: Request): Command {
   if (!bearer) reject(401);
   const { id = '', userId = '' } = req.params;
   if ((id && !uuid.test(id)) || (userId && !uuid.test(userId))) reject(400);
+  if (req.params.leadId && !uuid.test(req.params.leadId)) reject(400);
   let before: string | undefined;
   if (op !== 'search' && Object.keys(req.query).length) {
     const value = req.query.before;
     if (
-      op !== 'walletEntries' ||
+      (op !== 'walletEntries' && op !== 'leads') ||
       Object.keys(req.query).length !== 1 ||
       typeof value !== 'string' ||
       !uuid.test(value)
@@ -163,6 +177,12 @@ function parse(op: Operation, req: Request): Command {
         Number(value) > (field === 'threshold' ? 1000000 : 100000000))
     )
       reject(400);
+    if (field === 'csv' && (!value.trim() || Buffer.byteLength(value) > 32768)) reject(400);
+    if (field === 'mode' && !['preview', 'commit'].includes(value)) reject(400);
+    if (field === 'stage' && !['New', 'Qualified', 'Proposal', 'Won', 'Lost'].includes(value))
+      reject(400);
+    if ((field === 'ownerId' || (field === 'version' && op === 'updateLead')) && !uuid.test(value))
+      reject(400);
     if (field === 'plan' && value !== 'Basic' && value !== 'Premium') reject(400);
     if (field === 'interval' && value !== 'month') reject(400);
     if ((field === 'requestId' || field === 'invoiceId') && !uuid.test(value)) reject(400);
@@ -176,6 +196,11 @@ function parse(op: Operation, req: Request): Command {
   }
   return {
     op,
+    leadId: req.params.leadId ?? '',
+    csv: data.csv ?? '',
+    mode: data.mode ?? '',
+    ownerId: data.ownerId ?? '',
+    stage: data.stage ?? '',
     ...(before ? { before } : {}),
     limitPaise: data.limitPaise ?? '',
     threshold: data.threshold ?? '',
@@ -221,6 +246,27 @@ export class WorkspaceController {
     return typeof result === 'number' ? reject(result) : result;
   }
 
+  @Get(':id/leads')
+  @Header('Cache-Control', 'no-store')
+  leads(@Req() req: Request) {
+    return this.dispatch('leads', req);
+  }
+  @Post(':id/leads/imports')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  importLeads(@Req() req: Request) {
+    return this.dispatch('importLeads', req);
+  }
+  @Patch(':id/leads/:leadId')
+  @Header('Cache-Control', 'no-store')
+  updateLead(@Req() req: Request) {
+    return this.dispatch('updateLead', req);
+  }
+  @Get(':id/leads/:leadId/timeline')
+  @Header('Cache-Control', 'no-store')
+  timeline(@Req() req: Request) {
+    return this.dispatch('timeline', req);
+  }
   @Get(':id/wallet/entries')
   @Header('Cache-Control', 'no-store')
   walletEntries(@Req() req: Request) {
