@@ -7,6 +7,7 @@ import {
 } from '@orbyte-echo/contracts';
 import './crm.css';
 import './assistants.css';
+import PassageSearch from './passage-search';
 
 type Library = Awaited<ReturnType<typeof workspaces.assistants>>;
 type Props = { id: string; bearer: string; expire: () => void };
@@ -227,8 +228,8 @@ function Editor({
           </button>
         )}
         <p>
-          Publish only approved content. Earlier versions retain their original text. No calls or
-          indexing will run.
+          Publish only approved content. Earlier versions retain their original text. Only the
+          latest version is searchable. No calls will run.
         </p>
         {message && <p role="alert">{message}</p>}
         <div className="crm-bar">
@@ -410,6 +411,16 @@ export default function Assistants({ id, bearer, expire }: Props) {
                     ))}
                   </div>
                   <div className="crm-bar">
+                    {(!detail || library.assistants.some((row) => row.version === a.version)) && (
+                      <PassageSearch
+                        id={id}
+                        bearer={bearer}
+                        assistantId={a.assistantId}
+                        version={a.version}
+                        expire={expire}
+                        reload={() => void request()}
+                      />
+                    )}
                     {detail ? (
                       <button
                         className="secondary"

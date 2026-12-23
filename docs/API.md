@@ -176,3 +176,7 @@ The preview is local. No score, pitch, contact identifier, permission or deliver
 ## M07.1 · Assistant publishing
 
 Under /api/v1/workspaces/{id}, authenticated privileged owners and administrators with current plan access can GET /assistants for the published heads and plan limit. POST /assistants/{assistantId}/publish with a client-generated UUID, an empty version for creation or the current version UUID for revision, and an approved profile. POST /assistants/{assistantId}/history takes a positive revision string. A successful response includes the immutable version UUID, revision, publication time and profile. Reload after 409 (stale version, unavailable revision or quota). A retry with the original version cannot append twice. Responses use no-store. See the AssistantProfile schema in OpenAPI.
+
+## M07.2 · Published knowledge search
+
+POST /api/v1/workspaces/{id}/assistants/{assistantId}/retrieve requires the current version UUID and a query of 1–120 characters including a letter or number. Privileged owners and administrators with current plan access receive up to three passages with sourceId, kind, title and text. The outcome is matches or, with no passages, the configured clarify or handoff. No action is executed. Unknown assistants and stale versions both return 409. Refresh the published list before searching again.

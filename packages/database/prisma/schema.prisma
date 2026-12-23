@@ -3,7 +3,24 @@ datasource db {
   url      = env("ORBYTE_ECHO_MIGRATION_URL")
 }
 
+model AssistantPassage {
+  workspaceId String @map("workspace_id") @db.Uuid
+  assistantId String @map("assistant_id") @db.Uuid
+  revision Int
+  sourceId String @default(dbgenerated("gen_random_uuid()")) @map("source_id") @db.Uuid
+  kind String
+  title String
+  content String
+  terms String[]
+  snapshot AssistantVersion @relation(fields:[workspaceId, assistantId, revision], references:[workspaceId, assistantId, revision], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([workspaceId, assistantId, revision, sourceId])
+  @@index([terms], type: Gin, map: "passage_terms")
+  @@map("assistant_passages")
+}
+
 model AssistantVersion {
+  passages AssistantPassage[]
   workspaceId String @map("workspace_id") @db.Uuid
   assistantId String @map("assistant_id") @db.Uuid
   revision Int

@@ -133,3 +133,7 @@ Use Discovery with six units and analyze Cedar (2/4, conflict), Lake (1/4, timeo
 ## M07.1 · Assistant publishing
 
 Run pnpm verify against isolated test infrastructure. Workspace integration covers no plan, denied roles, scoped reads, concurrent publication and Basic quota races, immutable history and restore. Client and editor tests exercise invalid profiles, upload failures, conflicts, expiry and unmount. The dashboard browser flow imports a local text file, publishes with the keyboard and checks accessibility and overflow at 375 and 1280 pixels.
+
+## M07.2 · Published knowledge search
+
+Run pnpm verify for migration backfill, restore, restricted-role isolation, version changes, physical removal of derived rows, Hindi and mixed-language queries, attribution, cut-word boundaries, fallback and cancellation. In Assistants, publish a synthetic text file, search by keyword, inspect the source ID, remove the attachment and republish. Verify search no longer finds it and the previous profile remains unchanged.

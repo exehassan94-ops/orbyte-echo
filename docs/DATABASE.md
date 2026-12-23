@@ -117,3 +117,7 @@ Migration 202612230003_recommendations links one current recommendation to each 
 ## M07.1 · Assistant publishing
 
 Migration 202612230004_assistants adds assistant_limit() and assistant_versions. Workspace, assistant UUID and revision identify a publication. The version UUID is unique per workspace and assistant. The API holds the workspace lock while comparing versions and counting distinct published assistants. Current terms and management rights gate row access. The identity role can only read and append, with the current actor recorded. JSONB stores the approved snapshot. Roll back the application first and retain data. Restore a tested backup in isolation if schema recovery is required.
+
+## M07.2 · Published knowledge search
+
+Migration 202612230005_passages backfills only current publications. A restricted trigger atomically replaces the assistant’s passage rows on publish. Row policies, a workspace-scoped composite foreign key and a read-only runtime grant isolate indexed text. Each passage UUID remains stable for that publication. The GIN index covers normalized terms. Historical profiles keep their approved text under the M07.1 retention decision. Roll back clients first and retain the projection for forward recovery. Rebuild from current heads in isolation if required.
