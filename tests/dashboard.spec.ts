@@ -448,13 +448,17 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
   // Voice playground: the fake capture device feeds the labelled demo transcript.
   const message = page.getByLabel('Your message');
   await expect(page.getByText('Microphone off.')).toBeVisible();
+  const voice = page.locator('.voice-playground');
+  await expect(voice.getByText('Conversation not started.')).toBeVisible();
+  await button('Start conversation').press('Enter');
+  await expect(voice.getByText(/an AI assistant for/)).toBeVisible();
   await button('Start microphone').press('Enter');
   await expect(page.getByText('Listening. Demo transcript only.')).toBeVisible();
   await expect(message).toHaveValue('What are your opening hours');
   await button('Stop microphone').press('Enter');
   await expect(page.getByText('Microphone off.')).toBeVisible();
   await button('Send').press('Enter');
-  await expect(page.locator('.voice-playground').getByText('Approved guide')).toBeVisible();
+  await expect(page.locator('.voice-playground .policy').getByText('Approved guide')).toBeVisible();
   await expect(page.getByText(/Speaking\.|Reply finished\.|Captions only/)).toBeVisible();
   await button('Interrupt').press('Enter');
   await expect(page.getByText('Speaking.')).toHaveCount(0);
@@ -466,7 +470,24 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
   await expect(page.getByText('Microphone blocked. Type your message instead.')).toBeVisible();
   await message.fill('What are your opening hours');
   await button('Send').press('Enter');
-  await expect(page.locator('.voice-playground').getByText('Approved guide')).toBeVisible();
+  await expect(page.locator('.voice-playground .policy').getByText('Approved guide')).toBeVisible();
+  const speakLine = async (line: string) => {
+    await message.fill(line);
+    await button('Send').press('Enter');
+  };
+  await button('New conversation').press('Enter');
+  await speakLine('I need a website');
+  await expect(voice.getByText(/costs ₹150\.25/)).toBeVisible();
+  await speakLine('yes');
+  await speakLine('Kal chaar baje');
+  await expect(voice.getByText('Do you mean 4 AM or 4 PM?')).toBeVisible();
+  await expect(voice.getByText(/Demo booking confirmed/)).toHaveCount(0);
+  await speakLine('Mujhe dobara call mat karna');
+  await expect(
+    voice.getByText('Opt-out recorded for this synthetic contact. No further outreach.'),
+  ).toBeVisible();
+  await expect(voice.getByText('Stage: Opt-out. Outcome: Opt-out.')).toBeVisible();
+  await expect(message).toBeDisabled();
   for (const width of [375, 1280]) {
     await page.setViewportSize({ width, height: 850 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(

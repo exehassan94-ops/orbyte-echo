@@ -427,7 +427,7 @@ export default function Assistants({ id, bearer, expire }: Props) {
                           bearer={bearer}
                           assistantId={a.assistantId}
                           version={a.version}
-                          language={a.profile.language}
+                          profile={a.profile}
                           expire={expire}
                           reload={() => void request()}
                         />

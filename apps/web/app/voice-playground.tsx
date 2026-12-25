@@ -1,7 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { workspaces } from '@orbyte-echo/contracts';
+import {
+  answered,
+  begin,
+  turn,
+  type Event,
+  type Profile,
+  type Session,
+  type Step,
+} from './conversation';
 
-type Language = 'English' | 'Hindi' | 'Hinglish';
+type Language = Profile['language'];
 type Mic = 'off' | 'asking' | 'on' | 'blocked' | 'missing' | 'lost';
 type Speech = 'idle' | 'speaking' | 'done' | 'interrupted' | 'captions';
 type Result = Awaited<ReturnType<typeof workspaces.retrieve>>;
@@ -10,7 +19,7 @@ type Props = {
   bearer: string;
   assistantId: string;
   version: string;
-  language: Language;
+  profile: Profile;
   expire: () => void;
   reload: () => void;
 };
@@ -26,6 +35,7 @@ const speechTag: Record<Language, string> = {
   Hindi: 'hi-IN',
   Hinglish: 'en-IN',
 };
+const timeZone = 'Asia/Kolkata';
 const micText: Record<Mic, string> = {
   off: 'Microphone off.',
   asking: 'Requesting microphone permission…',
@@ -41,21 +51,44 @@ const speechText: Record<Speech, string> = {
   interrupted: 'Interrupted.',
   captions: 'Captions only. Speech is unavailable.',
 };
-const fallback = {
-  clarify: 'I do not have that yet. Could you tell me more?',
-  handoff: 'I will refer you to a person.',
+const eventText: Record<Event, string> = {
+  'opt-out': 'Opt-out recorded for this synthetic contact. No further outreach.',
+  handoff: 'Referred to a person.',
+  booked: 'Demo booking confirmed. Nothing was added to a calendar.',
 };
+const stageText = {
+  introduction: 'Introduction',
+  qualification: 'Qualification',
+  offer: 'Offer',
+  scheduling: 'Scheduling',
+  handoff: 'Handoff',
+  'opt-out': 'Opt-out',
+  end: 'End',
+};
+const outcomeText = {
+  'in-progress': 'In progress',
+  'opt-out': 'Opt-out',
+  handoff: 'Handed to a person',
+  declined: 'Declined',
+  booked: 'Demo booking',
+  ended: 'Ended',
+};
+const closedStages = ['opt-out', 'end', 'handoff'];
 
 export default function VoicePlayground({
   id,
   bearer,
   assistantId,
   version,
-  language,
+  profile,
   expire,
   reload,
 }: Props) {
+  const { language } = profile;
   const [message, setMessage] = useState('');
+  const [session, setSession] = useState<Session>();
+  const [log, setLog] = useState<{ who: string; text: string }[]>([]);
+  const [notes, setNotes] = useState<string[]>([]);
   const [mic, setMic] = useState<Mic>('off');
   const [speech, setSpeech] = useState<Speech>('idle');
   const [result, setResult] = useState<Result>();
@@ -174,26 +207,61 @@ export default function VoicePlayground({
     }
   }
 
+  function show(step: Step) {
+    setSession(step.session);
+    if (step.reply) {
+      setLog((rows) => [...rows, { who: 'Assistant', text: step.reply! }]);
+      speak(step.reply);
+    }
+    for (const event of step.events) setNotes((rows) => [...rows, eventText[event]]);
+    // Opt-out, handoff and end close the call: stop listening immediately.
+    if (closedStages.includes(step.session.stage)) release('off');
+  }
+  function start() {
+    cut();
+    setLog([]);
+    setNotes([]);
+    setResult(undefined);
+    fail('');
+    const first = begin(profile);
+    show({ session: first.session, reply: first.reply, events: [] });
+  }
+
   async function send() {
+    if (!session) return;
     pending.current?.abort();
     if (speaker.current) silence();
-    const controller = new AbortController();
-    pending.current = controller;
-    setBusy(true);
+    const line = message.trim();
+    setLog((rows) => [...rows, { who: 'You', text: line }]);
+    setMessage('');
     setSpeech('idle');
     fail('');
     setResult(undefined);
+    const step = turn(session, profile, line, { now: new Date(), timeZone });
+    if (!step.lookup) {
+      show(step);
+      return;
+    }
+    const controller = new AbortController();
+    pending.current = controller;
+    setBusy(true);
     try {
       const data = await workspaces.retrieve(
         bearer,
         id,
         assistantId,
-        { query: message.trim(), version },
+        { query: step.lookup, version },
         AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]),
       );
       if (controller.signal.aborted) return;
       setResult(data);
-      speak(data.outcome === 'matches' ? data.passages[0]!.text : fallback[data.outcome]);
+      show(
+        answered(
+          step.session,
+          profile,
+          data.outcome === 'matches' ? data.passages[0]!.text : undefined,
+        ),
+      );
     } catch (e) {
       if (controller.signal.aborted) return;
       const status = (e as { status?: number }).status;
@@ -219,17 +287,21 @@ export default function VoicePlayground({
   }
 
   const listening = mic === 'on';
+  const closed = !!session && closedStages.includes(session.stage);
   return (
     <div className="voice-playground">
       <h4>Voice playground</h4>
       <p>
         Demo transcript: the microphone feeds a scripted transcriber. Audio is not analysed, stored
-        or sent anywhere. Replies come only from published knowledge.
+        or sent anywhere. Prices and answers come only from the published assistant.
       </p>
       <div className="crm-bar">
+        <button className="secondary" disabled={busy} onClick={start}>
+          {session ? 'New conversation' : 'Start conversation'}
+        </button>
         <button
           className={listening ? 'secondary listening' : 'secondary'}
-          disabled={mic === 'asking'}
+          disabled={mic === 'asking' || !session || closed}
           onClick={() => (listening ? release('off') : void listen())}
         >
           {listening ? 'Stop microphone' : 'Start microphone'}
@@ -239,6 +311,20 @@ export default function VoicePlayground({
         </button>
       </div>
       <p role="status">{micText[mic]}</p>
+      <p role="status">
+        {session
+          ? `Stage: ${stageText[session.stage]}. Outcome: ${outcomeText[session.outcome]}.`
+          : 'Conversation not started.'}
+      </p>
+      <div role="log" aria-label="Conversation">
+        <ol className="voice-log">
+          {log.map((row, index) => (
+            <li key={index}>
+              <strong>{row.who}</strong> {row.text}
+            </li>
+          ))}
+        </ol>
+      </div>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -250,6 +336,7 @@ export default function VoicePlayground({
           <input
             maxLength={120}
             readOnly={listening}
+            disabled={!session || closed}
             value={message}
             onChange={(e) => {
               setMessage(e.target.value);
@@ -258,7 +345,10 @@ export default function VoicePlayground({
             }}
           />
         </label>
-        <button className="secondary" disabled={busy || !/[\p{L}\p{N}]/u.test(message)}>
+        <button
+          className="secondary"
+          disabled={!session || closed || busy || !/[\p{L}\p{N}]/u.test(message)}
+        >
           Send
         </button>
       </form>
@@ -268,25 +358,24 @@ export default function VoicePlayground({
       {error && <p role="alert">{error}</p>}
       <p role="status">{speechText[speech]}</p>
       <div role="status">
-        {result && (
-          <>
-            {result.outcome === 'matches' ? (
-              result.passages.map((p) => (
-                <div className="policy" key={p.sourceId}>
-                  <h4>
-                    {p.kind === 'faq' ? 'FAQ' : 'Document'} · {p.title}
-                  </h4>
-                  <p>{p.text}</p>
-                  <small>Source ID · {p.sourceId}</small>
-                </div>
-              ))
-            ) : (
-              <p>{fallback[result.outcome]}</p>
-            )}
-          </>
-        )}
+        <ul>
+          {notes.map((note, index) => (
+            <li key={index}>{note}</li>
+          ))}
+        </ul>
       </div>
-      {!result && !busy && !error && <p>No reply yet.</p>}
+      <div role="status">
+        {result?.outcome === 'matches' &&
+          result.passages.map((p) => (
+            <div className="policy" key={p.sourceId}>
+              <h4>
+                {p.kind === 'faq' ? 'FAQ' : 'Document'} · {p.title}
+              </h4>
+              <p>{p.text}</p>
+              <small>Source ID · {p.sourceId}</small>
+            </div>
+          ))}
+      </div>
     </div>
   );
 }

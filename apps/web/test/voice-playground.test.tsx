@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { it, vi, expect, afterEach, beforeEach } from 'vitest';
 import { workspaces } from '@orbyte-echo/contracts';
 import VoicePlayground from '../app/voice-playground';
@@ -6,18 +6,39 @@ import VoicePlayground from '../app/voice-playground';
 const expire = vi.fn();
 const reload = vi.fn();
 const passage = { sourceId: 'c', kind: 'faq' as const, title: 'Where?', text: 'We are in Pune.' };
-const view = (language: 'English' | 'Hindi' | 'Hinglish' = 'English') =>
+const profileOf = (
+  language: 'English' | 'Hindi' | 'Hinglish',
+  escalation: 'clarify' | 'handoff',
+) => ({
+  name: 'Mira',
+  service: 'Website design',
+  language,
+  pricePaise: '1000000',
+  minimumPaise: '800000',
+  escalation,
+});
+const view = (
+  language: 'English' | 'Hindi' | 'Hinglish' = 'English',
+  escalation: 'clarify' | 'handoff' = 'clarify',
+) =>
   render(
     <VoicePlayground
       id="a"
       bearer="test"
       assistantId="b"
       version="v"
-      language={language}
+      profile={profileOf(language, escalation)}
       expire={expire}
       reload={reload}
     />,
   );
+const started = async (...args: Parameters<typeof view>) => {
+  const rendered = view(...args);
+  await click('Start conversation');
+  await screen.findByText(/AI assistant|एआई/);
+  return rendered;
+};
+const last = () => spoken.at(-1)!;
 const click = async (name: string) => fireEvent.click(await screen.findByRole('button', { name }));
 const type = (value: string) =>
   fireEvent.change(screen.getByLabelText('Your message'), { target: { value } });
@@ -76,30 +97,46 @@ afterEach(() => {
   Reflect.deleteProperty(navigator, 'mediaDevices');
 });
 
-it('asks for the microphone only on request and streams a labelled demo transcript', async () => {
+const field = () => screen.getByLabelText('Your message') as HTMLInputElement;
+const say = async (line: string) => {
+  type(line);
+  await click('Send');
+};
+const found = (text = 'We are in Pune.') =>
+  vi.spyOn(workspaces, 'retrieve').mockResolvedValue({
+    outcome: 'matches',
+    passages: [{ ...passage, text }],
+  });
+
+it('needs an explicit start, introduces the AI, and asks for the microphone only on request', async () => {
   const getUserMedia = grant();
   view('Hinglish');
+  screen.getByText('Conversation not started.');
+  expect(
+    (screen.getByRole('button', { name: 'Start microphone' }) as HTMLButtonElement).disabled,
+  ).toBe(true);
+  expect(field().disabled).toBe(true);
+  await click('Start conversation');
   expect(getUserMedia).not.toHaveBeenCalled();
+  expect(within(screen.getByRole('log')).getByText(/AI assistant/)).toBeTruthy();
+  expect(last().text).toMatch(/AI assistant/);
+  screen.getByText('Stage: Qualification. Outcome: In progress.');
   expect(screen.getByText(/Demo transcript/)).toBeTruthy();
   await click('Start microphone');
   await screen.findByText('Listening. Demo transcript only.');
   expect(getUserMedia).toHaveBeenCalledWith({ audio: true });
   expect(Recorder.last!.start).toHaveBeenCalledWith(250);
   Recorder.last!.emit(0);
-  expect((screen.getByLabelText('Your message') as HTMLInputElement).value).toBe('');
+  expect(field().value).toBe('');
   Recorder.last!.emit(10);
-  expect((screen.getByLabelText('Your message') as HTMLInputElement).value).toBe('Aapka');
+  expect(field().value).toBe('Aapka');
   for (let i = 0; i < 5; i++) Recorder.last!.emit(10);
-  expect((screen.getByLabelText('Your message') as HTMLInputElement).value).toBe(
-    'Aapka opening time kya hai',
-  );
+  expect(field().value).toBe('Aapka opening time kya hai');
   await click('Stop microphone');
   expect(track.stop).toHaveBeenCalled();
   expect(Recorder.last!.stop).toHaveBeenCalled();
   screen.getByText('Microphone off.');
-  expect((screen.getByLabelText('Your message') as HTMLInputElement).value).toBe(
-    'Aapka opening time kya hai',
-  );
+  expect(field().value).toBe('Aapka opening time kya hai');
 });
 
 it('falls back to text when the microphone is blocked, missing or lost', async () => {
@@ -107,11 +144,14 @@ it('falls back to text when the microphone is blocked, missing or lost', async (
     .fn()
     .mockRejectedValueOnce(Object.assign(Error('no'), { name: 'NotAllowedError' }))
     .mockRejectedValueOnce(Object.assign(Error('no'), { name: 'NotFoundError' }));
-  Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia }, configurable: true });
-  view();
+  Object.defineProperty(navigator, 'mediaDevices', {
+    value: { getUserMedia },
+    configurable: true,
+  });
+  await started();
   await click('Start microphone');
   await screen.findByText('Microphone blocked. Type your message instead.');
-  expect((screen.getByLabelText('Your message') as HTMLInputElement).disabled).toBe(false);
+  expect(field().disabled).toBe(false);
   await click('Start microphone');
   await screen.findByText('No microphone available. Type your message instead.');
   Reflect.deleteProperty(navigator, 'mediaDevices');
@@ -128,59 +168,125 @@ it('falls back to text when the microphone is blocked, missing or lost', async (
   await screen.findByText('No microphone available. Type your message instead.');
 });
 
-it('answers from published knowledge and speaks the first passage', async () => {
-  const search = vi
-    .spyOn(workspaces, 'retrieve')
-    .mockResolvedValue({ outcome: 'matches', passages: [passage] });
-  view();
-  screen.getByText('No reply yet.');
-  expect((screen.getByRole('button', { name: 'Send' }) as HTMLButtonElement).disabled).toBe(true);
-  type('Where');
-  await click('Send');
-  await screen.findByText('We are in Pune.');
-  expect(search.mock.calls[0]![3]).toEqual({ query: 'Where', version: 'v' });
+it('answers a question from published knowledge and speaks the first passage', async () => {
+  const search = found();
+  await started();
+  await say('Where are you?');
+  await within(screen.getByRole('log')).findByText('We are in Pune.');
+  expect(search.mock.calls[0]![3]).toEqual({ query: 'Where are you?', version: 'v' });
   screen.getByText('Source ID · c');
   await screen.findByText('Speaking.');
-  expect(spoken[0]!.text).toBe('We are in Pune.');
-  expect(spoken[0]!.lang).toBe('en-IN');
-  act(() => spoken[0]!.onend?.());
+  expect(last().text).toBe('We are in Pune.');
+  expect(last().lang).toBe('en-IN');
+  act(() => last().onend?.());
   screen.getByText('Reply finished.');
+  expect(field().value).toBe('');
 });
 
-it('speaks the configured clarification or handoff when nothing matches', async () => {
+it('quotes the approved price without a lookup and never moves the floor', async () => {
+  const search = found();
+  await started();
+  await say('I need a website for my restaurant');
+  await screen.findByText(/costs ₹10,000/);
+  await say('Can you do it for ₹5,000?');
+  await screen.findByText(/cannot change that price/);
+  await say('what about 9000');
+  await screen.findByText('Referred to a person.');
+  screen.getByText('Stage: Handoff. Outcome: Handed to a person.');
+  expect(search).not.toHaveBeenCalled();
+  expect(field().disabled).toBe(true);
+});
+
+it('clarifies once, then hands off, when nothing matches', async () => {
   const search = vi.spyOn(workspaces, 'retrieve');
-  search.mockResolvedValueOnce({ outcome: 'clarify', passages: [] });
-  search.mockResolvedValueOnce({ outcome: 'handoff', passages: [] });
-  view('Hindi');
-  type('unknown');
+  search.mockResolvedValue({ outcome: 'clarify', passages: [] });
+  await started('Hindi');
+  await say('क्या आप ईमेल भी करते हैं?');
+  await waitFor(() => expect(last().text).toMatch(/जानकारी नहीं/));
+  expect(last().lang).toBe('hi-IN');
+  await say('क्या आप ईमेल भी करते हैं?');
+  await screen.findByText('Referred to a person.');
+  expect(last().text).toMatch(/व्यक्ति/);
+});
+
+it('hands off immediately when the policy is handoff', async () => {
+  vi.spyOn(workspaces, 'retrieve').mockResolvedValue({ outcome: 'handoff', passages: [] });
+  await started('English', 'handoff');
+  await say('What is your refund policy?');
+  await screen.findByText('Referred to a person.');
+});
+
+it('stops outreach and records the opt-out for "Mujhe dobara call mat karna"', async () => {
+  const search = found();
+  await started('Hinglish');
+  await click('Start microphone');
+  await screen.findByText('Listening. Demo transcript only.');
+  Recorder.last!.emit(10);
+  act(() => {
+    Recorder.last!.ondataavailable = null;
+  });
+  await click('Stop microphone');
+  await say('Mujhe dobara call mat karna');
+  await screen.findByText('Opt-out recorded for this synthetic contact. No further outreach.');
+  screen.getByText('Stage: Opt-out. Outcome: Opt-out.');
+  expect(last().text).toMatch(/dobara call nahi/);
+  expect(field().disabled).toBe(true);
+  expect(
+    (screen.getByRole('button', { name: 'Start microphone' }) as HTMLButtonElement).disabled,
+  ).toBe(true);
+  expect(search).not.toHaveBeenCalled();
+  await click('New conversation');
+  screen.getByText('Stage: Qualification. Outcome: In progress.');
+  expect(screen.queryByText(/Opt-out recorded/)).toBeNull();
+});
+
+it('releases the microphone when a spoken question ends the call', async () => {
+  vi.spyOn(workspaces, 'retrieve').mockResolvedValue({ outcome: 'handoff', passages: [] });
+  await started('English', 'handoff');
+  await click('Start microphone');
+  await screen.findByText('Listening. Demo transcript only.');
+  for (let i = 0; i < 4; i++) Recorder.last!.emit(10);
+  expect(field().value).toBe('What are your opening hours');
   await click('Send');
-  await waitFor(() => expect(spoken).toHaveLength(1));
-  expect(spoken[0]!.text).toMatch(/Could you tell me more/);
-  expect(spoken[0]!.lang).toBe('hi-IN');
-  await click('Send');
-  await waitFor(() => expect(spoken).toHaveLength(2));
-  expect(spoken[1]!.text).toMatch(/refer you to a person/);
+  await screen.findByText('Referred to a person.');
+  screen.getByText('Microphone off.');
+  expect(track.stop).toHaveBeenCalled();
+  expect(Recorder.last!.stop).toHaveBeenCalled();
+});
+
+it('asks AM or PM for "Kal chaar baje" and books only after confirmation', async () => {
+  await started('Hinglish');
+  await say('website chahiye');
+  await say('haan');
+  await say('Kal chaar baje');
+  await screen.findByText(/subah ya shaam/);
+  expect(screen.queryByText(/Demo booking confirmed/)).toBeNull();
+  await say('shaam');
+  await screen.findByText(/Sat, 26 Dec 2026, 4:00 PM/);
+  expect(screen.queryByText(/Demo booking confirmed/)).toBeNull();
+  await say('haan');
+  await screen.findByText('Demo booking confirmed. Nothing was added to a calendar.');
+  screen.getByText('Stage: End. Outcome: Demo booking.');
 });
 
 it('interrupts speech so late audio events never resume it', async () => {
-  vi.spyOn(workspaces, 'retrieve').mockResolvedValue({ outcome: 'matches', passages: [passage] });
-  view();
-  type('Where');
-  await click('Send');
+  found();
+  await started();
+  await say('Where are you?');
   await screen.findByText('Speaking.');
-  const first = spoken[0]!;
+  const reply = last();
   await click('Interrupt');
   expect(synth.cancel).toHaveBeenCalled();
   screen.getByText('Interrupted.');
-  act(() => first.onend?.());
-  act(() => first.onerror?.());
+  act(() => reply.onend?.());
+  act(() => reply.onerror?.());
   screen.getByText('Interrupted.');
-  // Starting the microphone also interrupts a reply in progress.
-  await click('Send');
+  await say('Where are you?');
   await screen.findByText('Speaking.');
+  synth.cancel.mockClear();
   await click('Start microphone');
   await screen.findByText('Listening. Demo transcript only.');
-  expect(synth.cancel).toHaveBeenCalledTimes(2);
+  expect(synth.cancel).toHaveBeenCalled();
   expect(screen.queryByText('Speaking.')).toBeNull();
 });
 
@@ -192,38 +298,36 @@ it('cancels a pending lookup on interrupt and speaks nothing late', async () => 
         release = resolve;
       }),
   );
-  view();
-  type('Where');
-  await click('Send');
+  await started();
+  await say('Where are you?');
   await screen.findByText('Finding an answer…');
+  const before = spoken.length;
   await click('Interrupt');
   expect((search.mock.calls[0]![4] as AbortSignal).aborted).toBe(true);
   release({ outcome: 'matches', passages: [passage] });
   await act(async () => {});
-  expect(spoken).toHaveLength(0);
-  expect(screen.queryByText('We are in Pune.')).toBeNull();
+  expect(spoken).toHaveLength(before);
+  expect(screen.queryByText('Source ID · c')).toBeNull();
   screen.getByText('Interrupted.');
 });
 
 it('shows captions when speech is unavailable or fails', async () => {
-  vi.spyOn(workspaces, 'retrieve').mockResolvedValue({ outcome: 'matches', passages: [passage] });
+  found();
   vi.stubGlobal('speechSynthesis', undefined);
-  view();
-  type('Where');
-  await click('Send');
-  await screen.findByText('Captions only. Speech is unavailable.');
+  await started();
+  screen.getByText('Captions only. Speech is unavailable.');
   vi.stubGlobal('speechSynthesis', {
     speak: () => {
       throw Error('blocked');
     },
     cancel: vi.fn(),
   });
-  await click('Send');
+  await say('Where are you?');
   await waitFor(() => screen.getByText('Captions only. Speech is unavailable.'));
   vi.stubGlobal('speechSynthesis', synth);
-  await click('Send');
+  await say('Where are you?');
   await screen.findByText('Speaking.');
-  act(() => spoken.at(-1)!.onerror?.());
+  act(() => last().onerror?.());
   screen.getByText('Captions only. Speech is unavailable.');
 });
 
@@ -234,28 +338,29 @@ it('reports expired sessions, restricted access, changed publications and failur
     .mockRejectedValueOnce({ status: 403 })
     .mockRejectedValueOnce({ status: 409 })
     .mockRejectedValueOnce(Error('offline'));
-  view();
-  type('Where');
-  await click('Send');
+  await started();
+  await say('Where are you?');
   await waitFor(() => expect(expire).toHaveBeenCalled());
-  await click('Send');
+  await say('Where are you?');
   await waitFor(() => expect(reload).toHaveBeenCalled());
-  await click('Send');
+  await say('Where are you?');
   await screen.findByText('This publication changed.');
-  expect(screen.queryByText('No reply yet.')).toBeNull();
-  await click('Send');
+  await say('Where are you?');
   await screen.findByText('Reply failed. Check the connection and try again.');
+  screen.getByText('Stage: Qualification. Outcome: In progress.');
 });
 
 it('releases the microphone, speech and lookups on unmount', async () => {
   const search = vi
     .spyOn(workspaces, 'retrieve')
     .mockReturnValue(new Promise(() => undefined) as never);
-  const { unmount } = view();
+  const { unmount } = await started();
   await click('Start microphone');
   await screen.findByText('Listening. Demo transcript only.');
-  type('Where');
-  await click('Send');
+  await click('Stop microphone');
+  await say('Where are you?');
+  await click('Start microphone');
+  await screen.findByText('Listening. Demo transcript only.');
   unmount();
   expect(track.stop).toHaveBeenCalled();
   expect(synth.cancel).toHaveBeenCalled();
@@ -272,11 +377,10 @@ it('drops a microphone grant that arrives after unmount', async () => {
       }),
   );
   Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia }, configurable: true });
-  const { unmount } = view();
+  const { unmount } = await started();
   await click('Start microphone');
   unmount();
   grantLate({ getAudioTracks: () => [], getTracks: () => [{ stop: stopped }] });
-  await act(async () => {});
   await act(async () => {});
   expect(stopped).toHaveBeenCalled();
   expect(Recorder.last).toBeUndefined();
@@ -292,7 +396,7 @@ it('releases the stream and allows a retry when the recorder cannot start', asyn
       }
     },
   );
-  view();
+  await started();
   await click('Start microphone');
   await screen.findByText('No microphone available. Type your message instead.');
   expect(track.stop).toHaveBeenCalled();
@@ -306,27 +410,26 @@ it('releases the stream and allows a retry when the recorder cannot start', asyn
 });
 
 it('ignores a chunk delivered after the microphone stopped', async () => {
-  view();
+  await started();
   await click('Start microphone');
   await screen.findByText('Listening. Demo transcript only.');
   Recorder.last!.emit(10);
   const late = Recorder.last!.ondataavailable!;
   await click('Stop microphone');
   act(() => late({ data: { size: 10 } }));
-  expect((screen.getByLabelText('Your message') as HTMLInputElement).value).toBe('What');
+  expect(field().value).toBe('What');
   await click('Start microphone');
   await screen.findByText('Listening. Demo transcript only.');
   act(() => late({ data: { size: 10 } }));
-  expect((screen.getByLabelText('Your message') as HTMLInputElement).value).toBe('');
+  expect(field().value).toBe('');
 });
 
 it('does not call a finished reply interrupted', async () => {
-  vi.spyOn(workspaces, 'retrieve').mockResolvedValue({ outcome: 'matches', passages: [passage] });
-  view();
-  type('Where');
-  await click('Send');
+  found();
+  await started();
+  await say('Where are you?');
   await screen.findByText('Speaking.');
-  act(() => spoken[0]!.onend?.());
+  act(() => last().onend?.());
   await click('Interrupt');
   screen.getByText('Reply finished.');
   expect(screen.queryByText('Interrupted.')).toBeNull();

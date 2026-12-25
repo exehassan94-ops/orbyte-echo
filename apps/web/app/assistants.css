@@ -46,3 +46,16 @@
   outline: 2px solid var(--color-lime);
   outline-offset: 2px;
 }
+.assistants .voice-log {
+  list-style: none;
+  margin: 0.75rem 0;
+  padding: 0;
+}
+.assistants .voice-log li {
+  padding: 0.35rem 0;
+  border-bottom: 1px solid rgb(255 255 255 / 0.16);
+  overflow-wrap: anywhere;
+}
+.assistants .voice-log strong {
+  margin-right: 0.5rem;
+}

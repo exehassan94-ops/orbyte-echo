@@ -5,7 +5,7 @@ export default defineConfig({
     environment: 'jsdom',
     coverage: {
       provider: 'v8',
-      include: ['app/**/*.tsx'],
+      include: ['app/**/*.tsx', 'app/conversation.ts'],
       thresholds: { lines: 90, branches: 85 },
     },
   },
