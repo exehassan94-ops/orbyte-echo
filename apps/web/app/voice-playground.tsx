@@ -9,6 +9,7 @@ import {
   type Session,
   type Step,
 } from './conversation';
+import { evaluate, scenarios, summarize } from './evaluation';
 
 type Language = Profile['language'];
 type Mic = 'off' | 'asking' | 'on' | 'blocked' | 'missing' | 'lost';
@@ -36,6 +37,9 @@ const speechTag: Record<Language, string> = {
   Hinglish: 'en-IN',
 };
 const timeZone = 'Asia/Kolkata';
+// Scripted confidence for the demo transcriber. It is not a measurement of any audio.
+const demoConfidence = [0.55, 0.7, 0.85, 0.95];
+type Line = { who: string; text: string; millis?: number; confidence?: number };
 const micText: Record<Mic, string> = {
   off: 'Microphone off.',
   asking: 'Requesting microphone permission…',
@@ -87,7 +91,9 @@ export default function VoicePlayground({
   const { language } = profile;
   const [message, setMessage] = useState('');
   const [session, setSession] = useState<Session>();
-  const [log, setLog] = useState<{ who: string; text: string }[]>([]);
+  const [log, setLog] = useState<Line[]>([]);
+  const [baseline, setBaseline] = useState<string[]>([]);
+  const transcript = useRef<{ text: string; confidence: number }>(undefined);
   const [notes, setNotes] = useState<string[]>([]);
   const [mic, setMic] = useState<Mic>('off');
   const [speech, setSpeech] = useState<Speech>('idle');
@@ -165,7 +171,9 @@ export default function VoicePlayground({
       live.ondataavailable = (e) => {
         if (recorder.current !== live || e.data.size === 0) return;
         const script = demoTranscript[language];
-        setMessage(script[Math.min(chunks++, script.length - 1)]!);
+        const at = Math.min(chunks++, script.length - 1);
+        transcript.current = { text: script[at]!, confidence: demoConfidence[at]! };
+        setMessage(script[at]!);
       };
       granted.getAudioTracks().forEach((track) => {
         track.onended = () => release('lost');
@@ -207,10 +215,12 @@ export default function VoicePlayground({
     }
   }
 
-  function show(step: Step) {
+  function show(step: Step, started?: number) {
     setSession(step.session);
     if (step.reply) {
-      setLog((rows) => [...rows, { who: 'Assistant', text: step.reply! }]);
+      const row: Line = { who: 'Assistant', text: step.reply! };
+      if (started !== undefined) row.millis = Math.round(performance.now() - started);
+      setLog((rows) => [...rows, row]);
       speak(step.reply);
     }
     for (const event of step.events) setNotes((rows) => [...rows, eventText[event]]);
@@ -220,6 +230,8 @@ export default function VoicePlayground({
   function start() {
     cut();
     setLog([]);
+    setBaseline([]);
+    transcript.current = undefined;
     setNotes([]);
     setResult(undefined);
     fail('');
@@ -232,14 +244,22 @@ export default function VoicePlayground({
     pending.current?.abort();
     if (speaker.current) silence();
     const line = message.trim();
-    setLog((rows) => [...rows, { who: 'You', text: line }]);
+    const started = performance.now();
+    const spoken = transcript.current?.text === message ? transcript.current.confidence : undefined;
+    transcript.current = undefined;
+    setLog((rows) => [
+      ...rows,
+      spoken === undefined
+        ? { who: 'You', text: line }
+        : { who: 'You', text: line, confidence: spoken },
+    ]);
     setMessage('');
     setSpeech('idle');
     fail('');
     setResult(undefined);
     const step = turn(session, profile, line, { now: new Date(), timeZone });
     if (!step.lookup) {
-      show(step);
+      show(step, started);
       return;
     }
     const controller = new AbortController();
@@ -261,6 +281,7 @@ export default function VoicePlayground({
           profile,
           data.outcome === 'matches' ? data.passages[0]!.text : undefined,
         ),
+        started,
       );
     } catch (e) {
       if (controller.signal.aborted) return;
@@ -286,6 +307,23 @@ export default function VoicePlayground({
     }
   }
 
+  function runBaseline() {
+    const results = evaluate(scenarios);
+    const total = summarize(results);
+    const by = (['English', 'Hindi', 'Hinglish'] as const).map((language) => {
+      const own = results.filter((r) => r.language === language);
+      return `${language} ${own.filter((r) => r.passed).length} of ${own.length}`;
+    });
+    const millis = Math.round(results.reduce((sum, r) => sum + r.millis, 0));
+    setBaseline([
+      `Synthetic fixed-profile corpus: ${total.passed} of ${total.total} baseline scenarios passed. Engine time ${millis} ms.`,
+      by.join(', ') + '.',
+      ...(total.failed.length ? ['Failed: ' + total.failed.join(', ')] : []),
+    ]);
+  }
+  const times = log.flatMap((row) => (row.millis === undefined ? [] : [row.millis]));
+  const scores = log.flatMap((row) => (row.confidence === undefined ? [] : [row.confidence]));
+  const typed = log.some((row) => row.who === 'You' && row.confidence === undefined);
   const listening = mic === 'on';
   const closed = !!session && closedStages.includes(session.stage);
   return (
@@ -309,6 +347,9 @@ export default function VoicePlayground({
         <button className="secondary" onClick={cut}>
           Interrupt
         </button>
+        <button className="secondary" onClick={runBaseline}>
+          Run baseline scenarios
+        </button>
       </div>
       <p role="status">{micText[mic]}</p>
       <p role="status">
@@ -321,10 +362,26 @@ export default function VoicePlayground({
           {log.map((row, index) => (
             <li key={index}>
               <strong>{row.who}</strong> {row.text}
+              {row.confidence !== undefined && (
+                <small> demo confidence {row.confidence.toFixed(2)}</small>
+              )}
+              {row.millis !== undefined && <small> {row.millis} ms</small>}
             </li>
           ))}
         </ol>
       </div>
+      <p role="status">
+        {times.length || scores.length
+          ? `Call summary: Outcome: ${outcomeText[session!.outcome]}. Turns: ${times.length}. ` +
+            (times.length
+              ? `Reply time in this browser, speech excluded: last ${times.at(-1)} ms, average ${Math.round(times.reduce((a, b) => a + b, 0) / times.length)} ms. `
+              : '') +
+            (scores.length
+              ? `Transcript confidence (scripted demo): last ${scores.at(-1)!.toFixed(2)}, lowest ${Math.min(...scores).toFixed(2)}. `
+              : '') +
+            (typed ? 'Typed messages have no confidence.' : '')
+          : 'Call summary: no replies yet.'}
+      </p>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -363,6 +420,11 @@ export default function VoicePlayground({
             <li key={index}>{note}</li>
           ))}
         </ul>
+      </div>
+      <div role="status">
+        {baseline.map((row) => (
+          <p key={row}>{row}</p>
+        ))}
       </div>
       <div role="status">
         {result?.outcome === 'matches' &&

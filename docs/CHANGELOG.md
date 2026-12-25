@@ -31,3 +31,7 @@ Added a Voice playground to each published assistant: microphone on request, a l
 ## M08.2 · Conversation states
 
 The Voice playground now runs a full call: introduction, qualification, offer, scheduling, handoff, opt-out and end. Opt-outs stop the call, price floors hold, ambiguous times ask AM or PM, and bookings are demo only.
+
+## M08.3 · Evaluation corpus and call metrics
+
+Added a 60-scenario English, Hindi and Hinglish baseline that runs in the playground and in tests, and a call summary with outcome, reply latency and a labelled scripted transcript confidence. Typed messages show no confidence. No API, database or contract change.

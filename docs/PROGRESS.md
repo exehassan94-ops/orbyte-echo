@@ -40,7 +40,7 @@ M00 verified through M00.4 on the review branch. Each milestone needs separate a
 - [x] M05 · CRM and contact permissions
 - [x] M06 · Discovery and business research (synthetic sources)
 - [~] M07 · Assistant builder and grounded responses
-- [ ] M08 · Browser voice playground
+- [~] M08 · Browser voice playground
 - [ ] M09 · Telephony and campaign execution
 - [ ] M10 · Appointments and follow-ups
 - [ ] M11 · Commercial release
@@ -233,4 +233,9 @@ The first hosted verification passed after the Redis change. GitGuardian continu
 ### M08.2 · Conversation states
 
 - [x] Added a deterministic conversation engine and wired it into the Voice playground. Engine and component tests failed first on the missing modules. Engine tests reached 97.3% lines and 95.8% branches and the component 100% lines. An independent review found a booking on a negative reply, wrong night hours, stale minutes, past times, a dead end after a below-floor price, price parsing from phone numbers and missed opt-out phrases. Each got a failing test first and was fixed. The browser run caught a list semantics defect (live-region roles on lists), fixed and rerun. Chromium verified the introduction, price quote, "Kal chaar baje" asking AM or PM before booking, and "Mujhe dobara call mat karna" closing the call with the opt-out recorded. Booking is a demo and persistence of the opt-out waits for M09.
-- [ ] M08.3 evaluation corpus and metrics in progress.
+
+### M08.3 · Evaluation corpus and call metrics
+
+- [x] Added a 60-scenario English, Hindi and Hinglish baseline (20 behaviours) with a runner and a Run baseline scenarios control, plus a call summary with outcome, reply time and a labelled scripted transcript confidence. Corpus tests failed first on the missing module. All 60 pass, including opt-out ("Mujhe dobara call mat karna") and "Kal chaar baje" asking AM or PM, then booking Sat, 26 Dec 2026, 4:00 PM only after yes. Runner tests prove deliberate defects (outcome, stage, reply, events, wrong day or hour) fail. An independent review found loose assertions, an unlabelled latency, a per-row confidence without a demo label, and a baseline that survived New conversation. All were fixed. Refusal, lost device, stale audio after interruption and network loss keep their M08.1 component tests.
+- [!] Reply time is browser engine and lookup time, not speech or telephone latency. Confidence is a scripted demo value. Both need real adapters in M09. The corpus uses a fixed synthetic profile and clock.
+- [~] M08 complete for review. Awaiting explicit approval before M09.

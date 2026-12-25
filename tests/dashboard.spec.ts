@@ -462,6 +462,18 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
   await expect(page.getByText(/Speaking\.|Reply finished\.|Captions only/)).toBeVisible();
   await button('Interrupt').press('Enter');
   await expect(page.getByText('Speaking.')).toHaveCount(0);
+  await expect(voice.getByText(/Call summary: Outcome: In progress\. Turns: 1\./)).toBeVisible();
+  await expect(
+    voice.getByText(/Reply time in this browser, speech excluded: last \d+ ms/),
+  ).toBeVisible();
+  await expect(
+    voice.getByText(/Transcript confidence \(scripted demo\): last 0\.\d\d/),
+  ).toBeVisible();
+  await button('Run baseline scenarios').press('Enter');
+  await expect(voice.getByText(/60 of 60 baseline scenarios passed/)).toBeVisible();
+  await expect(
+    voice.getByText('English 20 of 20, Hindi 20 of 20, Hinglish 20 of 20.'),
+  ).toBeVisible();
   await page.evaluate(() => {
     navigator.mediaDevices.getUserMedia = () =>
       Promise.reject(new DOMException('denied', 'NotAllowedError'));
