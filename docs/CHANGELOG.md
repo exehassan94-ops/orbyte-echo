@@ -27,3 +27,7 @@ Added the plans and plan approval API. Registered tools are schema-validated, qu
 ## M08.1 · Voice playground input and output
 
 Added a Voice playground to each published assistant: microphone on request, a labelled demo transcript, spoken replies from published knowledge, interruption and a text fallback. No audio is stored or sent.
+
+## M08.2 · Conversation states
+
+The Voice playground now runs a full call: introduction, qualification, offer, scheduling, handoff, opt-out and end. Opt-outs stop the call, price floors hold, ambiguous times ask AM or PM, and bookings are demo only.

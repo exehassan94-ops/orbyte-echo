@@ -229,4 +229,8 @@ The first hosted verification passed after the Redis change. GitGuardian continu
 ### M08.1 · Voice playground input and output
 
 - [x] Added the Voice playground to Assistants. Component tests failed first on the missing component. Ten tests passed with 100% lines and 95.71% branches for the component. Chromium with a fake capture device verified permission, the labelled transcript, keyboard stop, send and interrupt, then a forced refusal with text fallback. Inspected 375 and 1280 pixels with no overflow or serious accessibility violations. Only brand colors are used. A demo transcriber stands in for a provider. No audio is stored or sent.
-- [ ] M08.2 conversation states requires approval. M08.3 evaluation corpus and metrics follow it.
+
+### M08.2 · Conversation states
+
+- [x] Added a deterministic conversation engine and wired it into the Voice playground. Engine and component tests failed first on the missing modules. Engine tests reached 97.3% lines and 95.8% branches and the component 100% lines. An independent review found a booking on a negative reply, wrong night hours, stale minutes, past times, a dead end after a below-floor price, price parsing from phone numbers and missed opt-out phrases. Each got a failing test first and was fixed. The browser run caught a list semantics defect (live-region roles on lists), fixed and rerun. Chromium verified the introduction, price quote, "Kal chaar baje" asking AM or PM before booking, and "Mujhe dobara call mat karna" closing the call with the opt-out recorded. Booking is a demo and persistence of the opt-out waits for M09.
+- [ ] M08.3 evaluation corpus and metrics in progress.
