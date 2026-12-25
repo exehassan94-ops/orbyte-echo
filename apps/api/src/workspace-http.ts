@@ -18,6 +18,8 @@ type Operation =
   | 'publishAssistant'
   | 'retrieve'
   | 'assistantVersion'
+  | 'planCommand'
+  | 'approvePlan'
   | 'saveRecommendation'
   | 'website'
   | 'discover'
@@ -58,6 +60,9 @@ type Operation =
   | 'changeRole';
 export type Command = {
   assistantId?: string;
+  planId?: string;
+  tool?: string;
+  amount?: string;
   query?: string;
   revision?: string;
   profile?: AssistantProfile;
@@ -113,7 +118,7 @@ export type WorkspaceHandler = ((command: Command) => Promise<object | 401 | 403
 export const workspaceService = Symbol('workspaces');
 type Request = {
   query: Record<string, unknown>;
-  params: { assistantId?: string; leadId?: string; id?: string; userId?: string };
+  params: { assistantId?: string; planId?: string; leadId?: string; id?: string; userId?: string };
   body?: unknown;
   headers: { authorization?: string };
   ip: string;
@@ -125,6 +130,8 @@ const fields = {
   publishAssistant: ['version', 'profile'],
   retrieve: ['version', 'query'],
   assistantVersion: ['revision'],
+  planCommand: ['version', 'tool', 'amount'],
+  approvePlan: ['version'],
   saveRecommendation: ['requestId', 'position', 'note', 'focus', 'version'],
   website: ['requestId', 'position', 'operation'],
   discover: ['requestId', 'city', 'sector', 'budget'],
@@ -195,6 +202,8 @@ function parse(op: Operation, req: Request): Command {
     reject(400);
   const assistantId = req.params.assistantId;
   if (assistantId && !uuid.test(assistantId)) reject(400);
+  const planId = req.params.planId;
+  if (planId && !uuid.test(planId)) reject(400);
   const profile = (body as Record<string, unknown>).profile;
   const data = body as Record<string, string>;
   for (const field of fields[op]) {
@@ -249,7 +258,19 @@ function parse(op: Operation, req: Request): Command {
       (!/[\p{L}\p{N}]/u.test(value) || /[\p{Cc}\p{Cs}]/u.test(value) || [...value].length > 120)
     )
       reject(400);
-    if (field === 'version' && op === 'retrieve' && !uuid.test(value)) reject(400);
+    if (
+      field === 'version' &&
+      (op === 'retrieve' || op === 'planCommand' || op === 'approvePlan') &&
+      !uuid.test(value)
+    )
+      reject(400);
+    if (field === 'tool' && !['quote_price', 'prepare_campaign'].includes(value)) reject(400);
+    if (
+      field === 'amount' &&
+      !(data.tool === 'quote_price' ? /^[1-9]\d{0,8}$/ : /^[1-9]\d{0,2}$/).test(value)
+    )
+      reject(400);
+    if (field === 'amount' && data.tool === 'prepare_campaign' && Number(value) > 500) reject(400);
     if (field === 'revision' && !/^[1-9]\d{0,8}$/.test(value)) reject(400);
     if (field === 'position' && !/^[0-5]$/.test(value)) reject(400);
     if (field === 'city' && !['All', 'Delhi', 'Pune', 'Mumbai'].includes(value)) reject(400);
@@ -292,6 +313,8 @@ function parse(op: Operation, req: Request): Command {
   return {
     op,
     ...(assistantId ? { assistantId } : {}),
+    ...(planId ? { planId: planId.toLowerCase() } : {}),
+    ...(op === 'planCommand' ? { tool: data.tool!, amount: data.amount! } : {}),
     ...(op === 'publishAssistant' ? { profile: profile as AssistantProfile } : {}),
     ...(op === 'retrieve' ? { query: data.query! } : {}),
     ...(op === 'assistantVersion' ? { revision: data.revision! } : {}),
@@ -376,6 +399,18 @@ export class WorkspaceController {
   @Header('Cache-Control', 'no-store')
   publishAssistant(@Req() req: Request) {
     return this.dispatch('publishAssistant', req);
+  }
+  @Post(':id/assistants/:assistantId/plans')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  planCommand(@Req() req: Request) {
+    return this.dispatch('planCommand', req);
+  }
+  @Post(':id/assistants/:assistantId/plans/:planId/approve')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  approvePlan(@Req() req: Request) {
+    return this.dispatch('approvePlan', req);
   }
   @Post(':id/assistants/:assistantId/history')
   @HttpCode(200)

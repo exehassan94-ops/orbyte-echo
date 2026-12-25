@@ -192,10 +192,12 @@ async function execute(
     c.op === 'retrieve' ||
     c.op === 'assistants' ||
     c.op === 'publishAssistant' ||
-    c.op === 'assistantVersion'
+    c.op === 'assistantVersion' ||
+    c.op === 'planCommand' ||
+    c.op === 'approvePlan'
   )
     return actor.privileged && ['owner', 'administrator'].includes(role)
-      ? assistants(db, c, actor.id)
+      ? assistants(db, c, actor.id, role)
       : 403;
   if (
     c.op === 'saveRecommendation' ||

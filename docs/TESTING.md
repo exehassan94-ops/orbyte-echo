@@ -137,3 +137,7 @@ Run pnpm verify against isolated test infrastructure. Workspace integration cove
 ## M07.2 · Published knowledge search
 
 Run pnpm verify for migration backfill, restore, restricted-role isolation, version changes, physical removal of derived rows, Hindi and mixed-language queries, attribution, cut-word boundaries, fallback and cancellation. In Assistants, publish a synthetic text file, search by keyword, inspect the source ID, remove the attachment and republish. Verify search no longer finds it and the previous profile remains unchanged.
+
+## M07.3 · Command planner
+
+Run pnpm verify against isolated test infrastructure. Contract tests cover closed plan and approval shapes, unknown tools, inconsistent states and negative costs. Workspace integration covers malformed and extra inputs, stale versions, foreign workspaces, denied roles, prices below the minimum despite hostile uploaded text, quotes at the floor, a missing tariff, the spending cap before and after planning, expiry, republication, concurrent approval, append-only records, restore counts and restricted-role isolation. Nothing in this step dials, reserves or settles. There is no dashboard flow to try yet.

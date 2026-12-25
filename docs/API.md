@@ -180,3 +180,11 @@ Under /api/v1/workspaces/{id}, authenticated privileged owners and administrator
 ## M07.2 · Published knowledge search
 
 POST /api/v1/workspaces/{id}/assistants/{assistantId}/retrieve requires the current version UUID and a query of 1–120 characters including a letter or number. Privileged owners and administrators with current plan access receive up to three passages with sourceId, kind, title and text. The outcome is matches or, with no passages, the configured clarify or handoff. No action is executed. Unknown assistants and stale versions both return 409. Refresh the published list before searching again.
+
+## M07.3 · Command planner
+
+POST /api/v1/workspaces/{id}/assistants/{assistantId}/plans validates one registered tool request. Body: the current assistant version UUID, a tool (quote_price or prepare_campaign) and an amount string. For quote_price the amount is an offer in paise (1–9 digits). For prepare_campaign it is planned calling minutes (1–500). Unknown tools, extra fields or malformed amounts return 400. A stale version or unknown assistant returns 409. Privileged owners and administrators can quote prices. Only the privileged owner can plan prepare_campaign (403 otherwise).
+
+The response is a plan with planId, tool, state, costPaise, reasons and expiresAt (15 minutes). State is ready (quote at or above the stored minimum), denied (reasons: below-minimum, no-tariff or over-spend-cap, cost 0) or awaiting-approval (chargeable, cost from the latest tariff, within the monthly cap). Authority, tools and prices come from server records only. Published text cannot add a tool or lower the minimum.
+
+POST /api/v1/workspaces/{id}/assistants/{assistantId}/plans/{planId}/approve takes the current assistant version UUID and records the owner's approval of one awaiting-approval plan. The call rechecks owner authority, version, expiry, tariff and the spending cap, then returns planId, state approved, costPaise and approvedAt. A repeated, expired, denied, ready, foreign or superseded plan returns 409. Approval reserves nothing and executes nothing. Execution arrives with M09. Responses use no-store.

@@ -121,3 +121,7 @@ Migration 202612230004_assistants adds assistant_limit() and assistant_versions.
 ## M07.2 · Published knowledge search
 
 Migration 202612230005_passages backfills only current publications. A restricted trigger atomically replaces the assistant’s passage rows on publish. Row policies, a workspace-scoped composite foreign key and a read-only runtime grant isolate indexed text. Each passage UUID remains stable for that publication. The GIN index covers normalized terms. Historical profiles keep their approved text under the M07.1 retention decision. Roll back clients first and retain the projection for forward recovery. Rebuild from current heads in isolation if required.
+
+## M07.3 · Command planner
+
+Migration 202612240001_planner adds assistant_plans and assistant_plan_approvals. A plan references one assistant publication, the actor, the registered tool, the amount, the integer paise cost, the pinned tariff version, the outcome and its reasons. Table checks tie each state to its tool, cost and reasons. Approvals have one row per plan and the same workspace and plan key. Row policies scope both tables to the workspace, require the recorded actor and limit chargeable plans and approvals to the owner. Update and delete triggers make both tables append-only. The identity role can only read and insert. Roll back the application first and retain data. Restore a tested backup in isolation if schema recovery is required.

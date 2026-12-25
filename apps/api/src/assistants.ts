@@ -2,10 +2,11 @@ import type { PoolClient } from 'pg';
 import type { AssistantVersion } from '@orbyte-echo/contracts';
 import type { Command } from './workspace-http.js';
 import { canAdd } from './quotas.js';
+import { planner } from './planner.js';
 const columns =
   'assistant_id AS "assistantId",revision,version,published_at AS "publishedAt",profile';
 // The caller holds the transaction-scoped workspace lock through quota check and publication.
-export async function assistants(db: PoolClient, c: Command, actor: string) {
+export async function assistants(db: PoolClient, c: Command, actor: string, role: string) {
   const limit: number | null = (await db.query('SELECT public.assistant_limit() AS capacity'))
     .rows[0].capacity;
   if (!limit) return 403;
@@ -26,6 +27,16 @@ WHERE workspace_id=$1 AND assistant_id=$2 ORDER BY revision DESC LIMIT 1`,
       [c.id, c.assistantId, current.revision, c.query],
     );
     return { outcome: passages.length ? 'matches' : current.fallback, passages };
+  }
+  if (c.op === 'planCommand' || c.op === 'approvePlan') {
+    const head = (
+      await db.query(
+        `SELECT revision,version,profile->>'minimumPaise' AS minimum FROM assistant_versions
+WHERE workspace_id=$1 AND assistant_id=$2 ORDER BY revision DESC LIMIT 1`,
+        [c.id, c.assistantId],
+      )
+    ).rows[0];
+    return head?.version === c.version.toLowerCase() ? planner(db, c, actor, role, head) : 409;
   }
   if (c.op === 'assistantVersion') {
     return (

@@ -3216,6 +3216,172 @@
           }
         }
       }
+    },
+    "/api/v1/workspaces/{id}/assistants/{assistantId}/plans": {
+      "post": {
+        "operationId": "planCommand",
+        "description": "Validate one registered tool request against the current published assistant, the stored price floor, owner authority and the spending cap. Nothing is executed.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "assistantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "$ref": "#/components/schemas/Uuid"
+                  },
+                  "tool": {
+                    "$ref": "#/components/schemas/PlanTool"
+                  },
+                  "amount": {
+                    "$ref": "#/components/schemas/PlanAmount"
+                  }
+                },
+                "required": ["version", "tool", "amount"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{id}/assistants/{assistantId}/plans/{planId}/approve": {
+      "post": {
+        "operationId": "approvePlan",
+        "description": "Owner approval of one awaiting plan. Rechecks version, expiry, tariff and spending cap. Reserves and executes nothing.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "assistantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "planId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanApproval"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "$ref": "#/components/schemas/Uuid"
+                  }
+                },
+                "required": ["version"]
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4650,6 +4816,70 @@
           }
         },
         "required": ["outcome", "passages"]
+      },
+      "PlanTool": {
+        "type": "string",
+        "enum": ["quote_price", "prepare_campaign"]
+      },
+      "Plan": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "planId": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "tool": {
+            "$ref": "#/components/schemas/PlanTool"
+          },
+          "state": {
+            "type": "string",
+            "enum": ["ready", "denied", "awaiting-approval"]
+          },
+          "costPaise": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reasons": {
+            "type": "array",
+            "maxItems": 1,
+            "items": {
+              "type": "string",
+              "enum": ["below-minimum", "no-tariff", "over-spend-cap"]
+            }
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": ["planId", "tool", "state", "costPaise", "reasons", "expiresAt"]
+      },
+      "PlanApproval": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "planId": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": ["approved"]
+          },
+          "costPaise": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "approvedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": ["planId", "state", "costPaise", "approvedAt"]
+      },
+      "PlanAmount": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,8}$",
+        "description": "Offer in paise for quote_price; calling minutes (1-500) for prepare_campaign."
       }
     },
     "responses": {

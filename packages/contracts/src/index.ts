@@ -166,4 +166,10 @@ export const workspaces = {
   retrieve(bearer: string, id: string, assistantId: string, body: { version: string; query: string }, signal: AbortSignal) {
     return requestWorkspace("POST", "/api/v1/workspaces/" + uuid(id) + "/assistants/" + uuid(assistantId) + "/retrieve", bearer, signal, "Retrieval", body);
   },
+  planCommand(bearer: string, id: string, assistantId: string, body: { version: string; tool: "quote_price" | "prepare_campaign"; amount: string }, signal: AbortSignal) {
+    return requestWorkspace("POST", "/api/v1/workspaces/" + uuid(id) + "/assistants/" + uuid(assistantId) + "/plans", bearer, signal, "Plan", body);
+  },
+  approvePlan(bearer: string, id: string, assistantId: string, planId: string, body: { version: string }, signal: AbortSignal) {
+    return requestWorkspace("POST", "/api/v1/workspaces/" + uuid(id) + "/assistants/" + uuid(assistantId) + "/plans/" + uuid(planId) + "/approve", bearer, signal, "PlanApproval", body);
+  },
 };

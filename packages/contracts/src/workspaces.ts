@@ -22,6 +22,31 @@ function validRetrieval(v: unknown) {
       : (v.outcome === 'clarify' || v.outcome === 'handoff') && v.passages.length === 0)
   );
 }
+type Plan = {
+  planId: string;
+  tool: 'quote_price' | 'prepare_campaign';
+  state: 'ready' | 'denied' | 'awaiting-approval';
+  costPaise: number;
+  reasons: ('below-minimum' | 'no-tariff' | 'over-spend-cap')[];
+  expiresAt: string;
+};
+type PlanApproval = { planId: string; state: 'approved'; costPaise: number; approvedAt: string };
+// A denial or quote never carries a charge, and only a chargeable tool can await approval.
+function validPlan(v: unknown) {
+  if (!closed(v, 6) || !isUuid(v.planId) || !iso(v.expiresAt) || !Array.isArray(v.reasons))
+    return false;
+  const quote = v.tool === 'quote_price';
+  if (!quote && v.tool !== 'prepare_campaign') return false;
+  if (v.state === 'awaiting-approval')
+    return !quote && v.reasons.length === 0 && positive(v.costPaise);
+  if (v.costPaise !== 0) return false;
+  if (v.state === 'ready') return quote && v.reasons.length === 0;
+  return (
+    v.state === 'denied' &&
+    v.reasons.length === 1 &&
+    (quote ? ['below-minimum'] : ['no-tariff', 'over-spend-cap']).includes(v.reasons[0] as string)
+  );
+}
 function validAssistant(v: unknown) {
   return (
     closed(v, 5) &&
@@ -353,6 +378,8 @@ function validRun(v: unknown) {
 }
 type Results = {
   Retrieval: { outcome: 'matches' | 'clarify' | 'handoff'; passages: Passage[] };
+  Plan: Plan;
+  PlanApproval: PlanApproval;
   AssistantVersion: AssistantVersion;
   AssistantList: { limit: number; assistants: AssistantVersion[] };
   Recommendation: Recommendation;
@@ -559,6 +586,13 @@ function validWallet(v: unknown) {
 }
 const validate = {
   Retrieval: validRetrieval,
+  Plan: validPlan,
+  PlanApproval: (v: unknown) =>
+    closed(v, 4) &&
+    isUuid(v.planId) &&
+    v.state === 'approved' &&
+    positive(v.costPaise) &&
+    iso(v.approvedAt),
   AssistantVersion: validAssistant,
   AssistantList: (v: unknown) =>
     closed(v, 2) &&

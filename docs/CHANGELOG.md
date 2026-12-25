@@ -19,3 +19,7 @@ Added the Assistants dashboard, versioned publication, plan limits, approved pri
 ## M07.2 · Published knowledge search
 
 Added source-attributed keyword search over published documents and FAQs. Republishing removes superseded passages from search and replaces their source IDs.
+
+## M07.3 · Command planner
+
+Added the plans and plan approval API. Registered tools are schema-validated, quotes respect the stored price floor, campaign preparation shows its cost and needs explicit owner approval. Nothing executes or charges.

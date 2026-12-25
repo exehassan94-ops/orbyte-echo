@@ -727,3 +727,83 @@ test('retrieval only accepts attributed passages or a safe fallback', async (t) 
   ])
     await assert.rejects(search(), /Invalid workspace/);
 });
+
+test('command plans only accept closed, consistent outcomes', async (t) => {
+  const expiresAt = '2026-12-24T10:15:00.000Z';
+  const base = { planId: id, tool: 'prepare_campaign', costPaise: 1000, expiresAt };
+  let data: unknown = { ...base, state: 'awaiting-approval', reasons: [] };
+  t.mock.method(globalThis, 'fetch', async () => Response.json(data));
+  const plan = () =>
+    workspaces.planCommand(
+      bearer,
+      id,
+      id,
+      { version: id, tool: 'prepare_campaign', amount: '10' },
+      signal,
+    );
+  assert.deepEqual(await plan(), data);
+  data = { ...base, tool: 'quote_price', costPaise: 0, state: 'ready', reasons: [] };
+  assert.deepEqual(await plan(), data);
+  data = {
+    ...base,
+    tool: 'quote_price',
+    costPaise: 0,
+    state: 'denied',
+    reasons: ['below-minimum'],
+  };
+  assert.deepEqual(await plan(), data);
+  const free = { ...base, costPaise: 0 };
+  for (const denied of [
+    { ...free, state: 'denied', reasons: ['over-spend-cap'] },
+    { ...free, state: 'denied', reasons: ['no-tariff'] },
+  ]) {
+    data = denied;
+    assert.deepEqual(await plan(), denied);
+  }
+  for (data of [
+    { ...base, state: 'awaiting-approval', reasons: ['below-minimum'] },
+    { ...base, state: 'ready', reasons: [] },
+    { ...free, state: 'ready', reasons: [] },
+    { ...base, tool: 'quote_price', state: 'awaiting-approval', reasons: [] },
+    { ...base, tool: 'delete_all', state: 'ready', reasons: [] },
+    { ...free, state: 'denied', reasons: [] },
+    { ...free, state: 'denied', reasons: ['trusted-document'] },
+    { ...free, state: 'denied', reasons: ['below-minimum'] },
+    { ...free, tool: 'quote_price', state: 'denied', reasons: ['no-tariff'] },
+    { ...free, state: 'denied', reasons: ['no-tariff', 'over-spend-cap'] },
+    { ...base, state: 'denied', reasons: ['no-tariff'] },
+    { ...free, state: 'executed', reasons: [] },
+    { ...base, state: 'executed', reasons: [] },
+    { ...base, costPaise: -1, state: 'awaiting-approval', reasons: [] },
+    { ...base, costPaise: 0, state: 'awaiting-approval', reasons: [] },
+    { ...base, planId: '', state: 'awaiting-approval', reasons: [] },
+    { ...base, expiresAt: 'soon', state: 'awaiting-approval', reasons: [] },
+    { ...base, state: 'awaiting-approval', reasons: [], grant: true },
+  ])
+    await assert.rejects(plan(), /Invalid workspace/);
+});
+
+test('plan approval returns one closed receipt', async (t) => {
+  let data: unknown = {
+    planId: id,
+    state: 'approved',
+    costPaise: 1000,
+    approvedAt: '2026-12-24T10:00:00.000Z',
+  };
+  t.mock.method(globalThis, 'fetch', async () => Response.json(data));
+  const approve = () => workspaces.approvePlan(bearer, id, id, id, { version: id }, signal);
+  assert.deepEqual(await approve(), data);
+  for (data of [
+    { planId: id, state: 'approved', costPaise: 0, approvedAt: '2026-12-24T10:00:00.000Z' },
+    { planId: id, state: 'executed', costPaise: 1000, approvedAt: '2026-12-24T10:00:00.000Z' },
+    { planId: id, state: 'approved', costPaise: 1000, approvedAt: 'now' },
+    {
+      planId: id,
+      state: 'approved',
+      costPaise: 1000,
+      approvedAt: '2026-12-24T10:00:00.000Z',
+      run: true,
+    },
+  ])
+    await assert.rejects(approve(), /Invalid workspace/);
+});

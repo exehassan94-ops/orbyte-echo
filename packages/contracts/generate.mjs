@@ -130,6 +130,8 @@ for (const [path, operations] of Object.entries(spec.paths)) {
                           'MonthlyPlan',
                           'MonthlyInterval',
                           'PlanFeature',
+                          'PlanTool',
+                          'PlanTool',
                         ].includes(value.$ref.split('/').at(-1))
                       ? spec.components.schemas[value.$ref.split('/').at(-1)].enum
                           .map((v) => JSON.stringify(v))
@@ -159,7 +161,7 @@ for (const [path, operations] of Object.entries(spec.paths)) {
     );
   }
 }
-deepStrictEqual(workspaceMethods.length, 42);
+deepStrictEqual(workspaceMethods.length, 44);
 
 const client = `// Generated from openapi.json by pnpm generate.
 import type { AssistantProfile } from './assistant.ts';
