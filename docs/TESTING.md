@@ -149,3 +149,7 @@ Run pnpm verify. Component tests mock the microphone, recorder and speech engine
 ## M08.2 · Conversation states
 
 Run pnpm verify. Engine tests cover each stage in three languages, opt-out priority and phrasing, negotiation around the floor, date and AM or PM resolution, confirmation, knowledge fallbacks and closed sessions. Component tests drive the same flows with mocked devices. In Assistants, press Start conversation, answer with a need, then "yes", then "Kal chaar baje" and check the AM or PM question. Say "Mujhe dobara call mat karna" and check the recorded opt-out, the closed call and the stopped microphone. Booking is a demo.
+
+## M08.3 · Evaluation corpus and call metrics
+
+Run pnpm verify. Corpus tests require exactly 60 unique scenarios, 20 per language, 20 categories, every outcome and both acceptance phrases ("Mujhe dobara call mat karna" and "Kal chaar baje"), and that all 60 pass. Runner tests feed deliberate defects (wrong outcome, stage, reply and events) and require each to fail, so the corpus cannot pass vacuously. Component tests cover latency, scripted confidence, typed messages without confidence, the cleared summary after New conversation, a passing baseline run and a run that reports failing ids. Refusal, lost device, stale audio after interruption and network loss keep their M08.1 component tests. The Chromium test checks the summary and the 60 of 60 baseline report.

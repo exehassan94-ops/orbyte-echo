@@ -434,3 +434,47 @@ it('does not call a finished reply interrupted', async () => {
   screen.getByText('Reply finished.');
   expect(screen.queryByText('Interrupted.')).toBeNull();
 });
+
+it('shows reply latency, scripted transcript confidence and the call outcome', async () => {
+  found();
+  await started();
+  expect(screen.getByText(/Call summary: no replies yet/)).toBeTruthy();
+  await click('Start microphone');
+  await screen.findByText('Listening. Demo transcript only.');
+  for (let i = 0; i < 4; i++) Recorder.last!.emit(10);
+  await click('Stop microphone');
+  await click('Send');
+  await within(screen.getByRole('log')).findByText('We are in Pune.');
+  const summary = screen.getByText(/^Call summary:/).textContent!;
+  expect(summary).toMatch(/Outcome: In progress/);
+  expect(summary).toMatch(
+    /Reply time in this browser, speech excluded: last \d+ ms, average \d+ ms/,
+  );
+  expect(summary).toMatch(/Transcript confidence \(scripted demo\): last 0\.95, lowest 0\.95/);
+  expect(within(screen.getByRole('log')).getByText(/demo confidence 0\.95/)).toBeTruthy();
+  await say('Where else?');
+  await waitFor(() =>
+    expect(screen.getByText(/^Call summary:/).textContent).toMatch(
+      /Typed messages have no confidence/,
+    ),
+  );
+  expect(within(screen.getByRole('log')).getAllByText(/ms$/).length).toBeGreaterThanOrEqual(2);
+  await click('New conversation');
+  screen.getByText(/Call summary: no replies yet/);
+});
+
+it('clears a baseline report when a new conversation starts', async () => {
+  view();
+  await click('Run baseline scenarios');
+  await screen.findByText(/Synthetic fixed-profile corpus: 60 of 60 baseline scenarios passed/);
+  await click('Start conversation');
+  expect(screen.queryByText(/baseline scenarios passed/)).toBeNull();
+});
+
+it('runs all 60 baseline scenarios on request', async () => {
+  view();
+  await click('Run baseline scenarios');
+  await screen.findByText(/60 of 60 baseline scenarios passed/);
+  screen.getByText(/English 20 of 20, Hindi 20 of 20, Hinglish 20 of 20/);
+  expect(screen.queryByText(/Failed:/)).toBeNull();
+});
