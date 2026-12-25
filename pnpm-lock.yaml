@@ -62,6 +62,9 @@ importers:
       '@orbyte-echo/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@orbyte-echo/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@orbyte-echo/providers':
         specifier: workspace:*
         version: link:../../packages/providers

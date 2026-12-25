@@ -117,3 +117,27 @@ Open a synthetic CRM lead and check Contact permissions. Test the matching chann
 ## M05.3 · Contact policy
 
 In CRM open a lead, check permission, request a source or recipient review, inspect audit entries and resolve the hold. Confirm outreach stays blocked. Tests exercise exact window boundaries and expiry, absent and mismatched evidence, cross-tenant access, concurrent and stale transitions, audit pagination, restoration and keyboard navigation.
+
+## M06.1 · Discovery
+
+Open Discovery as a privileged workspace owner on an active plan. Select Delhi, Retail and two units. Verify one business with two sources. Leave and reopen the saved snapshot. Lower the budget to one and verify only one observation. Pune and Retail should be empty. Test unauthorized roles, plan loss, cross-tenant reads, replay after timeout, conflicting request IDs, recovery from backup, reduced motion, keyboard controls and narrow screens.
+
+## M06.2 · Website evidence
+
+In Discovery, run an unfiltered six-unit search. Analyze Cedar for conflicting quotes, Lake for a timeout, River for a missing website, Grove for a supported finding and Bay for insufficient text. Verify keyboard controls, cancellation, confirmation and the removed state across a new matching search. Use disposable workspaces for deletion. Integration tests cover races, closed inputs, role and workspace boundaries, backup restoration and deletion replay.
+
+## M06.3 · Recommendations and pitch previews
+
+Use Discovery with six units and analyze Cedar (2/4, conflict), Lake (1/4, timeout) and Grove (3/4, supported online booking). Edit the internal recommendation and change the pitch focus. Check the score stays fixed, the pitch uses the selected question, and unsupported note text stays internal. Save, reopen and check the version. Test racing edits, removal during save, unauthorized access, workspace separation and rollback of a failed save. Delete evidence only on disposable records and verify no draft survives.
+
+## M07.1 · Assistant publishing
+
+Run pnpm verify against isolated test infrastructure. Workspace integration covers no plan, denied roles, scoped reads, concurrent publication and Basic quota races, immutable history and restore. Client and editor tests exercise invalid profiles, upload failures, conflicts, expiry and unmount. The dashboard browser flow imports a local text file, publishes with the keyboard and checks accessibility and overflow at 375 and 1280 pixels.
+
+## M07.2 · Published knowledge search
+
+Run pnpm verify for migration backfill, restore, restricted-role isolation, version changes, physical removal of derived rows, Hindi and mixed-language queries, attribution, cut-word boundaries, fallback and cancellation. In Assistants, publish a synthetic text file, search by keyword, inspect the source ID, remove the attachment and republish. Verify search no longer finds it and the previous profile remains unchanged.
+
+## M07.3 · Command planner
+
+Run pnpm verify against isolated test infrastructure. Contract tests cover closed plan and approval shapes, unknown tools, inconsistent states and negative costs. Workspace integration covers malformed and extra inputs, stale versions, foreign workspaces, denied roles, prices below the minimum despite hostile uploaded text, quotes at the floor, a missing tariff, the spending cap before and after planning, expiry, republication, concurrent approval, append-only records, restore counts and restricted-role isolation. Nothing in this step dials, reserves or settles. There is no dashboard flow to try yet.

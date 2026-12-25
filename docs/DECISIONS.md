@@ -109,3 +109,29 @@ M05.2 supports voice and email for sales or follow-up about a demo or quote. Evi
 ## M05.3 · Contact policy
 
 Daily 10:00 inclusive to 18:00 exclusive in workspace time is a configurable database default for simulation only. It is neither a legal determination nor a recipient preference. Email has no voice window. Unknown or mismatched evidence, expiry, withdrawal, opt-out and pending manual review block contact. Review holds cover the whole lead. Privileged owners or administrators can resolve a hold without modifying consent. Every preview retains the delivery-disabled exclusion. No outbound integration is active.
+
+## M06.1 · Discovery
+
+Use two first-party synthetic source adapters under a static allowlist. The demo allowance is one to six observations per search. Charge zero paise and count raw observations before grouping by exact name, city and sector. The last 20 snapshots double as reusable filters. No external provider, paid tariff, wallet mutation, import, scoring or communication is enabled. Real sources require verified license terms, data retention rules and a separate metered workflow before use.
+
+## M06.2 · Website evidence
+
+Only local synthetic pages can be analyzed. Match complete supported booking sentences in bounded first-party text. Preserve both observations on conflict. Unavailable or inconclusive pages stay unknown. The adapter simulates timeout and performs no DNS, fetching, script execution, outreach or paid research. Reuse captures to avoid duplicate processing. Deletion applies to website evidence across an entire workspace. Live crawling, scoring and pitches remain outside this increment.
+
+## M06.3 · Recommendations and pitch previews
+
+The score represents evidence coverage, never lead quality or likelihood of purchase. Give one point per distinct directory (up to two) and two points for consistent booking evidence. Missing pages, timeouts and conflicts add zero website points. The customer can change the workspace note and pitch focus independently. Only validated booking categories can select a factual opener. Conflicting or absent information produces questions. Never interpolate notes, raw page text or identifiers into the preview. No contact status changes, provider requests, charging or delivery.
+
+## M07.1 · Assistant publishing
+
+Start with one service per assistant and positive integer paise represented as decimal strings. The minimum cannot exceed the list price. Unknown answers either trigger immediate handoff or one clarification before handoff. Store up to three approved UTF-8 text documents (4,000 characters each) and eight FAQ pairs inline per revision. Treat content as inert text. Removing it from the next publication preserves historical snapshots. Retrieval must exclude removed material independently of snapshot retention. No vectors, planner or campaign execution in this step.
+
+## M07.2 · Published knowledge search
+
+For the bounded M07.1 plain-text input, use synchronous PostgreSQL extraction and lexical search. A single transaction prevents a queue delay from exposing removed content. Match every normalized keyword within one passage, including FAQ questions and answers. Prefer contiguous text matches then shorter passages. Use 600-character windows with 160 characters of overlap and exclude broken edge words. This supports Hindi, English and mixed queries without provider calls. Semantic similarity, binary file extraction and generated answers are outside this implementation.
+
+## M07.3 · Command planner
+
+The planner is deterministic and calls no model. A closed registry has two tools: quote_price (free, compares an offer with the stored minimum) and prepare_campaign (chargeable, owner only, 1–500 calling minutes). Tool availability, authority, price floors and tariffs come only from server records. Uploaded documents are inert text and are never consulted. The cost is minutes at the latest local voice tariff (no commercial price) and must fit the monthly cap including held exposure. An unknown tariff or a cap breach denies the plan. Every plan is recorded. Approval is a separate append-only owner fact within 15 minutes. It repeats version, tariff and cap checks and neither reserves funds nor places calls. M09 must re-run authorization, consent, suppression, price, quota and spend checks immediately before any dispatch. Counting active campaigns against plan quotas waits for M09 because campaigns do not exist yet. The dashboard has no planner screen. It requires separate frontend approval.
+
+Review follow-up (M07.3): plan requests carry no idempotency key, so retries append further immutable records and only the per-route rate limit bounds growth. Add request keys or retention rules before scaling. Approval conditions are also enforced by the database row policy, so a raw insert cannot approve a denied, expired or re-priced plan. Several unapproved plans can each fit under the cap. M09 must reserve funds and recheck at dispatch. Approval failures share one 409 by design.

@@ -2659,6 +2659,729 @@
           }
         }
       }
+    },
+    "/api/v1/workspaces/{id}/discovery": {
+      "get": {
+        "operationId": "savedSearches",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedSearches"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "operationId": "discover",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoveryRun"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "requestId": {
+                    "$ref": "#/components/schemas/Uuid"
+                  },
+                  "city": {
+                    "$ref": "#/components/schemas/SearchCity"
+                  },
+                  "sector": {
+                    "$ref": "#/components/schemas/SearchSector"
+                  },
+                  "budget": {
+                    "$ref": "#/components/schemas/SearchBudget"
+                  }
+                },
+                "required": ["requestId", "city", "sector", "budget"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{id}/discovery/website": {
+      "post": {
+        "operationId": "website",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebsiteReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "requestId": {
+                    "$ref": "#/components/schemas/Uuid"
+                  },
+                  "position": {
+                    "$ref": "#/components/schemas/WebsitePosition"
+                  },
+                  "operation": {
+                    "$ref": "#/components/schemas/WebsiteOperation"
+                  }
+                },
+                "required": ["requestId", "position", "operation"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{id}/discovery/recommendation": {
+      "post": {
+        "operationId": "saveRecommendation",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recommendation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "requestId": {
+                    "$ref": "#/components/schemas/Uuid"
+                  },
+                  "position": {
+                    "$ref": "#/components/schemas/WebsitePosition"
+                  },
+                  "note": {
+                    "$ref": "#/components/schemas/RecommendationNote"
+                  },
+                  "focus": {
+                    "$ref": "#/components/schemas/PitchFocus"
+                  },
+                  "version": {
+                    "$ref": "#/components/schemas/ReviewVersion"
+                  }
+                },
+                "required": ["requestId", "position", "note", "focus", "version"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{id}/assistants": {
+      "get": {
+        "operationId": "assistants",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{id}/assistants/{assistantId}/publish": {
+      "post": {
+        "operationId": "publishAssistant",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "assistantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantVersion"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "$ref": "#/components/schemas/ReviewVersion"
+                  },
+                  "profile": {
+                    "$ref": "#/components/schemas/AssistantProfile"
+                  }
+                },
+                "required": ["version", "profile"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{id}/assistants/{assistantId}/history": {
+      "post": {
+        "operationId": "assistantVersion",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "assistantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantVersion"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "revision": {
+                    "$ref": "#/components/schemas/AssistantRevision"
+                  }
+                },
+                "required": ["revision"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{id}/assistants/{assistantId}/retrieve": {
+      "post": {
+        "operationId": "retrieve",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "assistantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Retrieval"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "$ref": "#/components/schemas/Uuid"
+                  },
+                  "query": {
+                    "$ref": "#/components/schemas/PassageQuery"
+                  }
+                },
+                "required": ["version", "query"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{id}/assistants/{assistantId}/plans": {
+      "post": {
+        "operationId": "planCommand",
+        "description": "Validate one registered tool request against the current published assistant, the stored price floor, owner authority and the spending cap. Nothing is executed.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "assistantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "$ref": "#/components/schemas/Uuid"
+                  },
+                  "tool": {
+                    "$ref": "#/components/schemas/PlanTool"
+                  },
+                  "amount": {
+                    "$ref": "#/components/schemas/PlanAmount"
+                  }
+                },
+                "required": ["version", "tool", "amount"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{id}/assistants/{assistantId}/plans/{planId}/approve": {
+      "post": {
+        "operationId": "approvePlan",
+        "description": "Owner approval of one awaiting plan. Rechecks version, expiry, tariff and spending cap. Reserves and executes nothing.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "assistantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "planId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanApproval"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "$ref": "#/components/schemas/Uuid"
+                  }
+                },
+                "required": ["version"]
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2891,7 +3614,10 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "timezone": { "type": "string", "minLength": 1 },
+          "timezone": {
+            "type": "string",
+            "minLength": 1
+          },
           "profile": {
             "oneOf": [
               {
@@ -3731,6 +4457,429 @@
             "type": "boolean"
           }
         }
+      },
+      "SearchCity": {
+        "type": "string",
+        "enum": ["All", "Delhi", "Pune", "Mumbai"]
+      },
+      "SearchSector": {
+        "type": "string",
+        "enum": ["All", "Retail", "Health"]
+      },
+      "SearchBudget": {
+        "type": "string",
+        "pattern": "^[1-6]$"
+      },
+      "DiscoveryRun": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "requestId": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "city": {
+            "$ref": "#/components/schemas/SearchCity"
+          },
+          "sector": {
+            "$ref": "#/components/schemas/SearchSector"
+          },
+          "budget": {
+            "$ref": "#/components/schemas/SearchBudget"
+          },
+          "used": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "city": {
+                  "type": "string",
+                  "enum": ["Delhi", "Pune", "Mumbai"]
+                },
+                "sector": {
+                  "type": "string",
+                  "enum": ["Retail", "Health"]
+                },
+                "sources": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "source": {
+                        "type": "string",
+                        "enum": ["Directory", "Registry"]
+                      },
+                      "observedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    },
+                    "required": ["source", "observedAt"]
+                  },
+                  "maxItems": 2,
+                  "minItems": 1
+                }
+              },
+              "required": ["name", "city", "sector", "sources"]
+            },
+            "maxItems": 6,
+            "minItems": 0
+          }
+        },
+        "required": ["requestId", "city", "sector", "budget", "used", "createdAt", "results"]
+      },
+      "SavedSearches": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "searches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscoveryRun"
+            },
+            "maxItems": 20,
+            "minItems": 0
+          }
+        },
+        "required": ["searches"]
+      },
+      "WebsitePosition": {
+        "type": "string",
+        "pattern": "^[0-5]$"
+      },
+      "WebsiteOperation": {
+        "type": "string",
+        "enum": ["analyze", "remove"]
+      },
+      "WebsiteReport": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "capturedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["known", "conflict", "unknown", "removed"]
+          },
+          "reason": {
+            "type": "string",
+            "enum": ["none", "missing", "timeout", "removed"]
+          },
+          "evidence": {
+            "type": "array",
+            "maxItems": 2,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "page": {
+                  "type": "string",
+                  "pattern": "^https://[a-z]+\\.example\\.test/[a-z]+$"
+                },
+                "observedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "quote": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "availability": {
+                  "type": "string",
+                  "enum": ["online", "in-person"]
+                }
+              },
+              "required": ["page", "observedAt", "quote", "availability"]
+            }
+          },
+          "recommendation": {
+            "$ref": "#/components/schemas/Recommendation"
+          }
+        },
+        "required": ["capturedAt", "status", "reason", "evidence"]
+      },
+      "RecommendationNote": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300
+      },
+      "PitchFocus": {
+        "type": "string",
+        "enum": ["booking", "follow-up", "tour"]
+      },
+      "Recommendation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "$ref": "#/components/schemas/RecommendationNote"
+          },
+          "focus": {
+            "$ref": "#/components/schemas/PitchFocus"
+          },
+          "version": {
+            "$ref": "#/components/schemas/Uuid"
+          }
+        },
+        "required": ["note", "focus", "version"]
+      },
+      "AssistantProfile": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "service": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "language": {
+            "type": "string",
+            "enum": ["English", "Hindi", "Hinglish"]
+          },
+          "pricePaise": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,8}$"
+          },
+          "minimumPaise": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,8}$"
+          },
+          "escalation": {
+            "type": "string",
+            "enum": ["clarify", "handoff"]
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
+                }
+              },
+              "required": ["title", "text"]
+            },
+            "maxItems": 3
+          },
+          "faqs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "question": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "answer": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                }
+              },
+              "required": ["question", "answer"]
+            },
+            "maxItems": 8
+          }
+        },
+        "required": [
+          "name",
+          "service",
+          "language",
+          "pricePaise",
+          "minimumPaise",
+          "escalation",
+          "documents",
+          "faqs"
+        ]
+      },
+      "AssistantRevision": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,8}$"
+      },
+      "AssistantVersion": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "assistantId": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "version": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/AssistantProfile"
+          }
+        },
+        "required": ["assistantId", "revision", "version", "publishedAt", "profile"]
+      },
+      "AssistantList": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "assistants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantVersion"
+            }
+          }
+        },
+        "required": ["limit", "assistants"]
+      },
+      "PassageQuery": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "Passage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sourceId": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["document", "faq"]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          }
+        },
+        "required": ["sourceId", "title", "kind", "text"]
+      },
+      "Retrieval": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": ["matches", "clarify", "handoff"]
+          },
+          "passages": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "$ref": "#/components/schemas/Passage"
+            }
+          }
+        },
+        "required": ["outcome", "passages"]
+      },
+      "PlanTool": {
+        "type": "string",
+        "enum": ["quote_price", "prepare_campaign"]
+      },
+      "Plan": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "planId": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "tool": {
+            "$ref": "#/components/schemas/PlanTool"
+          },
+          "state": {
+            "type": "string",
+            "enum": ["ready", "denied", "awaiting-approval"]
+          },
+          "costPaise": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reasons": {
+            "type": "array",
+            "maxItems": 1,
+            "items": {
+              "type": "string",
+              "enum": ["below-minimum", "no-tariff", "over-spend-cap"]
+            }
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": ["planId", "tool", "state", "costPaise", "reasons", "expiresAt"]
+      },
+      "PlanApproval": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "planId": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": ["approved"]
+          },
+          "costPaise": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "approvedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": ["planId", "state", "costPaise", "approvedAt"]
+      },
+      "PlanAmount": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,8}$",
+        "description": "Offer in paise for quote_price; calling minutes (1-500) for prepare_campaign."
       }
     },
     "responses": {

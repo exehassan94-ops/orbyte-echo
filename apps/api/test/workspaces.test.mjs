@@ -103,6 +103,51 @@ test('workspace HTTP contract rejects untrusted fields, missing credentials and 
   await send('POST', '/' + id + '/sandbox/verify', { status: 'paid' }, 400);
   await send('POST', '/' + id + '/sandbox/verify', {}, 200);
 
+  const path = '/' + id + '/discovery';
+  const searchBody = { city: 'Delhi', sector: 'All', budget: '2', requestId: id };
+  await send('GET', path, undefined, 200);
+  const draft = {
+    requestId: id,
+    position: '0',
+    version: '',
+    focus: 'booking',
+    note: 'Check sources',
+  };
+  await send('POST', path + '/recommendation', draft, 200);
+  for (const patch of [
+    { focus: 'send' },
+    { note: ' ' },
+    { note: 'x'.repeat(301) },
+    { note: 'x\ny' },
+    { version: 'bad' },
+    { position: '9' },
+    { contactAllowed: true },
+  ])
+    await send('POST', path + '/recommendation', { ...draft, ...patch }, 400);
+  const websiteBody = { requestId: id, position: '0', operation: 'analyze' };
+  await send('POST', path + '/website', websiteBody, 200);
+  await send('POST', path + '/website', { ...websiteBody, operation: 'remove' }, 200);
+  for (const patch of [
+    { url: 'https://example.test' },
+    { position: '-1' },
+    { position: '6' },
+    { position: 0 },
+    { operation: 'live' },
+    { requestId: 'bad' },
+  ])
+    await send('POST', path + '/website', { ...websiteBody, ...patch }, 400);
+  await send('POST', path, searchBody, 200);
+  for (const change of [
+    { city: 'unknown' },
+    { sector: 'other' },
+    { budget: 1 },
+    { budget: '0' },
+    { budget: '7' },
+    { budget: '01' },
+    { requestId: 'bad' },
+    { provider: 'live' },
+  ])
+    await send('POST', path, { ...searchBody, ...change }, 400);
   const postPolicy = (route, body, status = 200) =>
     send('POST', '/' + id + '/' + route, body, status);
   const context = { leadId: id, channel: 'voice', purpose: 'sales', scope: 'demo' };

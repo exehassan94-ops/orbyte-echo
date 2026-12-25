@@ -1,0 +1,68 @@
+.discovery {
+  max-width: 62rem;
+}
+.discovery label {
+  flex: 1 1 9rem;
+}
+.discovery .crm-bar {
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+.discovery .action {
+  max-width: 100%;
+}
+.discovery article p,
+.discovery small {
+  color: var(--color-white);
+  opacity: 0.84;
+}
+.website {
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+.website blockquote {
+  margin: 1rem 0;
+  padding-inline-start: 1rem;
+  border-inline-start: 2px solid var(--color-lime);
+}
+.website > button {
+  display: block;
+  margin-top: 1rem;
+  max-width: 100%;
+  white-space: normal;
+}
+.pitch {
+  margin-block: 1.25rem;
+  padding-block: 1rem;
+  border-block: 1px solid var(--line);
+}
+.pitch .crm-bar {
+  border: 0;
+  padding: 0;
+}
+.pitch strong {
+  color: var(--color-lime);
+  font-size: 1.35rem;
+}
+.pitch ul {
+  padding-inline-start: 1.2rem;
+  line-height: 1.65;
+}
+.pitch [role='region'] {
+  padding: 1rem;
+  border-left: 2px solid var(--color-lime);
+  background: color-mix(in srgb, var(--color-white) 4%, transparent);
+  line-height: 1.6;
+}
+.pitch input {
+  min-height: 44px;
+}
+.pitch button {
+  white-space: normal;
+}
+.website h4 {
+  margin-block: 1rem;
+}
+.discovery article h3 {
+  margin-block: 0.8rem;
+}

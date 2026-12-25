@@ -154,3 +154,37 @@ Privileged owners and administrators POST under `/api/v1/workspaces/{id}`. Use `
 ## M05.3 · Contact policy
 
 The eligibility preview now returns reasons, daily start and end (HH:mm in timezone), review and reviewVersion. POST `/api/v1/workspaces/{id}/eligibility/reviews` with leadId, review (verify-source, verify-recipient or resolved) and version from that preview. Empty version is valid only before the first review. Stale or invalid transitions return 409. GET `/api/v1/workspaces/{id}/leads/{leadId}/policy-history` returns 25 newest events. Use the last cursor as before for older pages. Requires the same privileged active CRM access as previews.
+
+## M06.1 · Discovery
+
+GET /api/v1/workspaces/{id}/discovery returns the latest 20 workspace searches, newest first. POST to the same path with requestId (UUID), city (All, Delhi, Mumbai or Pune), sector (All, Retail or Health) and budget (string 1–6). Both require a privileged owner or administrator with active Basic or Premium access. Repeating a request ID with identical filters and allowance returns the saved snapshot. A changed request returns HTTP 409.
+
+Each snapshot contains the request fields, createdAt, used and results. Each result contains name, city, sector and sources with source and observedAt. Times are UTC. A duplicate observation uses another unit but retains both timestamps under one business. No contact details or outreach permissions are returned.
+
+## M06.2 · Website evidence
+
+POST /api/v1/workspaces/{id}/discovery/website accepts the saved search requestId, a zero-based position string from 0 to 5 and operation analyze or remove. The API resolves the business from the workspace snapshot. URLs and other additional fields are rejected. Privileged owners and administrators with an active plan can use this route. Missing results and removal before capture return 409.
+
+The response includes capturedAt in UTC, status, reason and evidence. Known and conflicting outcomes include exact booking quotes, availability, page and observedAt. Unknown outcomes report missing or timeout with no evidence. Removed reports contain no evidence. Reopening or resubmitting after removal never recreates the report.
+
+## M06.3 · Recommendations and pitch previews
+
+POST /api/v1/workspaces/{id}/discovery/recommendation uses the same verified workspace and active-plan checks as website analysis. Supply the saved requestId, zero-based position string, note (1–300 trimmed characters, no controls), focus (booking, follow-up or tour) and version (empty on creation, previous UUID on edit). Success returns note, focus and a new version. A missing, removed or concurrently edited report returns 409. Analyze again to load the optional recommendation on the website report. Older strict clients should be updated before enabling saves.
+
+The preview is local. No score, pitch, contact identifier, permission or delivery request is accepted by this endpoint.
+
+## M07.1 · Assistant publishing
+
+Under /api/v1/workspaces/{id}, authenticated privileged owners and administrators with current plan access can GET /assistants for the published heads and plan limit. POST /assistants/{assistantId}/publish with a client-generated UUID, an empty version for creation or the current version UUID for revision, and an approved profile. POST /assistants/{assistantId}/history takes a positive revision string. A successful response includes the immutable version UUID, revision, publication time and profile. Reload after 409 (stale version, unavailable revision or quota). A retry with the original version cannot append twice. Responses use no-store. See the AssistantProfile schema in OpenAPI.
+
+## M07.2 · Published knowledge search
+
+POST /api/v1/workspaces/{id}/assistants/{assistantId}/retrieve requires the current version UUID and a query of 1–120 characters including a letter or number. Privileged owners and administrators with current plan access receive up to three passages with sourceId, kind, title and text. The outcome is matches or, with no passages, the configured clarify or handoff. No action is executed. Unknown assistants and stale versions both return 409. Refresh the published list before searching again.
+
+## M07.3 · Command planner
+
+POST /api/v1/workspaces/{id}/assistants/{assistantId}/plans validates one registered tool request. Body: the current assistant version UUID, a tool (quote_price or prepare_campaign) and an amount string. For quote_price the amount is an offer in paise (1–9 digits). For prepare_campaign it is planned calling minutes (1–500). Unknown tools, extra fields or malformed amounts return 400. A stale version or unknown assistant returns 409. Privileged owners and administrators can quote prices. Only the privileged owner can plan prepare_campaign (403 otherwise).
+
+The response is a plan with planId, tool, state, costPaise, reasons and expiresAt (15 minutes). State is ready (quote at or above the stored minimum), denied (reasons: below-minimum, no-tariff or over-spend-cap, cost 0) or awaiting-approval (chargeable, cost from the latest tariff, within the monthly cap). Authority, tools and prices come from server records only. Published text cannot add a tool or lower the minimum.
+
+POST /api/v1/workspaces/{id}/assistants/{assistantId}/plans/{planId}/approve takes the current assistant version UUID and records the owner's approval of one awaiting-approval plan. The call rechecks owner authority, version, expiry, tariff and the spending cap, then returns planId, state approved, costPaise and approvedAt. A repeated, expired, denied, ready, foreign or superseded plan returns 409. Approval reserves nothing and executes nothing. Execution arrives with M09. Responses use no-store.

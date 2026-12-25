@@ -101,3 +101,27 @@ Migration 202612220008_permissions adds consents, withdrawals and suppressions. 
 ## M05.3 · Contact policy
 
 Migration 202612220009_policy adds workspace call_start and call_end plus append-only policy_decisions with scoped foreign keys and row policies. The API serializes review changes under the workspace lock. Sequence numbers determine the latest review. Audit pages combine original grants, withdrawals and suppressions with logged previews and review transitions. Roll back the application first, retaining decisions and keeping outreach disabled.
+
+## M06.1 · Discovery
+
+Migration 202612230001_discovery adds discovery_runs with a workspace and request primary key, actor, immutable filters, capped observations, source snapshots and an ordered history index. The identity role can read and insert under workspace, privilege and active-plan policies. Inserts additionally match the session actor. The workspace transaction lock serializes duplicate requests. The database checks raw source count against used and budget. On rollback restore the prior application and retain the additive table for replay. No migration deletes CRM or permission records.
+
+## M06.2 · Website evidence
+
+Migration 202612230002_website adds website_evidence under workspace row policies. Its key follows the exact discovery business name, city and sector within a workspace. The workspace lock serializes capture and removal. Removal clears the entire JSON payload, retaining the business key, actor IDs and timestamps to prevent recapture across searches. The runtime role cannot restore the payload or delete the marker. Directory observations and other workspaces remain intact. Existing backups are separate and may predate removal. Roll back the application while retaining the additive table and removal markers.
+
+## M06.3 · Recommendations and pitch previews
+
+Migration 202612230003_recommendations links one current recommendation to each website report by workspace, business, city and sector. Restricted-role access requires visible, active evidence. The workspace lock, unique key and version check reject racing writers. Saves record the editor and timestamp. A trigger purges the recommendation before the website removal marker is written. Retain the additive migration during application rollback to preserve deletion behavior.
+
+## M07.1 · Assistant publishing
+
+Migration 202612230004_assistants adds assistant_limit() and assistant_versions. Workspace, assistant UUID and revision identify a publication. The version UUID is unique per workspace and assistant. The API holds the workspace lock while comparing versions and counting distinct published assistants. Current terms and management rights gate row access. The identity role can only read and append, with the current actor recorded. JSONB stores the approved snapshot. Roll back the application first and retain data. Restore a tested backup in isolation if schema recovery is required.
+
+## M07.2 · Published knowledge search
+
+Migration 202612230005_passages backfills only current publications. A restricted trigger atomically replaces the assistant’s passage rows on publish. Row policies, a workspace-scoped composite foreign key and a read-only runtime grant isolate indexed text. Each passage UUID remains stable for that publication. The GIN index covers normalized terms. Historical profiles keep their approved text under the M07.1 retention decision. Roll back clients first and retain the projection for forward recovery. Rebuild from current heads in isolation if required.
+
+## M07.3 · Command planner
+
+Migration 202612240001_planner adds assistant_plans and assistant_plan_approvals. A plan references one assistant publication, the actor, the registered tool, the amount, the integer paise cost, the pinned tariff version, the outcome and its reasons. Table checks tie each state to its tool, cost and reasons. Approvals have one row per plan and the same workspace and plan key. Row policies scope both tables to the workspace, require the recorded actor and limit chargeable plans and approvals to the owner. Update and delete triggers make both tables append-only. The identity role can only read and insert. Roll back the application first and retain data. Restore a tested backup in isolation if schema recovery is required.

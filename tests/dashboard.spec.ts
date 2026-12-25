@@ -14,6 +14,7 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
     if (m.type() === 'error') errors.push(m.text());
   });
   const token = 'q'.repeat(43);
+  let savedDiscovery: object[] = [];
   let held = false;
   let reviewVersion = '';
   let granted = false;
@@ -43,6 +44,82 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
       return send({ workspaces: onboarded ? [west, east] : [] });
     }
 
+    if (path.endsWith('/assistants')) return send({ limit: 1, assistants: [] });
+    if (path.endsWith('/retrieve')) {
+      expect(r.postDataJSON()).toEqual({ query: 'guide', version: west.id });
+      return send({
+        outcome: 'matches',
+        passages: [
+          { kind: 'document', title: 'guide.txt', text: 'Approved guide', sourceId: east.id },
+        ],
+      });
+    }
+    if (path.endsWith('/publish')) {
+      const { profile, version } = r.postDataJSON();
+      expect(version).toBe('');
+      expect(profile.documents).toEqual([{ title: 'guide.txt', text: 'Approved guide' }]);
+      return send({
+        assistantId: path.split('/').at(-2),
+        profile,
+        revision: 1,
+        version: west.id,
+        publishedAt: new Date().toISOString(),
+      });
+    }
+    if (path.endsWith('/discovery/recommendation')) {
+      const body = r.postDataJSON();
+      expect(body.version).toBe('');
+      expect(body.note).toBe('Ask about opening hours');
+      return send({ note: body.note, focus: body.focus, version: west.id });
+    }
+    if (path.endsWith('/discovery/website')) {
+      const body = r.postDataJSON();
+      expect(body.position).toBe('0');
+      const capturedAt = '2026-01-14T05:00:00.000Z';
+      if (body.operation === 'remove')
+        return send({ capturedAt, status: 'removed', reason: 'removed', evidence: [] });
+      expect(body.operation).toBe('analyze');
+      return send({
+        capturedAt,
+        status: 'conflict',
+        reason: 'none',
+        evidence: [
+          {
+            page: 'https://cedar.example.test/book',
+            observedAt: capturedAt,
+            quote: 'Online booking available.',
+            availability: 'online',
+          },
+          {
+            page: 'https://cedar.example.test/faq',
+            observedAt: capturedAt,
+            quote: 'In-person booking only.',
+            availability: 'in-person',
+          },
+        ],
+      });
+    }
+    if (path.endsWith('/discovery')) {
+      if (r.method() === 'GET') return send({ searches: savedDiscovery });
+      const body = r.postDataJSON();
+      expect(body).toMatchObject({ city: 'Delhi', sector: 'Retail', budget: '2' });
+      const createdAt = '2026-01-12T05:00:00.000Z';
+      const snapshot = {
+        ...body,
+        used: 2,
+        createdAt,
+        results: [
+          {
+            name: 'Cedar Demo Market',
+            city: 'Delhi',
+            sector: 'Retail',
+            sources: ['Directory', 'Registry'].map((source) => ({ source, observedAt: createdAt })),
+          },
+        ],
+      };
+      savedDiscovery = [snapshot];
+      return send(snapshot);
+    }
     const contact = { name: 'Sam', email: 'sam@example.test', company: 'Cedar', phone: '' };
 
     if (path.endsWith('/consents') || path.endsWith('/consents/withdrawals')) {
@@ -322,6 +399,90 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
   await button('Close wallet').click();
   await page.setViewportSize({ width: 1280, height: 850 });
   await page.screenshot({ path: info.outputPath('public-subscription.png') });
+  await button('Assistants').press('Enter');
+  await button('New assistant').click();
+  await page.getByLabel('Assistant name').fill('Mira');
+  await page.getByLabel('Service', { exact: true }).fill('Consultation');
+  await page.getByLabel('Price (INR)').fill('150.25');
+  await page.getByLabel('Minimum (INR)').fill('125');
+  await page.getByLabel(/Import text/).setInputFiles({
+    name: 'guide.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('Approved guide'),
+  });
+  await expect(page.getByLabel('Title 1')).toHaveValue('guide.txt');
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: 850 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+    await page
+      .locator('.assistants')
+      .screenshot({ path: info.outputPath('public-assistants-' + width + '.png') });
+  }
+  const audit = await new AxeBuilder({ page }).include('.assistants').analyze();
+  expect(audit.violations.filter((v) => ['critical', 'serious'].includes(v.impact ?? ''))).toEqual(
+    [],
+  );
+  await button('Publish version').press('Enter');
+  await expect(page.getByText('Mira · v1')).toBeVisible();
+  await button('Back to list').click();
+  await page.getByLabel('Search published knowledge').fill('guide');
+  await button('Find passages').press('Enter');
+  await expect(page.getByText(east.id, { exact: false })).toBeVisible();
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: 850 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+    await page
+      .locator('.assistants')
+      .screenshot({ path: info.outputPath('public-passages-' + width + '.png') });
+  }
+  const passageScan = await new AxeBuilder({ page }).include('.assistants').analyze();
+  expect(
+    passageScan.violations.filter((v) => ['critical', 'serious'].includes(v.impact ?? '')),
+  ).toEqual([]);
+  await button('Discovery').press('Enter');
+  await page.getByRole('combobox', { name: 'City', exact: true }).selectOption('Delhi');
+  await page.getByRole('combobox', { name: 'Sector', exact: true }).selectOption('Retail');
+  await page.getByRole('combobox', { name: 'Source budget', exact: true }).selectOption('2');
+  await button('Search and save').press('Enter');
+  await expect(page.getByText('Cedar Demo Market')).toBeVisible();
+  await expect(page.getByText(/Registry · Observed/)).toBeVisible();
+  await button('Overview').click();
+  await button('Discovery').click();
+  await button('Delhi · Retail · 2 units').click();
+  await expect(page.getByText('Cedar Demo Market')).toBeVisible();
+  await button('Analyze website').press('Enter');
+  await expect(page.getByText(/Conflicting evidence/)).toBeVisible();
+  await expect(page.getByText(/In-person booking only/)).toBeVisible();
+  await expect(page.getByText('2 / 4', { exact: true })).toBeVisible();
+  await page.getByLabel('Internal recommendation').fill('Ask about opening hours');
+  await page.getByRole('combobox', { name: 'Pitch focus' }).selectOption('tour');
+  const preview = page.getByRole('region', { name: 'Pitch preview' });
+  await expect(preview).toContainText('demonstration');
+  await expect(preview).not.toContainText(/opening hours|in-person|online booking/i);
+  await button('Save recommendation').press('Enter');
+  await expect(page.getByText('Saved to this workspace.')).toBeVisible();
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: 820 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await page
+      .locator('.discovery')
+      .screenshot({ path: info.outputPath('public-discovery-' + width + '.png') });
+  }
+  const scanDiscovery = await new AxeBuilder({ page }).include('.discovery').analyze();
+  expect(
+    scanDiscovery.violations.filter((v) => ['critical', 'serious'].includes(v.impact ?? '')),
+  ).toEqual([]);
+  await button('Remove website evidence').click();
+  await button('Confirm removal').press('Enter');
+  await expect(page.getByText(/Website evidence removed/)).toBeVisible();
+  await expect(page.getByText(/In-person booking only/)).toHaveCount(0);
+  await expect(preview).toHaveCount(0);
   await button('CRM').click();
   await page.getByLabel('CSV text').fill('name,email,phone,company\nSam,sam@example.test,,Cedar');
   await button('Preview CSV').click();

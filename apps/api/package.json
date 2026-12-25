@@ -17,6 +17,7 @@
     "pg": "8.23.1",
     "ioredis": "5.11.1",
     "@aws-sdk/client-s3": "3.1194.0",
+    "@orbyte-echo/contracts": "workspace:*",
     "@orbyte-echo/providers": "workspace:*",
     "@orbyte-echo/config": "workspace:*",
     "socket.io": "4.8.4"

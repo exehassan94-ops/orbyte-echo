@@ -1,3 +1,4 @@
+import { validProfile, type AssistantProfile } from '@orbyte-echo/contracts';
 import type { WalletAction } from './wallet.js';
 import { features } from './quotas.js';
 import {
@@ -13,6 +14,16 @@ import {
   HttpException,
 } from '@nestjs/common';
 type Operation =
+  | 'assistants'
+  | 'publishAssistant'
+  | 'retrieve'
+  | 'assistantVersion'
+  | 'planCommand'
+  | 'approvePlan'
+  | 'saveRecommendation'
+  | 'website'
+  | 'discover'
+  | 'savedSearches'
   | 'policyHistory'
   | 'reviewLead'
   | 'eligibility'
@@ -48,6 +59,20 @@ type Operation =
   | 'remove'
   | 'changeRole';
 export type Command = {
+  assistantId?: string;
+  planId?: string;
+  tool?: string;
+  amount?: string;
+  query?: string;
+  revision?: string;
+  profile?: AssistantProfile;
+  note?: string;
+  focus?: string;
+  position?: string;
+  operation?: string;
+  city?: string;
+  sector?: string;
+  budget?: string;
   review?: string;
   channel?: string;
   purpose?: string;
@@ -93,7 +118,7 @@ export type WorkspaceHandler = ((command: Command) => Promise<object | 401 | 403
 export const workspaceService = Symbol('workspaces');
 type Request = {
   query: Record<string, unknown>;
-  params: { leadId?: string; id?: string; userId?: string };
+  params: { assistantId?: string; planId?: string; leadId?: string; id?: string; userId?: string };
   body?: unknown;
   headers: { authorization?: string };
   ip: string;
@@ -101,6 +126,16 @@ type Request = {
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const matchFields = ['leadId', 'channel', 'purpose', 'scope'];
 const fields = {
+  assistants: [],
+  publishAssistant: ['version', 'profile'],
+  retrieve: ['version', 'query'],
+  assistantVersion: ['revision'],
+  planCommand: ['version', 'tool', 'amount'],
+  approvePlan: ['version'],
+  saveRecommendation: ['requestId', 'position', 'note', 'focus', 'version'],
+  website: ['requestId', 'position', 'operation'],
+  discover: ['requestId', 'city', 'sector', 'budget'],
+  savedSearches: [],
   policyHistory: [],
   reviewLead: ['leadId', 'review', 'version'],
   eligibility: matchFields,
@@ -165,8 +200,17 @@ function parse(op: Operation, req: Request): Command {
     Object.keys(body).length !== fields[op].length
   )
     reject(400);
+  const assistantId = req.params.assistantId;
+  if (assistantId && !uuid.test(assistantId)) reject(400);
+  const planId = req.params.planId;
+  if (planId && !uuid.test(planId)) reject(400);
+  const profile = (body as Record<string, unknown>).profile;
   const data = body as Record<string, string>;
   for (const field of fields[op]) {
+    if (field === 'profile') {
+      if (!validProfile(profile)) reject(400);
+      continue;
+    }
     const value = data[field];
     if (typeof value !== 'string') reject(400);
     if (
@@ -199,6 +243,39 @@ function parse(op: Operation, req: Request): Command {
         Number(value) > (field === 'threshold' ? 1000000 : 100000000))
     )
       reject(400);
+    if (field === 'operation' && !['analyze', 'remove'].includes(value)) reject(400);
+    if (
+      field === 'note' &&
+      (!value.trim() ||
+        value !== value.trim() ||
+        [...value].length > 300 ||
+        /[\p{Cc}\p{Cs}]/u.test(value))
+    )
+      reject(400);
+    if (field === 'focus' && !['booking', 'follow-up', 'tour'].includes(value)) reject(400);
+    if (
+      field === 'query' &&
+      (!/[\p{L}\p{N}]/u.test(value) || /[\p{Cc}\p{Cs}]/u.test(value) || [...value].length > 120)
+    )
+      reject(400);
+    if (
+      field === 'version' &&
+      (op === 'retrieve' || op === 'planCommand' || op === 'approvePlan') &&
+      !uuid.test(value)
+    )
+      reject(400);
+    if (field === 'tool' && !['quote_price', 'prepare_campaign'].includes(value)) reject(400);
+    if (
+      field === 'amount' &&
+      !(data.tool === 'quote_price' ? /^[1-9]\d{0,8}$/ : /^[1-9]\d{0,2}$/).test(value)
+    )
+      reject(400);
+    if (field === 'amount' && data.tool === 'prepare_campaign' && Number(value) > 500) reject(400);
+    if (field === 'revision' && !/^[1-9]\d{0,8}$/.test(value)) reject(400);
+    if (field === 'position' && !/^[0-5]$/.test(value)) reject(400);
+    if (field === 'city' && !['All', 'Delhi', 'Pune', 'Mumbai'].includes(value)) reject(400);
+    if (field === 'sector' && !['All', 'Retail', 'Health'].includes(value)) reject(400);
+    if (field === 'budget' && !/^[1-6]$/.test(value)) reject(400);
     if (field === 'csv' && (!value.trim() || Buffer.byteLength(value) > 32768)) reject(400);
     if (field === 'mode' && !['preview', 'commit'].includes(value)) reject(400);
 
@@ -235,6 +312,17 @@ function parse(op: Operation, req: Request): Command {
   }
   return {
     op,
+    ...(assistantId ? { assistantId } : {}),
+    ...(planId ? { planId: planId.toLowerCase() } : {}),
+    ...(op === 'planCommand' ? { tool: data.tool!, amount: data.amount! } : {}),
+    ...(op === 'publishAssistant' ? { profile: profile as AssistantProfile } : {}),
+    ...(op === 'retrieve' ? { query: data.query! } : {}),
+    ...(op === 'assistantVersion' ? { revision: data.revision! } : {}),
+    ...(op === 'saveRecommendation'
+      ? { position: data.position!, note: data.note!, focus: data.focus! }
+      : {}),
+    ...(op === 'website' ? { position: data.position!, operation: data.operation! } : {}),
+    ...(op === 'discover' ? { city: data.city!, sector: data.sector!, budget: data.budget! } : {}),
     leadId: req.params.leadId ?? data.leadId ?? '',
     channel: data.channel ?? '',
     purpose: data.purpose ?? '',
@@ -294,6 +382,65 @@ export class WorkspaceController {
     return typeof result === 'number' ? reject(result) : result;
   }
 
+  @Post(':id/assistants/:assistantId/retrieve')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  retrieve(@Req() req: Request) {
+    return this.dispatch('retrieve', req);
+  }
+  @Get(':id/assistants')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  assistants(@Req() req: Request) {
+    return this.dispatch('assistants', req);
+  }
+  @Post(':id/assistants/:assistantId/publish')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  publishAssistant(@Req() req: Request) {
+    return this.dispatch('publishAssistant', req);
+  }
+  @Post(':id/assistants/:assistantId/plans')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  planCommand(@Req() req: Request) {
+    return this.dispatch('planCommand', req);
+  }
+  @Post(':id/assistants/:assistantId/plans/:planId/approve')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  approvePlan(@Req() req: Request) {
+    return this.dispatch('approvePlan', req);
+  }
+  @Post(':id/assistants/:assistantId/history')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  assistantVersion(@Req() req: Request) {
+    return this.dispatch('assistantVersion', req);
+  }
+  @Post(':id/discovery/recommendation')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  saveRecommendation(@Req() req: Request) {
+    return this.dispatch('saveRecommendation', req);
+  }
+  @Post(':id/discovery/website')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  website(@Req() req: Request) {
+    return this.dispatch('website', req);
+  }
+  @Get(':id/discovery')
+  @Header('Cache-Control', 'no-store')
+  savedSearches(@Req() req: Request) {
+    return this.dispatch('savedSearches', req);
+  }
+  @Post(':id/discovery')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  discover(@Req() req: Request) {
+    return this.dispatch('discover', req);
+  }
   @Get(':id/leads/:leadId/policy-history')
   @Header('Cache-Control', 'no-store')
   policyHistory(@Req() req: Request) {

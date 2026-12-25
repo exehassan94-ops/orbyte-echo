@@ -3,7 +3,42 @@ datasource db {
   url      = env("ORBYTE_ECHO_MIGRATION_URL")
 }
 
+model AssistantPassage {
+  workspaceId String @map("workspace_id") @db.Uuid
+  assistantId String @map("assistant_id") @db.Uuid
+  revision Int
+  sourceId String @default(dbgenerated("gen_random_uuid()")) @map("source_id") @db.Uuid
+  kind String
+  title String
+  content String
+  terms String[]
+  snapshot AssistantVersion @relation(fields:[workspaceId, assistantId, revision], references:[workspaceId, assistantId, revision], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([workspaceId, assistantId, revision, sourceId])
+  @@index([terms], type: Gin, map: "passage_terms")
+  @@map("assistant_passages")
+}
+
+model AssistantVersion {
+  passages AssistantPassage[]
+  workspaceId String @map("workspace_id") @db.Uuid
+  assistantId String @map("assistant_id") @db.Uuid
+  revision Int
+  version String @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profile Json
+  actorId String @map("actor_id") @db.Uuid
+  publishedAt DateTime @default(dbgenerated("clock_timestamp()")) @map("published_at") @db.Timestamptz(6)
+  workspace Workspace @relation(fields:[workspaceId], references:[id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([workspaceId, assistantId, revision])
+  @@unique([workspaceId, assistantId, version])
+  @@map("assistant_versions")
+}
+
 model Workspace {
+  assistantVersions AssistantVersion[]
+  websiteEvidence  WebsiteEvidence[]
+  discoveries      DiscoveryRun[]
   callStart        DateTime          @default(dbgenerated("'10:00:00'::time without time zone")) @map("call_start") @db.Time(0)
   callEnd          DateTime          @default(dbgenerated("'18:00:00'::time without time zone")) @map("call_end") @db.Time(0)
   companies        Company[]
@@ -435,4 +470,54 @@ model PolicyDecision {
   @@id([workspaceId, leadId, id])
   @@index([workspaceId, leadId, createdAt, id], map: "decision_order")
   @@map("policy_decisions")
+}
+
+model DiscoveryRun {
+  workspaceId String    @map("workspace_id") @db.Uuid
+  requestId   String    @map("request_id") @db.Uuid
+  actorId     String    @map("actor_id") @db.Uuid
+  city        String
+  sector      String
+  budget      Int
+  used        Int
+  results     Json
+  createdAt   DateTime  @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([workspaceId, requestId])
+  @@index([workspaceId, createdAt, requestId], map: "discovery_recent")
+  @@map("discovery_runs")
+}
+
+model WebsiteEvidence {
+  recommendation Recommendation?
+  workspaceId String    @map("workspace_id") @db.Uuid
+  business    String
+  city        String
+  sector      String
+  actorId     String    @map("actor_id") @db.Uuid
+  capturedAt  DateTime  @default(dbgenerated("clock_timestamp()")) @map("captured_at") @db.Timestamptz(6)
+  evidence    Json?
+  removedAt   DateTime? @map("removed_at") @db.Timestamptz(6)
+  removedBy   String?   @map("removed_by") @db.Uuid
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([workspaceId, business, city, sector])
+  @@map("website_evidence")
+}
+
+model Recommendation {
+  workspaceId String          @map("workspace_id") @db.Uuid
+  business    String
+  city        String
+  sector      String
+  actorId     String          @map("actor_id") @db.Uuid
+  note        String
+  focus       String
+  version     String          @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  updatedAt   DateTime        @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  website     WebsiteEvidence @relation(fields: [workspaceId, business, city, sector], references: [workspaceId, business, city, sector], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([workspaceId, business, city, sector])
+  @@map("recommendations")
 }

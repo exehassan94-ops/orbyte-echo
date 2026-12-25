@@ -1,3 +1,62 @@
+import { validProfile, type AssistantVersion } from './assistant.ts';
+type Passage = { sourceId: string; kind: 'document' | 'faq'; title: string; text: string };
+function validPassage(v: unknown) {
+  return (
+    closed(v, 4) &&
+    isUuid(v.sourceId) &&
+    (v.kind === 'document' || v.kind === 'faq') &&
+    typeof v.title === 'string' &&
+    !!v.title.trim() &&
+    [...v.title].length <= 160 &&
+    typeof v.text === 'string' &&
+    !!v.text.trim() &&
+    [...v.text].length <= 600
+  );
+}
+function validRetrieval(v: unknown) {
+  return (
+    closed(v, 2) &&
+    Array.isArray(v.passages) &&
+    (v.outcome === 'matches'
+      ? v.passages.length > 0 && v.passages.length <= 3 && v.passages.every(validPassage)
+      : (v.outcome === 'clarify' || v.outcome === 'handoff') && v.passages.length === 0)
+  );
+}
+type Plan = {
+  planId: string;
+  tool: 'quote_price' | 'prepare_campaign';
+  state: 'ready' | 'denied' | 'awaiting-approval';
+  costPaise: number;
+  reasons: ('below-minimum' | 'no-tariff' | 'over-spend-cap')[];
+  expiresAt: string;
+};
+type PlanApproval = { planId: string; state: 'approved'; costPaise: number; approvedAt: string };
+// A denial or quote never carries a charge, and only a chargeable tool can await approval.
+function validPlan(v: unknown) {
+  if (!closed(v, 6) || !isUuid(v.planId) || !iso(v.expiresAt) || !Array.isArray(v.reasons))
+    return false;
+  const quote = v.tool === 'quote_price';
+  if (!quote && v.tool !== 'prepare_campaign') return false;
+  if (v.state === 'awaiting-approval')
+    return !quote && v.reasons.length === 0 && positive(v.costPaise);
+  if (v.costPaise !== 0) return false;
+  if (v.state === 'ready') return quote && v.reasons.length === 0;
+  return (
+    v.state === 'denied' &&
+    v.reasons.length === 1 &&
+    (quote ? ['below-minimum'] : ['no-tariff', 'over-spend-cap']).includes(v.reasons[0] as string)
+  );
+}
+function validAssistant(v: unknown) {
+  return (
+    closed(v, 5) &&
+    isUuid(v.assistantId) &&
+    isUuid(v.version) &&
+    positive(v.revision) &&
+    iso(v.publishedAt) &&
+    validProfile(v.profile)
+  );
+}
 import { roles } from './index.ts';
 type Role = (typeof roles)[number];
 export type AssignedRole = Exclude<Role, 'owner'>;
@@ -208,7 +267,125 @@ function policyEvent(e: unknown) {
 function validTime(t: unknown) {
   return typeof t === 'string' && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(t);
 }
+type Recommendation = { note: string; focus: 'booking' | 'follow-up' | 'tour'; version: string };
+function validRecommendation(v: unknown) {
+  return (
+    closed(v, 3) &&
+    validText(v.note, 300) &&
+    isUuid(v.version) &&
+    ['booking', 'follow-up', 'tour'].includes(v.focus as string)
+  );
+}
+type WebsiteReport = {
+  recommendation?: Recommendation;
+  capturedAt: string;
+  status: 'known' | 'conflict' | 'unknown' | 'removed';
+  reason: 'none' | 'timeout' | 'missing' | 'removed';
+  evidence: {
+    page: string;
+    observedAt: string;
+    quote: string;
+    availability: 'online' | 'in-person';
+  }[];
+};
+function validWebsite(v: unknown) {
+  if (!closed(v, 4) && !closed(v, 5)) return false;
+  if (
+    'recommendation' in v
+      ? !closed(v, 5) || v.status === 'removed' || !validRecommendation(v.recommendation)
+      : !closed(v, 4)
+  )
+    return false;
+  if (!iso(v.capturedAt) || !Array.isArray(v.evidence) || v.evidence.length > 2) return false;
+  if (!v.evidence.length)
+    return (
+      (v.status === 'unknown' && (v.reason === 'missing' || v.reason === 'timeout')) ||
+      (v.status === 'removed' && v.reason === 'removed')
+    );
+  const claims = new Set();
+  for (const entry of v.evidence) {
+    if (
+      !closed(entry, 4) ||
+      typeof entry.page !== 'string' ||
+      !/^https:\/\/[a-z]+\.example\.test\/[a-z]+$/.test(entry.page) ||
+      !iso(entry.observedAt) ||
+      !(
+        (entry.availability === 'online' && entry.quote === 'Online booking available.') ||
+        (entry.availability === 'in-person' && entry.quote === 'In-person booking only.')
+      )
+    )
+      return false;
+    claims.add(entry.availability);
+  }
+  return v.reason === 'none' && v.status === (claims.size > 1 ? 'conflict' : 'known');
+}
+type DiscoveryRun = {
+  requestId: string;
+  city: string;
+  sector: string;
+  budget: string;
+  createdAt: string;
+  used: number;
+  results: {
+    name: string;
+    city: string;
+    sector: string;
+    sources: { source: string; observedAt: string }[];
+  }[];
+};
+function validRun(v: unknown) {
+  const cities = ['Delhi', 'Pune', 'Mumbai'],
+    sectors = ['Retail', 'Health'];
+  if (
+    !closed(v, 7) ||
+    !isUuid(v.requestId) ||
+    !iso(v.createdAt) ||
+    !['All', ...cities].includes(v.city as string) ||
+    !['All', ...sectors].includes(v.sector as string) ||
+    typeof v.budget !== 'string' ||
+    !/^[1-6]$/.test(v.budget) ||
+    !Array.isArray(v.results) ||
+    v.results.length > 6
+  )
+    return false;
+  let used = 0;
+  for (const row of v.results) {
+    if (
+      !closed(row, 4) ||
+      !validText(row.name, 100) ||
+      !cities.includes(row.city as string) ||
+      !sectors.includes(row.sector as string) ||
+      (v.city !== 'All' && v.city !== row.city) ||
+      (v.sector !== 'All' && v.sector !== row.sector) ||
+      !Array.isArray(row.sources) ||
+      !row.sources.length
+    )
+      return false;
+    const seen = new Set();
+    for (const entry of row.sources) {
+      if (
+        !closed(entry, 2) ||
+        !['Directory', 'Registry'].includes(entry.source as string) ||
+        seen.has(entry.source) ||
+        !iso(entry.observedAt)
+      )
+        return false;
+      seen.add(entry.source);
+      used++;
+    }
+  }
+  return v.used === used && used <= Number(v.budget);
+}
 type Results = {
+  Retrieval: { outcome: 'matches' | 'clarify' | 'handoff'; passages: Passage[] };
+  Plan: Plan;
+  PlanApproval: PlanApproval;
+  AssistantVersion: AssistantVersion;
+  AssistantList: { limit: number; assistants: AssistantVersion[] };
+  Recommendation: Recommendation;
+  WebsiteReport: WebsiteReport;
+  DiscoveryRun: DiscoveryRun;
+  SavedSearches: { searches: DiscoveryRun[] };
   PolicyHistory: { events: PolicyEvent[]; hasMore: boolean };
   Eligibility: {
     start: string;
@@ -408,6 +585,28 @@ function validWallet(v: unknown) {
   );
 }
 const validate = {
+  Retrieval: validRetrieval,
+  Plan: validPlan,
+  PlanApproval: (v: unknown) =>
+    closed(v, 4) &&
+    isUuid(v.planId) &&
+    v.state === 'approved' &&
+    positive(v.costPaise) &&
+    iso(v.approvedAt),
+  AssistantVersion: validAssistant,
+  AssistantList: (v: unknown) =>
+    closed(v, 2) &&
+    positive(v.limit) &&
+    Array.isArray(v.assistants) &&
+    v.assistants.every(validAssistant),
+  Recommendation: validRecommendation,
+  WebsiteReport: validWebsite,
+  DiscoveryRun: validRun,
+  SavedSearches: (v: unknown) =>
+    closed(v, 1) &&
+    Array.isArray(v.searches) &&
+    v.searches.length <= 20 &&
+    v.searches.every(validRun),
   PolicyHistory: (v: unknown) =>
     closed(v, 2) &&
     typeof v.hasMore === 'boolean' &&
