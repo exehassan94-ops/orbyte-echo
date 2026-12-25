@@ -46,7 +46,9 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
 
     if (path.endsWith('/assistants')) return send({ limit: 1, assistants: [] });
     if (path.endsWith('/retrieve')) {
-      expect(r.postDataJSON()).toEqual({ query: 'guide', version: west.id });
+      const { query, version } = r.postDataJSON();
+      expect(version).toBe(west.id);
+      expect(['guide', 'What are your opening hours']).toContain(query);
       return send({
         outcome: 'matches',
         passages: [
@@ -442,6 +444,41 @@ test('workspace onboarding, keyboard commands, isolation and sign out', async ({
   const passageScan = await new AxeBuilder({ page }).include('.assistants').analyze();
   expect(
     passageScan.violations.filter((v) => ['critical', 'serious'].includes(v.impact ?? '')),
+  ).toEqual([]);
+  // Voice playground: the fake capture device feeds the labelled demo transcript.
+  const message = page.getByLabel('Your message');
+  await expect(page.getByText('Microphone off.')).toBeVisible();
+  await button('Start microphone').press('Enter');
+  await expect(page.getByText('Listening. Demo transcript only.')).toBeVisible();
+  await expect(message).toHaveValue('What are your opening hours');
+  await button('Stop microphone').press('Enter');
+  await expect(page.getByText('Microphone off.')).toBeVisible();
+  await button('Send').press('Enter');
+  await expect(page.locator('.voice-playground').getByText('Approved guide')).toBeVisible();
+  await expect(page.getByText(/Speaking\.|Reply finished\.|Captions only/)).toBeVisible();
+  await button('Interrupt').press('Enter');
+  await expect(page.getByText('Speaking.')).toHaveCount(0);
+  await page.evaluate(() => {
+    navigator.mediaDevices.getUserMedia = () =>
+      Promise.reject(new DOMException('denied', 'NotAllowedError'));
+  });
+  await button('Start microphone').press('Enter');
+  await expect(page.getByText('Microphone blocked. Type your message instead.')).toBeVisible();
+  await message.fill('What are your opening hours');
+  await button('Send').press('Enter');
+  await expect(page.locator('.voice-playground').getByText('Approved guide')).toBeVisible();
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: 850 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+    await page
+      .locator('.assistants')
+      .screenshot({ path: info.outputPath('public-voice-' + width + '.png') });
+  }
+  const voiceScan = await new AxeBuilder({ page }).include('.assistants').analyze();
+  expect(
+    voiceScan.violations.filter((v) => ['critical', 'serious'].includes(v.impact ?? '')),
   ).toEqual([]);
   await button('Discovery').press('Enter');
   await page.getByRole('combobox', { name: 'City', exact: true }).selectOption('Delhi');

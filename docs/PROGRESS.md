@@ -225,3 +225,8 @@ The first hosted verification passed after the Redis change. GitGuardian continu
 - [!] Web unit tests timed out at the 5 second default on this machine (3 in the full run, 5 standalone) in files this change did not touch. All 95 passed with a 60 second timeout. Confirm on hosted CI before treating this stage as green.
 - [x] No dashboard screen. The API accepts plans and approvals only, and nothing executes, reserves or charges. Frontend work needs separate approval.
 - [ ] M08 browser voice playground requires approval. M09 must reserve funds and recheck consent, price, quota and spend before any dispatch.
+
+### M08.1 · Voice playground input and output
+
+- [x] Added the Voice playground to Assistants. Component tests failed first on the missing component. Ten tests passed with 100% lines and 95.71% branches for the component. Chromium with a fake capture device verified permission, the labelled transcript, keyboard stop, send and interrupt, then a forced refusal with text fallback. Inspected 375 and 1280 pixels with no overflow or serious accessibility violations. Only brand colors are used. A demo transcriber stands in for a provider. No audio is stored or sent.
+- [ ] M08.2 conversation states requires approval. M08.3 evaluation corpus and metrics follow it.

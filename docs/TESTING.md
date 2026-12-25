@@ -141,3 +141,7 @@ Run pnpm verify for migration backfill, restore, restricted-role isolation, vers
 ## M07.3 · Command planner
 
 Run pnpm verify against isolated test infrastructure. Contract tests cover closed plan and approval shapes, unknown tools, inconsistent states and negative costs. Workspace integration covers malformed and extra inputs, stale versions, foreign workspaces, denied roles, prices below the minimum despite hostile uploaded text, quotes at the floor, a missing tariff, the spending cap before and after planning, expiry, republication, concurrent approval, append-only records, restore counts and restricted-role isolation. Nothing in this step dials, reserves or settles. There is no dashboard flow to try yet.
+
+## M08.1 · Voice playground input and output
+
+Run pnpm verify. Component tests mock the microphone, recorder and speech engine to cover permission refusal, missing and lost devices, empty and real chunks, interruption with late events, pending lookups, unmount cleanup and API errors. Chromium runs with a fake capture device for the dashboard flow. In Assistants, press Start microphone, watch the labelled demo transcript fill the message, stop, send, and interrupt with the keyboard. Then force a refusal and send by text. Check 375 and 1280 pixels, overflow and accessibility. Real microphone quality, speech voices and provider transcription are not tested.

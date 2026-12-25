@@ -8,6 +8,7 @@ import {
 import './crm.css';
 import './assistants.css';
 import PassageSearch from './passage-search';
+import VoicePlayground from './voice-playground';
 
 type Library = Awaited<ReturnType<typeof workspaces.assistants>>;
 type Props = { id: string; bearer: string; expire: () => void };
@@ -412,14 +413,25 @@ export default function Assistants({ id, bearer, expire }: Props) {
                   </div>
                   <div className="crm-bar">
                     {(!detail || library.assistants.some((row) => row.version === a.version)) && (
-                      <PassageSearch
-                        id={id}
-                        bearer={bearer}
-                        assistantId={a.assistantId}
-                        version={a.version}
-                        expire={expire}
-                        reload={() => void request()}
-                      />
+                      <>
+                        <PassageSearch
+                          id={id}
+                          bearer={bearer}
+                          assistantId={a.assistantId}
+                          version={a.version}
+                          expire={expire}
+                          reload={() => void request()}
+                        />
+                        <VoicePlayground
+                          id={id}
+                          bearer={bearer}
+                          assistantId={a.assistantId}
+                          version={a.version}
+                          language={a.profile.language}
+                          expire={expire}
+                          reload={() => void request()}
+                        />
+                      </>
                     )}
                     {detail ? (
                       <button

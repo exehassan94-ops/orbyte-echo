@@ -9,7 +9,14 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:3000',
     trace: 'retain-on-failure',
-    launchOptions: { args: ['--disable-webgl'] },
+    permissions: ['microphone'],
+    launchOptions: {
+      args: [
+        '--disable-webgl',
+        '--use-fake-ui-for-media-stream',
+        '--use-fake-device-for-media-stream',
+      ],
+    },
   },
   webServer: [
     {

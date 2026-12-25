@@ -23,3 +23,7 @@ Added source-attributed keyword search over published documents and FAQs. Republ
 ## M07.3 · Command planner
 
 Added the plans and plan approval API. Registered tools are schema-validated, quotes respect the stored price floor, campaign preparation shows its cost and needs explicit owner approval. Nothing executes or charges.
+
+## M08.1 · Voice playground input and output
+
+Added a Voice playground to each published assistant: microphone on request, a labelled demo transcript, spoken replies from published knowledge, interruption and a text fallback. No audio is stored or sent.
